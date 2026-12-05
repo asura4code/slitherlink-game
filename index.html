@@ -138,7 +138,7 @@
     }
 
     button:disabled {
-      opacity: 0.45;
+      opacity: 0.48;
       cursor: not-allowed;
       transform: none;
     }
@@ -396,7 +396,7 @@
     /* Difficulty & Multiplayer Cards */
     .diff-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 14px;
     }
 
@@ -414,7 +414,7 @@
     }
 
     .diff-card.locked {
-      opacity: 0.85;
+      opacity: 0.92;
     }
 
     .diff-header {
@@ -441,6 +441,30 @@
       font-size: 0.84rem;
       color: var(--text-muted);
       line-height: 1.5;
+    }
+
+    .unlock-req-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+    }
+
+    .unlock-req-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .unlock-req-row.met {
+      color: var(--success);
+      font-weight: 700;
     }
 
     .btn-primary {
@@ -687,22 +711,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 8px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     .timer-box {
       font-variant-numeric: tabular-nums;
-      font-size: 1.12rem;
+      font-size: 1.05rem;
       font-weight: 800;
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 10px;
       background: var(--bg-sub);
       border: 1px solid var(--border-color);
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .timer-box.overtime {
@@ -1039,8 +1064,10 @@
       background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 16px;
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
       padding: 18px;
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
     }
@@ -1054,6 +1081,63 @@
       color: var(--text-main);
       font-size: 0.92rem;
       margin: 8px 0 12px 0;
+    }
+
+    /* Rules Modal Styling */
+    .rules-intro {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text-main);
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 10px 0 12px 0;
+    }
+
+    .rules-list {
+      margin: 0 0 14px 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      line-height: 1.65;
+      color: var(--text-main);
+    }
+
+    .rules-list li {
+      margin-bottom: 6px;
+    }
+
+    .rules-diagram-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .rules-diagram-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rules-diagram-card.ok {
+      border-color: var(--success);
+    }
+
+    .rules-diagram-card.err {
+      border-color: var(--danger);
+    }
+
+    .rules-diagram-caption {
+      font-size: 0.76rem;
+      line-height: 1.4;
+      color: var(--text-muted);
     }
 
     /* Toast */
@@ -1085,7 +1169,7 @@
     @media (max-width: 520px) {
       .brand-badge { display: none; }
       .action-row button { font-size: 0.7rem; padding: 8px 2px; }
-      .timer-box { font-size: 1rem; padding: 4px 8px; }
+      .timer-box { font-size: 0.96rem; padding: 4px 7px; }
       .mp-standings { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
@@ -1147,7 +1231,7 @@
       </div>
 
       <div class="section-title" style="margin-top:4px;">
-        <span>🎯 限時挑戰</span>
+        <span>🎯 限時挑戰（達前一關門檻並花費金幣解鎖新難度）</span>
       </div>
       <div class="diff-grid" id="difficultyGrid"></div>
     </section>
@@ -1269,13 +1353,17 @@
         <!-- Multiplayer Live Standings Bar (Up to 6 Racers) -->
         <div class="mp-standings" id="mpStandingsBar"></div>
 
+        <!-- Top HUD Directly Above Board -->
         <div class="game-hud">
           <div style="display:flex; align-items:center; gap:6px; min-width:0;">
             <button class="btn-outline" onclick="confirmExitArena()">← 離開</button>
             <div id="arenaTitle" style="font-weight:800; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">入門 5×5</div>
           </div>
 
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:wrap;">
+            <button class="btn-outline" id="btnRules" onclick="openRulesModal()" style="padding:5px 8px; font-size:0.78rem; border-color:var(--primary); color:var(--primary);">
+              📖 遊戲規則
+            </button>
             <button class="btn-outline" id="btnReopenCheckup" onclick="expandCheckupPanel()" style="display:none; border-color:var(--danger); color:var(--danger); padding:5px 8px; font-size:0.78rem;">
               🩺 體檢報告
             </button>
@@ -1470,6 +1558,84 @@
       </div>
     </section>
   </main>
+
+  <!-- Game Rules Modal -->
+  <div class="modal-backdrop" id="rulesModal" onclick="if(event.target===this) closeModal('rulesModal')">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 style="margin:0; font-size:1.12rem;">📖 遊戲規則｜數迴（圍籬笆）</h3>
+        <button class="win-ctrl-btn" onclick="closeModal('rulesModal')" title="關閉">×</button>
+      </div>
+
+      <div class="rules-intro">
+        <strong>數迴（又稱 Slitherlink、數回、柵欄）</strong>是在點陣棋盤上畫直線或橫線，最終連出一條<strong>單一、封閉、不交叉也不分岔迴路</strong>的邏輯解謎遊戲（1989 年由日本謎題設計師發明）。
+      </div>
+
+      <div style="font-weight:800; font-size:0.92rem; margin-bottom:6px; color:var(--primary);">核心規則</div>
+      <ul class="rules-list">
+        <li><strong>畫線成圈：</strong>將相鄰的點以水平或垂直線段連接，最後必須形成一個完整封閉的迴圈（不必用到盤面上所有的點）。</li>
+        <li><strong>數字提示：</strong>方格內的數字（<code>0～3</code>）代表該格四條邊上必須有多少條連線；<code>0</code> 表示四周完全沒有線，沒有數字的格子則沒有限制。</li>
+        <li><strong>不可交叉或分岔：</strong>每個點最多只能連接 <code>2</code> 條線，整條線不能分岔或交叉。</li>
+        <li><strong>只能有一個迴圈：</strong>全盤只能有一條封閉迴路，不能出現兩個以上各自獨立的小圈。</li>
+      </ul>
+
+      <!-- Visual Rule Diagrams -->
+      <div class="rules-diagram-grid">
+        <div class="rules-diagram-card ok">
+          <div style="font-size:0.78rem; font-weight:800; color:var(--success);">✅ 正確示範</div>
+          <svg width="116" height="116" viewBox="0 0 120 120" aria-label="正確單一迴圈與數字3示範">
+            <!-- Grid dashed -->
+            <g stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" opacity="0.55">
+              <line x1="20" y1="20" x2="100" y2="20"/><line x1="20" y1="60" x2="100" y2="60"/><line x1="20" y1="100" x2="100" y2="100"/>
+              <line x1="20" y1="20" x2="20" y2="100"/><line x1="60" y1="20" x2="60" y2="100"/><line x1="100" y1="20" x2="100" y2="100"/>
+            </g>
+            <!-- Single closed loop around top-left cell (3) and bottom-left cell -->
+            <polyline points="20,20 60,20 60,100 20,100 20,60" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Clues -->
+            <text x="40" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">3</text>
+            <text x="80" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">1</text>
+            <text x="80" y="85" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">1</text>
+            <!-- Dots -->
+            <g fill="#64748b">
+              <circle cx="20" cy="20" r="3"/><circle cx="60" cy="20" r="3"/><circle cx="100" cy="20" r="3"/>
+              <circle cx="20" cy="60" r="3"/><circle cx="60" cy="60" r="3"/><circle cx="100" cy="60" r="3"/>
+              <circle cx="20" cy="100" r="3"/><circle cx="60" cy="100" r="3"/><circle cx="100" cy="100" r="3"/>
+            </g>
+          </svg>
+          <div class="rules-diagram-caption">唯一封閉迴路、符合所有數字，且不必連到所有點。</div>
+        </div>
+
+        <div class="rules-diagram-card err">
+          <div style="font-size:0.78rem; font-weight:800; color:var(--danger);">❌ 錯誤示範</div>
+          <svg width="116" height="116" viewBox="0 0 120 120" aria-label="錯誤雙小圈與分岔示範">
+            <!-- Grid dashed -->
+            <g stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" opacity="0.55">
+              <line x1="20" y1="20" x2="100" y2="20"/><line x1="20" y1="60" x2="100" y2="60"/><line x1="20" y1="100" x2="100" y2="100"/>
+              <line x1="20" y1="20" x2="20" y2="100"/><line x1="60" y1="20" x2="60" y2="100"/><line x1="100" y1="20" x2="100" y2="100"/>
+            </g>
+            <!-- Two separate loops -->
+            <rect x="20" y="20" width="40" height="40" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linejoin="round"/>
+            <rect x="60" y="60" width="40" height="40" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Violation ring at center vertex (4 edges meeting + 2 loops) -->
+            <circle cx="60" cy="60" r="8" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="2,2"/>
+            <!-- Dots -->
+            <g fill="#64748b">
+              <circle cx="20" cy="20" r="3"/><circle cx="60" cy="20" r="3"/><circle cx="100" cy="20" r="3"/>
+              <circle cx="20" cy="60" r="3"/><circle cx="60" cy="60" r="3"/><circle cx="100" cy="60" r="3"/>
+              <circle cx="20" cy="100" r="3"/><circle cx="60" cy="100" r="3"/><circle cx="100" cy="100" r="3"/>
+            </g>
+          </svg>
+          <div class="rules-diagram-caption">禁止分成兩個獨立小圈，且單一點不可連接超過 2 條線。</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px; line-height:1.5;">
+        💡 <strong>操作提示：</strong>切換下方「━ 畫線模式」或「✕ 標記模式」，點擊或滑動點與點之間的格線即可快速連線或打叉排除。
+      </div>
+
+      <button class="btn-primary" style="width:100%;" onclick="closeModal('rulesModal')">我知道了，繼續解題</button>
+    </div>
+  </div>
 
   <!-- Confirm Reveal Solution Modal -->
   <div class="modal-backdrop" id="confirmSolutionModal">
@@ -2556,7 +2722,6 @@ function renderMatchmakingSlots() {
   document.getElementById('mmRoomCodeBadge').textContent = `房號：${mmRoom.roomCode} 📋`;
   document.getElementById('mmPlayerCountBadge').textContent = `${activeCount} / ${MAX_ROOM_PLAYERS} 位選手`;
 
-  // Render custom stage lineup strip
   const pool = computeStagesPrizePool(mmRoom.stages);
   document.getElementById('mmStageLineupStrip').innerHTML =
     mmRoom.stages.map((dKey, i) => {
@@ -3076,6 +3241,10 @@ let isDragging = false;
 let dragTargetState = 1;
 let lastDraggedEdgeKey = null;
 let hoverEdge = null;
+
+function openRulesModal() {
+  document.getElementById('rulesModal').classList.add('active');
+}
 
 function startTutorial(tutId) {
   const tut = TUTORIAL_PUZZLES.find(t => t.id === tutId);
@@ -3704,8 +3873,10 @@ function handlePuzzleVictory() {
     if (nextKey && !saveData.unlocks.difficulties.includes(nextKey)) {
       const nextCfg = DIFFICULTY_CONFIG[nextKey];
       if (st.cleared >= nextCfg.unlockReqCount) {
-        saveData.unlocks.difficulties.push(nextKey);
-        unlockMsg = `<div style="color:var(--success); font-weight:700; margin-top:6px;">🔓 恭喜累計通關滿 ${nextCfg.unlockReqCount} 題，已自動解鎖「${nextCfg.name}難度」！</div>`;
+        const hasEnoughCoins = saveData.coins >= nextCfg.unlockCoinCost;
+        unlockMsg = hasEnoughCoins
+          ? `<div style="color:var(--success); font-weight:700; margin-top:6px;">🔓 已達成「${nextCfg.name}難度」通關門檻（${st.cleared}/${nextCfg.unlockReqCount} 題），且金幣充足！可返回大廳花費 ${nextCfg.unlockCoinCost} 金幣解鎖。</div>`
+          : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">✅ 已達成「${nextCfg.name}難度」通關門檻（${st.cleared}/${nextCfg.unlockReqCount} 題）！累積滿 ${nextCfg.unlockCoinCost} 金幣即可至大廳解鎖。</div>`;
       }
     }
 
@@ -4448,15 +4619,27 @@ function buyOrEquipTheme(key) {
 function unlockDifficultyEarly(diffKey) {
   const cfg = DIFFICULTY_CONFIG[diffKey];
   if (!cfg || saveData.unlocks.difficulties.includes(diffKey)) return;
+
+  if (cfg.unlockReqPrev) {
+    const prevCfg = DIFFICULTY_CONFIG[cfg.unlockReqPrev];
+    const prevUnlocked = saveData.unlocks.difficulties.includes(cfg.unlockReqPrev);
+    const prevCleared = saveData.stats[cfg.unlockReqPrev]?.cleared || 0;
+    if (!prevUnlocked || prevCleared < cfg.unlockReqCount) {
+      showToast(`尚未達成前置門檻：需先解鎖「${prevCfg.name}」並通關達 ${cfg.unlockReqCount} 題（目前 ${prevCleared}/${cfg.unlockReqCount}）！`);
+      return;
+    }
+  }
+
   if (saveData.coins < cfg.unlockCoinCost) {
     showToast(`金幣不足（需要 ${cfg.unlockCoinCost} 金幣）！`);
     return;
   }
+
   saveData.coins -= cfg.unlockCoinCost;
   saveData.unlocks.difficulties.push(diffKey);
   persistSave();
   renderLobbyView();
-  showToast(`🔓 已花費 ${cfg.unlockCoinCost} 金幣提前解鎖「${cfg.name}難度」！`);
+  showToast(`🔓 已花費 ${cfg.unlockCoinCost} 金幣成功解鎖「${cfg.name}難度」！`);
 }
 
 /**
@@ -4537,8 +4720,22 @@ function renderLobbyView() {
   document.getElementById('difficultyGrid').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
     const unlocked = saveData.unlocks.difficulties.includes(cfg.key);
     const st = saveData.stats[cfg.key];
+    const prevUnlocked = !cfg.unlockReqPrev || saveData.unlocks.difficulties.includes(cfg.unlockReqPrev);
     const prevCleared = cfg.unlockReqPrev ? saveData.stats[cfg.unlockReqPrev].cleared : 0;
     const prevName = cfg.unlockReqPrev ? DIFFICULTY_CONFIG[cfg.unlockReqPrev].name : '';
+
+    const reqMet = prevUnlocked && (prevCleared >= cfg.unlockReqCount);
+    const coinsMet = saveData.coins >= cfg.unlockCoinCost;
+    const canUnlock = reqMet && coinsMet;
+
+    let unlockBtnText = '';
+    if (!reqMet) {
+      unlockBtnText = `🔒 尚未達成「${prevName}」門檻`;
+    } else if (!coinsMet) {
+      unlockBtnText = `${COIN_SVG} 需 ${cfg.unlockCoinCost} 金幣解鎖`;
+    } else {
+      unlockBtnText = `🔓 花費 ${cfg.unlockCoinCost} 金幣解鎖`;
+    }
 
     return `
       <div class="diff-card ${unlocked ? '' : 'locked'}">
@@ -4555,12 +4752,19 @@ function renderLobbyView() {
         </div>
         ${unlocked
           ? `<button class="btn-primary" onclick="startDifficultyGame('${cfg.key}')">▶ 開始挑戰</button>`
-          : `<div style="display:flex; flex-direction:column; gap:6px;">
-              <div style="font-size:0.78rem; color:var(--text-muted);">
-                🔒 需「${prevName}」通關達 ${cfg.unlockReqCount} 題（目前 ${prevCleared}/${cfg.unlockReqCount}）
+          : `<div style="display:flex; flex-direction:column; gap:8px;">
+              <div class="unlock-req-box">
+                <div class="unlock-req-row ${reqMet ? 'met' : ''}">
+                  <span>${reqMet ? '✅' : '🔒'} 條件一：「${prevName}」通關達 ${cfg.unlockReqCount} 題</span>
+                  <span><strong>${prevCleared}/${cfg.unlockReqCount}</strong></span>
+                </div>
+                <div class="unlock-req-row ${coinsMet ? 'met' : ''}">
+                  <span>${coinsMet ? '✅' : '🔒'} 條件二：持有金幣達 ${cfg.unlockCoinCost}</span>
+                  <span><strong>${saveData.coins}/${cfg.unlockCoinCost}</strong></span>
+                </div>
               </div>
-              <button class="btn-accent" onclick="unlockDifficultyEarly('${cfg.key}')">
-                ${COIN_SVG} 花費 ${cfg.unlockCoinCost} 金幣提前解鎖
+              <button class="${canUnlock ? 'btn-accent' : 'btn-outline'}" ${canUnlock ? '' : 'disabled'} onclick="unlockDifficultyEarly('${cfg.key}')">
+                ${unlockBtnText}
               </button>
             </div>`
         }
