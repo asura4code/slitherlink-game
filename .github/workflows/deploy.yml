@@ -32,13 +32,31 @@ jobs:
           mkdir -p dist
           cp puzzles_bank.json dist/
           python3 -c '
-          import os
+          import os, sys
+
+          raw_url = os.environ.get("GAS_URL", "").strip().strip("\"").strip("\x27")
+          raw_token = os.environ.get("GAS_TOKEN", "").strip().strip("\"").strip("\x27")
+
+          print(f"GAS_URL 檢查: 長度={len(raw_url)}, 是否為 https 開頭={raw_url.startswith(\"https://\")}")
+          print(f"GAS_TOKEN 檢查: 長度={len(raw_token)}")
+
+          if not raw_url.startswith("https://") or not raw_token:
+              print("❌ 錯誤：Secrets 未正確讀取或網址格式不符，請檢查 Repository secrets！")
+              sys.exit(1)
+
           with open("index.html", "r", encoding="utf-8") as f:
               html = f.read()
-          html = html.replace("__GAS_WEB_APP_URL__", os.environ.get("GAS_URL", ""))
-          html = html.replace("__GAS_API_TOKEN__", os.environ.get("GAS_TOKEN", ""))
+
+          if "__GAS_WEB_APP_URL__" not in html or "__GAS_API_TOKEN__" not in html:
+              print("❌ 錯誤：index.html 中找不到佔位符！")
+              sys.exit(1)
+
+          html = html.replace("__GAS_WEB_APP_URL__", raw_url)
+          html = html.replace("__GAS_API_TOKEN__", raw_token)
+
           with open("dist/index.html", "w", encoding="utf-8") as f:
               f.write(html)
+          print("✅ Secrets 注入成功！")
           '
 
       - name: Setup Pages
