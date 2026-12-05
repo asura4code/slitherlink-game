@@ -127,6 +127,10 @@
       transition: all 0.15s ease;
       user-select: none;
       -webkit-user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
     }
 
     button:active {
@@ -145,9 +149,19 @@
       color: var(--text-main);
       border: 1px solid var(--border-color);
       border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 0.82rem;
+      padding: 6px 8px;
+      font-size: 0.84rem;
       font-weight: 600;
+    }
+
+    /* Unified Golden Coin SVG Icon */
+    .coin-svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      vertical-align: -2px;
+      display: inline-block;
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
     }
 
     /* Header */
@@ -220,8 +234,13 @@
     }
 
     .coin-pill {
-      color: var(--accent);
-      border-color: rgba(245, 158, 11, 0.35);
+      color: #d97706;
+      border-color: rgba(245, 158, 11, 0.4);
+      font-weight: 700;
+    }
+
+    [data-theme="devils_plan_neon"] .coin-pill {
+      color: #fbbf24;
     }
 
     /* Cloud Connection LED Indicator */
@@ -451,7 +470,7 @@
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
-    /* Join Room Box & 6-Player Matchmaking Slots */
+    /* Join Room Box & Custom Stage Builder */
     .join-room-bar {
       display: flex;
       gap: 8px;
@@ -478,6 +497,62 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .custom-stage-box {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stage-count-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stage-selectors-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    .stage-picker-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stage-picker-item label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stage-lineup-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .stage-chip {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
     .room-code-badge {
       background: var(--primary-soft);
       border: 1.5px dashed var(--primary);
@@ -497,7 +572,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
-      margin: 14px 0;
+      margin: 12px 0;
     }
 
     .slot-card {
@@ -1023,7 +1098,12 @@
         <span style="font-size:0.74rem; opacity:0.85;">✎</span>
       </button>
       <div class="pill coin-pill">
-        🪙 <span id="uiCoins">0</span>
+        <svg class="coin-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.5" fill="#f59e0b" stroke="#fcd34d" stroke-width="1.5"/>
+          <circle cx="12" cy="12" r="7.8" fill="#fbbf24" stroke="#fef08a" stroke-width="0.9"/>
+          <path d="M12 6.5v11M9.5 9.2c0-1.1 1.1-1.9 2.5-1.9s2.5.8 2.5 1.9c0 1.2-1.2 1.6-2.5 2s-2.5.8-2.5 2c0 1.1 1.1 1.9 2.5 1.9s2.5-.8 2.5-1.9" fill="none" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span id="uiCoins">0</span>
       </div>
       <!-- Cloud Indicator Light Only -->
       <button class="pill cloud-pill" id="btnCloudStatus" onclick="syncCloudLeaderboards(true)" title="雲端未連線">
@@ -1106,60 +1186,52 @@
       </div>
     </section>
 
-    <!-- VIEW 3: MULTIPLAYER LOBBY & 6-PLAYER ROOM (JOIN BY 5-DIGIT CODE + AI BOTS) -->
+    <!-- VIEW 3: MULTIPLAYER LOBBY (JOIN ROOM + CREATE CUSTOM 1-5 STAGE ROOM) -->
     <section id="view-multiplayer" class="view">
-      <!-- Join Existing Room via 5-Digit Room Code -->
+      <!-- 1. Join Existing Room -->
       <div class="card">
         <div class="section-title">
-          <span>🔑 加入多人對戰房間（最多 6 人同場）</span>
+          <span>🔑 加入房間（輸入 5 碼數字房號・最多 6 人同場）</span>
         </div>
         <div class="join-room-bar">
-          <input type="text" id="joinRoomCodeInput" class="room-code-input" maxlength="5" inputmode="numeric" pattern="[0-9]*" placeholder="輸入 5 碼數字房號" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 5)" />
+          <input type="text" id="joinRoomCodeInput" class="room-code-input" maxlength="5" inputmode="numeric" pattern="[0-9]*" placeholder="輸入 5 碼房號" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 5)" />
           <button class="btn-primary" id="btnJoinRoom" onclick="joinRoomByCode()">🚪 加入房間</button>
         </div>
       </div>
 
-      <!-- Create New Multiplayer Room -->
+      <!-- 2. Create New Custom Room -->
       <div class="card">
         <div class="section-title">
-          <span>⚔️ 建立新對戰房間（最多 6 人・可自訂陪玩 AI）</span>
+          <span>⚔️ 建立房間（自訂 1～5 題與各題困難度）</span>
         </div>
-        <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 14px 0; line-height:1.5;">
-          建立房間後將產生一組 <strong>5 碼數字房間編號</strong>，好友輸入房號即可加入（最多 6 人含房主），空位亦可自由加入陪玩 AI 機器人。所有參賽者遊玩<strong>完全相同種子（Seed）</strong>的多題序列，累計各題剩餘秒數最高者奪冠！
+        <p style="font-size:0.84rem; color:var(--text-muted); margin:0 0 12px 0; line-height:1.5;">
+          自訂本次對戰題目數量與每一題的難度，建立後將產生 <strong>5 碼房間編號</strong>供好友加入（最多 6 人含房主），空位亦可自由加入陪玩 AI 機器人。所有選手遊玩完全相同種子（Seed）題組，累計剩餘秒數最高者奪冠！
         </p>
 
-        <div class="diff-grid">
-          <div class="diff-card">
-            <div>
-              <div class="diff-header">
-                <span class="diff-name">標準 3 題競速賽</span>
-                <span class="diff-size">3 連戰・6 人房</span>
-              </div>
-              <div class="diff-meta" style="margin-top:8px;">
-                <div>📋 賽程：<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong></div>
-                <div>🏆 獎金池：<strong>600 金幣</strong>（前 4 名依比例分紅）</div>
-              </div>
+        <div class="custom-stage-box">
+          <div class="stage-count-row">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="font-size:0.92rem;">📋 題目數量：</strong>
+              <select id="customStageCountSelect" onchange="onCustomStageCountChange(this.value)">
+                <option value="1">1 題</option>
+                <option value="2">2 題</option>
+                <option value="3" selected>3 題</option>
+                <option value="4">4 題</option>
+                <option value="5">5 題</option>
+              </select>
             </div>
-            <button class="btn-primary" onclick="createMultiplayerRoom('sprint3')">➕ 建立房間（3 題賽）</button>
+            <div class="pill coin-pill" id="customPrizePreview">
+              🏆 房間獎金池：600 金幣
+            </div>
           </div>
 
-          <div class="diff-card">
-            <div>
-              <div class="diff-header">
-                <span class="diff-name">大師 5 題耐力賽</span>
-                <span class="diff-size">5 連戰・6 人房</span>
-              </div>
-              <div class="diff-meta" style="margin-top:8px;">
-                <div>📋 賽程：<strong>入門×2 → 普通×2 → 困難×1</strong></div>
-                <div>🏆 獎金池：<strong>1,200 金幣</strong>（前 4 名依比例分紅）</div>
-              </div>
-            </div>
-            <button class="btn-accent" onclick="createMultiplayerRoom('endurance5')">🔥 建立房間（5 題賽）</button>
-          </div>
+          <div class="stage-selectors-grid" id="customStageSelectorsGrid"></div>
+
+          <button class="btn-primary" style="width:100%;" onclick="createCustomMultiplayerRoom()">➕ 建立房間</button>
         </div>
       </div>
 
-      <!-- Active 6-Player Preparation Room Card -->
+      <!-- 3. Active 6-Player Preparation Room Card -->
       <div class="card" id="matchmakingCard" style="display:none; border-color:var(--primary);">
         <div class="section-title">
           <span id="mmRoomTitle">🏟️ 對戰準備室</span>
@@ -1173,6 +1245,7 @@
         <p id="mmRoomSubHint" style="font-size:0.8rem; color:var(--text-muted); margin:0;">
           分享上方 5 碼房間編號邀請好友加入，或在空位選擇難度新增陪玩機器人（最多 6 人同場）。
         </p>
+        <div class="stage-lineup-strip" id="mmStageLineupStrip"></div>
         <div class="lobby-slots" id="mmSlotsGrid"></div>
         <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
           <button class="btn-outline" onclick="leaveMultiplayerRoom()">離開房間</button>
@@ -1409,7 +1482,14 @@
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 style="margin:0;">🎒 戰術道具背包</h3>
-        <span class="pill coin-pill">🪙 <span id="bagCoinsDisplay">0</span></span>
+        <span class="pill coin-pill" id="bagCoinPill">
+          <svg class="coin-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10.5" fill="#f59e0b" stroke="#fcd34d" stroke-width="1.5"/>
+            <circle cx="12" cy="12" r="7.8" fill="#fbbf24" stroke="#fef08a" stroke-width="0.9"/>
+            <path d="M12 6.5v11M9.5 9.2c0-1.1 1.1-1.9 2.5-1.9s2.5.8 2.5 1.9c0 1.2-1.2 1.6-2.5 2s-2.5.8-2.5 2c0 1.1 1.1 1.9 2.5 1.9s2.5-.8 2.5-1.9" fill="none" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span id="bagCoinsDisplay">0</span>
+        </span>
       </div>
       <div class="bag-list" id="bagListContainer"></div>
       <div style="display:flex; justify-content:flex-end;">
@@ -1470,13 +1550,14 @@
 <script>
 /**
  * ============================================================================
- * 0. GITHUB SECRETS PLACEHOLDERS & ANTI-DOUBLE-TAP-ZOOM GUARD
+ * 0. GITHUB SECRETS PLACEHOLDERS, UNIFIED GOLD COIN SVG & ANTI-ZOOM GUARD
  * ============================================================================
  */
 const GAS_WEB_APP_URL = '__GAS_WEB_APP_URL__';
 const GAS_API_TOKEN = '__GAS_API_TOKEN__';
 
-// Prevent iOS Safari pinch-zoom & double-tap zoom
+const COIN_SVG = `<svg class="coin-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#f59e0b" stroke="#fcd34d" stroke-width="1.5"/><circle cx="12" cy="12" r="7.8" fill="#fbbf24" stroke="#fef08a" stroke-width="0.9"/><path d="M12 6.5v11M9.5 9.2c0-1.1 1.1-1.9 2.5-1.9s2.5.8 2.5 1.9c0 1.2-1.2 1.6-2.5 2s-2.5.8-2.5 2c0 1.1 1.1 1.9 2.5 1.9s2.5-.8 2.5-1.9" fill="none" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
@@ -2141,25 +2222,74 @@ function buildPuzzleInstance(diffKey, customRng = null) {
 
 /**
  * ============================================================================
- * 4. MULTIPLAYER 6-PLAYER ROOM (5-DIGIT ROOM CODE + JOIN ROOM + AI BOTS)
+ * 4. MULTIPLAYER 6-PLAYER ROOM (CUSTOM 1-5 STAGES + 5-DIGIT CODE + AI BOTS)
  * ============================================================================
  */
 const MAX_ROOM_PLAYERS = 6;
 
-const MP_FORMATS = {
-  sprint3: {
-    key: 'sprint3',
-    name: '標準 3 題競速賽',
-    stages: ['beginner', 'normal', 'hard'],
-    prizePool: 600
-  },
-  endurance5: {
-    key: 'endurance5',
-    name: '大師 5 題耐力賽',
-    stages: ['beginner', 'beginner', 'normal', 'normal', 'hard'],
-    prizePool: 1200
-  }
+const STAGE_PRIZE_WEIGHT = {
+  beginner: 100,
+  normal: 200,
+  hard: 300,
+  master: 450
 };
+
+let customDraftStages = ['beginner', 'normal', 'hard'];
+
+function computeStagesPrizePool(stages) {
+  return stages.reduce((sum, diffKey) => sum + (STAGE_PRIZE_WEIGHT[diffKey] || 150), 0);
+}
+
+function parseStagesFromFormatKey(formatKey) {
+  if (formatKey === 'sprint3') return ['beginner', 'normal', 'hard'];
+  if (formatKey === 'endurance5') return ['beginner', 'beginner', 'normal', 'normal', 'hard'];
+  const validKeys = new Set(['beginner', 'normal', 'hard', 'master']);
+  const parsed = String(formatKey || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => validKeys.has(s));
+  return parsed.length >= 1 && parsed.length <= 5 ? parsed : ['beginner', 'normal', 'hard'];
+}
+
+function onCustomStageCountChange(valStr) {
+  const count = Math.max(1, Math.min(5, parseInt(valStr, 10) || 3));
+  const defaults = ['beginner', 'normal', 'hard', 'normal', 'hard'];
+  while (customDraftStages.length < count) {
+    customDraftStages.push(defaults[customDraftStages.length] || 'normal');
+  }
+  if (customDraftStages.length > count) {
+    customDraftStages = customDraftStages.slice(0, count);
+  }
+  renderCustomStageBuilder();
+}
+
+function onCustomStageDiffChange(idx, diffKey) {
+  if (idx >= 0 && idx < customDraftStages.length) {
+    customDraftStages[idx] = diffKey;
+    renderCustomStageBuilder();
+  }
+}
+
+function renderCustomStageBuilder() {
+  const grid = document.getElementById('customStageSelectorsGrid');
+  const prizeEl = document.getElementById('customPrizePreview');
+  if (!grid || !prizeEl) return;
+
+  const pool = computeStagesPrizePool(customDraftStages);
+  prizeEl.innerHTML = `🏆 房間獎金池：${COIN_SVG} ${pool.toLocaleString()} 金幣`;
+
+  grid.innerHTML = customDraftStages.map((diffKey, idx) => `
+    <div class="stage-picker-item">
+      <label>第 ${idx + 1} 題難度</label>
+      <select onchange="onCustomStageDiffChange(${idx}, this.value)">
+        <option value="beginner" ${diffKey === 'beginner' ? 'selected' : ''}>入門 (5×5)</option>
+        <option value="normal" ${diffKey === 'normal' ? 'selected' : ''}>普通 (7×7)</option>
+        <option value="hard" ${diffKey === 'hard' ? 'selected' : ''}>困難 (10×10)</option>
+        <option value="master" ${diffKey === 'master' ? 'selected' : ''}>大師 (12×12)</option>
+      </select>
+    </div>
+  `).join('');
+}
 
 const BOT_DIFFICULTIES = {
   easy: { key: 'easy', label: '簡單', paceFactor: 1.55, mistakeRate: 0.22, minStall: 6, maxStall: 14 },
@@ -2172,7 +2302,7 @@ const BOT_NAME_POOL = [
   '邏輯獵手・K', '圍籬精算師', '夜行推演者', '沉默觀察家', '量子棋手', '拓撲學徒', '零誤差架構師', '矩陣行者'
 ];
 
-let mmRoom = null;       // { roomCode, formatKey, matchSeed, isHost, slots: Array(6) }
+let mmRoom = null;
 let mmPollTimer = null;
 let mpMatch = null;
 let mpSyncTimer = null;
@@ -2181,9 +2311,10 @@ function generateFiveDigitCode() {
   return String(Math.floor(10000 + Math.random() * 90000));
 }
 
-async function createMultiplayerRoom(formatKey) {
+async function createCustomMultiplayerRoom() {
   clearInterval(mmPollTimer);
-  const fmt = MP_FORMATS[formatKey];
+  const stages = [...customDraftStages];
+  const formatKey = stages.join(',');
   const roomCode = generateFiveDigitCode();
   const matchSeed = `MP_${roomCode}_${Date.now()}`;
 
@@ -2201,16 +2332,16 @@ async function createMultiplayerRoom(formatKey) {
   mmRoom = {
     roomCode,
     formatKey,
+    stages,
     matchSeed,
     isHost: true,
     slots: [hostSlot, null, null, null, null, null]
   };
 
   document.getElementById('matchmakingCard').style.display = 'block';
-  document.getElementById('mmRoomTitle').textContent = `🏟️ ${fmt.name}・對戰準備室`;
+  document.getElementById('mmRoomTitle').textContent = `🏟️ 自訂 ${stages.length} 題賽・對戰準備室`;
   renderMatchmakingSlots();
 
-  // Register room on GAS cloud so friends can join via 5-digit code
   const res = await postToGas({
     action: 'createRoom',
     roomCode,
@@ -2267,10 +2398,11 @@ async function joinRoomByCode() {
 
   clearInterval(mmPollTimer);
   const room = res.room;
-  const fmt = MP_FORMATS[room.formatKey] || MP_FORMATS.sprint3;
+  const stages = parseStagesFromFormatKey(room.formatKey);
   mmRoom = {
     roomCode: room.roomCode,
     formatKey: room.formatKey,
+    stages,
     matchSeed: room.matchSeed,
     isHost: room.hostUUID === saveData.playerUUID,
     slots: normalizeSixSlots(room.slots)
@@ -2278,7 +2410,7 @@ async function joinRoomByCode() {
 
   input.value = '';
   document.getElementById('matchmakingCard').style.display = 'block';
-  document.getElementById('mmRoomTitle').textContent = `🏟️ ${fmt.name}・對戰準備室`;
+  document.getElementById('mmRoomTitle').textContent = `🏟️ 自訂 ${stages.length} 題賽・對戰準備室`;
   renderMatchmakingSlots();
   showToast(`🎉 成功加入房間 ${room.roomCode}！`);
   startLobbyPolling();
@@ -2309,8 +2441,8 @@ function startLobbyPolling() {
       const remoteRoom = data.room;
       mmRoom.slots = normalizeSixSlots(remoteRoom.slots);
       mmRoom.matchSeed = remoteRoom.matchSeed || mmRoom.matchSeed;
+      mmRoom.stages = parseStagesFromFormatKey(remoteRoom.formatKey);
 
-      // Guest automatically launches when host starts the match
       if (!mmRoom.isHost && remoteRoom.status === 'playing') {
         clearInterval(mmPollTimer);
         beginMultiplayerMatchFromRoom(mmRoom);
@@ -2406,6 +2538,15 @@ function renderMatchmakingSlots() {
   document.getElementById('mmRoomCodeBadge').textContent = `房號：${mmRoom.roomCode} 📋`;
   document.getElementById('mmPlayerCountBadge').textContent = `${activeCount} / ${MAX_ROOM_PLAYERS} 位選手`;
 
+  // Render custom stage lineup strip
+  const pool = computeStagesPrizePool(mmRoom.stages);
+  document.getElementById('mmStageLineupStrip').innerHTML =
+    mmRoom.stages.map((dKey, i) => {
+      const cfg = DIFFICULTY_CONFIG[dKey];
+      return `<span class="stage-chip">第${i + 1}題：${cfg.name} (${cfg.rows}×${cfg.cols})</span>`;
+    }).join('') +
+    `<span class="stage-chip" style="color:#d97706;">🏆 獎金池 ${pool}</span>`;
+
   const launchBtn = document.getElementById('btnLaunchMpMatch');
   if (mmRoom.isHost) {
     launchBtn.disabled = activeCount < 2;
@@ -2456,7 +2597,6 @@ function renderMatchmakingSlots() {
         </div>
       `;
     }
-    // Empty slot
     if (mmRoom.isHost) {
       return `
         <div class="slot-card">
@@ -2511,12 +2651,12 @@ async function hostStartMultiplayerMatch() {
 }
 
 function beginMultiplayerMatchFromRoom(roomObj) {
-  const fmt = MP_FORMATS[roomObj.formatKey] || MP_FORMATS.sprint3;
+  const stages = roomObj.stages || parseStagesFromFormatKey(roomObj.formatKey);
+  const prizePool = computeStagesPrizePool(stages);
   const activeSlots = roomObj.slots.filter(Boolean);
 
-  // Use shared deterministic seed so all players in this room get identical puzzles!
   const sharedRng = hashStringToSeed(roomObj.matchSeed);
-  const puzzles = fmt.stages.map(diffKey => buildPuzzleInstance(diffKey, sharedRng));
+  const puzzles = stages.map(diffKey => buildPuzzleInstance(diffKey, sharedRng));
 
   const participants = activeSlots.map(s => {
     const bSpec = s.isBot ? (BOT_DIFFICULTIES[s.botDiff] || BOT_DIFFICULTIES.normal) : null;
@@ -2546,7 +2686,8 @@ function beginMultiplayerMatchFromRoom(roomObj) {
   mpMatch = {
     roomCode,
     isHost,
-    format: fmt,
+    stages,
+    prizePool,
     puzzles,
     participants,
     hintsRemaining: 2
@@ -2597,7 +2738,7 @@ async function syncMultiplayerProgressNow() {
       if (!remoteSlot) continue;
       const localP = mpMatch.participants.find(p => p.playerUUID === remoteSlot.playerUUID);
       if (!localP || localP.isMe) continue;
-      if (localP.isBot && mpMatch.isHost) continue; // Host is authoritative for bots
+      if (localP.isBot && mpMatch.isHost) continue;
       localP.stageIdx = Number(remoteSlot.stageIdx) || 0;
       localP.stageProgressPct = Number(remoteSlot.stageProgressPct) || 0;
       localP.accumulatedRemainingSec = Number(remoteSlot.accumulatedRemainingSec) || 0;
@@ -2634,7 +2775,6 @@ function launchMultiplayerStage(stageIdx) {
 
 function stepBotsSimulation() {
   if (!mpMatch) return;
-  // Only host (or offline room) simulates bots to prevent conflicting progress across human clients
   if (!mpMatch.isHost && getGasUrl()) return;
 
   const totalStages = mpMatch.puzzles.length;
@@ -2650,7 +2790,7 @@ function stepBotsSimulation() {
     bot.botStepTimer += 1;
     if (bot.botStepTimer >= bot.botNextStepSec) {
       bot.botStepTimer = 0;
-      const baseStepDelay = { beginner: 2.5, normal: 4.6, hard: 7.8 }[pz.diffKey] || 4.2;
+      const baseStepDelay = { beginner: 2.5, normal: 4.6, hard: 7.8, master: 11.5 }[pz.diffKey] || 4.2;
       bot.botNextStepSec = Math.max(1.2, baseStepDelay * bot.paceFactor * (0.75 + Math.random() * 0.5));
 
       if (bot.stageProgressPct > 20 && bot.stageProgressPct < 90 && Math.random() < bot.mistakeRate) {
@@ -2841,7 +2981,7 @@ function fastForwardBotsFinish() {
     if (!bot.isBot || bot.finishedAll) continue;
     while (bot.stageIdx < totalStages) {
       const pz = mpMatch.puzzles[bot.stageIdx];
-      const baseStepDelay = { beginner: 2.5, normal: 4.6, hard: 7.8 }[pz.diffKey] || 4.2;
+      const baseStepDelay = { beginner: 2.5, normal: 4.6, hard: 7.8, master: 11.5 }[pz.diffKey] || 4.2;
       const estUsed = Math.round(pz.totalSolEdges * baseStepDelay * bot.paceFactor);
       const rem = Math.max(15, pz.finalTimeSec - estUsed);
       bot.accumulatedRemainingSec += rem;
@@ -2866,7 +3006,7 @@ function finalizeMultiplayerMatch() {
   clearInterval(mpSyncTimer);
   document.getElementById('mpWaitingShield').classList.remove('active');
 
-  const pool = mpMatch.format.prizePool;
+  const pool = mpMatch.prizePool;
   const shares = [0.5, 0.25, 0.15, 0.1, 0, 0];
   const ranked = [...mpMatch.participants].sort((a, b) => b.accumulatedRemainingSec - a.accumulatedRemainingSec);
 
@@ -2881,13 +3021,13 @@ function finalizeMultiplayerMatch() {
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; ${p.isMe ? 'color:var(--primary); font-weight:800;' : ''}">
         <span>${medals[idx] || `#${idx + 1}`} ${escapeHtml(p.name)} ${p.isMe ? '(你)' : ''}</span>
-        <span>累計剩餘 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${prize} 🪙)</span>
+        <span>累計剩餘 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${prize} ${COIN_SVG})</span>
       </div>
     `;
   }).join('');
 
   document.getElementById('resEmoji').textContent = myRank === 1 ? '🏆' : '🎖️';
-  document.getElementById('resTitle').textContent = `${mpMatch.format.name}・第 ${myRank} 名！`;
+  document.getElementById('resTitle').textContent = `自訂 ${mpMatch.puzzles.length} 題賽・第 ${myRank} 名！`;
   document.getElementById('resSubtitle').textContent = myPrize > 0
     ? `恭喜獲得獎金池分紅 +${myPrize} 金幣！`
     : '再接再厲，下場衝擊前四名獎金池！';
@@ -3042,7 +3182,6 @@ function setSoloControlsDisabled(disabled) {
   });
 }
 
-// Reveal Solution Flow (With Secondary Confirmation Modal & Zero Score)
 function openRevealSolutionModal() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
   if (activeGame.mode === 'multiplayer' || activeGame.mode === 'daily') return;
@@ -3059,7 +3198,6 @@ function confirmRevealSolution() {
   document.getElementById('draftBanner').classList.remove('active');
   document.getElementById('btnPause').style.display = 'none';
 
-  // Populate full ground-truth closed loop
   activeGame.playerH = activeGame.solutionH.map(row => row.map(v => (v === 1 ? 1 : 0)));
   activeGame.playerV = activeGame.solutionV.map(row => row.map(v => (v === 1 ? 1 : 0)));
   activeGame.lockedH = Array.from({ length: activeGame.rows + 1 }, () => Array(activeGame.cols).fill(null));
@@ -4069,7 +4207,7 @@ function renderBagModalContent() {
                 style="padding:8px 12px; font-size:0.82rem; white-space:nowrap;"
                 ${isCapsuleMaxed ? 'disabled' : ''}
                 onclick="useItemFromBag('${item.key}')">
-          ${isCapsuleMaxed ? '已達上限' : (count > 0 ? '立即使用' : `🪙 ${item.price} 購買使用`)}
+          ${isCapsuleMaxed ? '已達上限' : (count > 0 ? '立即使用' : `${COIN_SVG} ${item.price} 購買使用`)}
         </button>
       </div>
     `;
@@ -4334,6 +4472,9 @@ function switchView(viewName) {
     renderDailyTournamentView();
     syncCloudLeaderboards(false);
   }
+  if (viewName === 'multiplayer') {
+    renderCustomStageBuilder();
+  }
   if (viewName === 'shop') renderShopView();
   if (viewName === 'stats') {
     renderStatsView();
@@ -4368,7 +4509,7 @@ function renderLobbyView() {
             <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">${tut.desc}</div>
           </div>
           <button class="${isDone ? 'btn-outline' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" ${isDone ? 'disabled' : ''} onclick="startTutorial(${tut.id})">
-            ${isDone ? '已完成' : `開始任務 (+${tut.reward} 🪙)`}
+            ${isDone ? '已完成' : `開始任務 (+${tut.reward} ${COIN_SVG})`}
           </button>
         </div>
       `;
@@ -4390,7 +4531,7 @@ function renderLobbyView() {
           </div>
           <div class="diff-meta" style="margin-top:8px;">
             <div>⏱ 基礎倒數：<strong>${cfg.baseTimeSec / 60} 分鐘</strong></div>
-            <div>🪙 通關底薪：<strong>${cfg.baseCoins} 金幣</strong> + 速度加成</div>
+            <div>${COIN_SVG} 通關底薪：<strong>${cfg.baseCoins} 金幣</strong> + 速度加成</div>
             <div>🏅 已通關數：<strong>${st.cleared} 題</strong></div>
           </div>
         </div>
@@ -4401,7 +4542,7 @@ function renderLobbyView() {
                 🔒 需「${prevName}」通關達 ${cfg.unlockReqCount} 題（目前 ${prevCleared}/${cfg.unlockReqCount}）
               </div>
               <button class="btn-accent" onclick="unlockDifficultyEarly('${cfg.key}')">
-                🪙 花費 ${cfg.unlockCoinCost} 金幣提前解鎖
+                ${COIN_SVG} 花費 ${cfg.unlockCoinCost} 金幣提前解鎖
               </button>
             </div>`
         }
@@ -4421,7 +4562,7 @@ function renderShopView() {
         </div>
       </div>
       <button class="${draftUnlocked ? 'btn-outline' : 'btn-primary'}" ${draftUnlocked ? 'disabled' : ''} onclick="buyFeatureDraft()">
-        ${draftUnlocked ? '✅ 已永久解鎖' : '🪙 500 金幣永久解鎖'}
+        ${draftUnlocked ? '✅ 已永久解鎖' : `${COIN_SVG} 500 金幣永久解鎖`}
       </button>
     </div>
   `;
@@ -4437,7 +4578,7 @@ function renderShopView() {
           </div>
           <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">${item.desc}</div>
         </div>
-        <button class="btn-primary" onclick="buyShopItem('${item.key}')">🪙 ${item.price} 金幣購買 ×1</button>
+        <button class="btn-primary" onclick="buyShopItem('${item.key}')">${COIN_SVG} ${item.price} 金幣購買 ×1</button>
       </div>
     `;
   }).join('');
@@ -4452,7 +4593,7 @@ function renderShopView() {
           <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">${theme.desc}</div>
         </div>
         <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipTheme('${theme.key}')">
-          ${active ? '✓ 目前使用中' : (owned ? '套用此主題' : `🪙 ${theme.price} 金幣解鎖`)}
+          ${active ? '✓ 目前使用中' : (owned ? '套用此主題' : `${COIN_SVG} ${theme.price} 金幣解鎖`)}
         </button>
       </div>
     `;
@@ -4546,6 +4687,7 @@ async function bootstrapApp() {
   applyTheme();
   updateHeaderUI();
   updateBagButtonUI();
+  renderCustomStageBuilder();
   await loadExternalPuzzleBank();
   renderLobbyView();
   if (getGasUrl()) {
