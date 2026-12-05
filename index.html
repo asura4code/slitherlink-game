@@ -1442,7 +1442,7 @@ function escapeHtml(str) {
 
 function getGasUrl() {
   const url = (GAS_WEB_APP_URL || '').trim();
-  if (!url || !url.startsWith('https://') || url.includes('__GAS_WEB_APP_URL__')) {
+  if (!url || !url.startsWith('https://script.google.com/')) {
     return '';
   }
   return url;
