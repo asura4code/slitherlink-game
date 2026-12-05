@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>數迴・圍籬笆 | Slitherlink Tactical Edition</title>
+  <title>【無限數迴】 圍籬笆 | Slitherlink Tactical Edition</title>
   <style>
     :root {
       --bg-app: #f1f5f9;
@@ -1118,12 +1118,12 @@
 
   <!-- Navigation Tabs -->
   <nav class="nav-tabs" id="mainNav">
-    <button class="nav-tab active" data-view="lobby" onclick="switchView('lobby')">🏠 單機大廳</button>
+    <button class="nav-tab active" data-view="lobby" onclick="switchView('lobby')">🏠 遊戲大廳</button>
     <button class="nav-tab" data-view="daily" onclick="switchView('daily')">📅 每日錦標賽</button>
     <button class="nav-tab" data-view="multiplayer" onclick="switchView('multiplayer')">⚔️ 多人對戰</button>
     <button class="nav-tab" data-view="arena" id="tabArena" onclick="switchView('arena')" style="display:none;">🎯 進行中對局</button>
-    <button class="nav-tab" data-view="shop" onclick="switchView('shop')">🛒 虛擬商城</button>
-    <button class="nav-tab" data-view="stats" onclick="switchView('stats')">🏆 戰績與榜單</button>
+    <button class="nav-tab" data-view="shop" onclick="switchView('shop')">🛒 商城</button>
+    <button class="nav-tab" data-view="stats" onclick="switchView('stats')">🏆 戰績排行</button>
   </nav>
 
   <main class="container">
@@ -1131,14 +1131,14 @@
     <section id="view-lobby" class="view active">
       <div class="card" id="tutorialCard">
         <div class="section-title">
-          <span>🎓 新手任務引導（完成領取初始金幣）</span>
+          <span>🎓 新手任務（完成任務領取金幣）</span>
           <span id="tutProgressLabel" style="font-size:0.84rem; color:var(--primary);">0 / 4 完成</span>
         </div>
         <div class="tutorial-list" id="tutorialList"></div>
       </div>
 
       <div class="section-title" style="margin-top:4px;">
-        <span>🎯 單機限時挑戰</span>
+        <span>🎯 限時挑戰</span>
       </div>
       <div class="diff-grid" id="difficultyGrid"></div>
     </section>
@@ -1191,10 +1191,10 @@
       <!-- 1. Join Existing Room -->
       <div class="card">
         <div class="section-title">
-          <span>🔑 加入房間（輸入 5 碼數字房號・最多 6 人同場）</span>
+          <span>🔑 加入房間</span>
         </div>
         <div class="join-room-bar">
-          <input type="text" id="joinRoomCodeInput" class="room-code-input" maxlength="5" inputmode="numeric" pattern="[0-9]*" placeholder="輸入 5 碼房號" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 5)" />
+          <input type="text" id="joinRoomCodeInput" class="room-code-input" maxlength="5" inputmode="numeric" pattern="[0-9]*" placeholder="輸入 5 碼數字房號" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 5)" />
           <button class="btn-primary" id="btnJoinRoom" onclick="joinRoomByCode()">🚪 加入房間</button>
         </div>
       </div>
@@ -1202,10 +1202,10 @@
       <!-- 2. Create New Custom Room -->
       <div class="card">
         <div class="section-title">
-          <span>⚔️ 建立房間（自訂 1～5 題與各題困難度）</span>
+          <span>⚔️ 建立房間</span>
         </div>
         <p style="font-size:0.84rem; color:var(--text-muted); margin:0 0 12px 0; line-height:1.5;">
-          自訂本次對戰題目數量與每一題的難度，建立後將產生 <strong>5 碼房間編號</strong>供好友加入（最多 6 人含房主），空位亦可自由加入陪玩 AI 機器人。所有選手遊玩完全相同種子（Seed）題組，累計剩餘秒數最高者奪冠！
+          自訂本次對戰題目數量與每一題的難度，建立後將產生 <strong>5 碼房間編號</strong>供好友加入（最多 6 人含房主），空位亦可自由加入陪玩 AI 機器人，累計剩餘秒數最高者奪冠！
         </p>
 
         <div class="custom-stage-box">
@@ -1387,14 +1387,14 @@
 
       <div class="card">
         <div class="section-title">
-          <span>🧰 單局解題輔助道具（單機模式專用）</span>
+          <span>🧰 解題輔助道具</span>
         </div>
         <div class="shop-grid" id="shopItemsGrid"></div>
       </div>
 
       <div class="card">
         <div class="section-title">
-          <span>🎨 盤面視覺主題（外觀收藏）</span>
+          <span>🎨 外觀主題</span>
         </div>
         <div class="shop-grid" id="shopThemesGrid"></div>
       </div>
@@ -1404,7 +1404,7 @@
     <section id="view-stats" class="view">
       <div class="card">
         <div class="section-title">
-          <span>📊 個人各難度本地戰績</span>
+          <span>📊 個人戰績榜</span>
           <span style="font-size:0.78rem; color:var(--text-muted);">單難度滿 10 場具極速榜資格</span>
         </div>
         <div style="overflow-x:auto;">
@@ -1426,7 +1426,7 @@
       <!-- Cloud Global Leaderboard -->
       <div class="card">
         <div class="section-title">
-          <span>🌍 雲端全服全球排行榜</span>
+          <span>🌍 全服排行榜</span>
           <button class="btn-primary" style="padding:5px 10px; font-size:0.78rem;" onclick="syncCloudLeaderboards(true)">🔄 同步榜單</button>
         </div>
 
@@ -4160,8 +4160,8 @@ canvas.addEventListener('pointercancel', () => {
  * ============================================================================
  */
 const SHOP_ITEMS = [
-  { key: 'revealEdge', name: '確定邊定位', price: 80, desc: '在玩家尚未標註的空白處填入 1 條確定實線（翡翠金標記且永久鎖定）。' },
-  { key: 'markThreeX', name: '排雷標記 (3×X)', price: 60, desc: '在玩家尚未標註的空白處標記 3 條確定排除邊（珊瑚紅徽且永久鎖定）。' },
+  { key: 'revealEdge', name: '確定邊定位', price: 80, desc: '在玩家尚未標註的空白處填入 1 條確定實線（翡翠金標記）。' },
+  { key: 'markThreeX', name: '排雷標記 (X×3)', price: 60, desc: '在玩家尚未標註的空白處標記 3 條確定排除邊（珊瑚紅徽）。' },
   { key: 'logicRadar', name: '邏輯雷達', price: 100, desc: '框出盤面上一個 3×3 區域，提示此處存在必然推理步驟。' },
   { key: 'boardCheckup', name: '盤面體檢', price: 120, desc: '完整掃描盤面錯誤並顯示可縮放體檢報告（持續標紅直到關閉）。' },
   { key: 'timeCapsule', name: '時間膠囊 (+60s)', price: 90, desc: '單機模式專用，立即增加 60 秒剩餘時間（每局限用 2 次）。' }
@@ -4169,7 +4169,7 @@ const SHOP_ITEMS = [
 
 const SHOP_THEMES = [
   { key: 'default_light', name: '極簡白晝（預設）', price: 0, desc: '清爽高對比棋盤配色，適合長時間專注推演。' },
-  { key: 'devils_plan_neon', name: '《魔鬼的計謀》暗黑霓虹', price: 1200, desc: '深邃黑曜底色搭配青藍發光電子圍籬與專屬光暈特效。' },
+  { key: 'devils_plan_neon', name: '暗黑霓虹', price: 1200, desc: '深邃黑曜底色搭配青藍發光電子圍籬與專屬光暈特效。' },
   { key: 'parchment_classic', name: '羊皮紙古典建築', price: 800, desc: '復古手繪羊皮紙背景搭配墨水鋼筆線條。' }
 ];
 
@@ -4530,9 +4530,9 @@ function renderLobbyView() {
             <span class="diff-size">${cfg.rows}×${cfg.cols}</span>
           </div>
           <div class="diff-meta" style="margin-top:8px;">
-            <div>⏱ 基礎倒數：<strong>${cfg.baseTimeSec / 60} 分鐘</strong></div>
-            <div>${COIN_SVG} 通關底薪：<strong>${cfg.baseCoins} 金幣</strong> + 速度加成</div>
-            <div>🏅 已通關數：<strong>${st.cleared} 題</strong></div>
+            <div>⏱ 遊戲時間：<strong>${cfg.baseTimeSec / 60} 分鐘</strong></div>
+            <div>${COIN_SVG} 通關獎勵：<strong>${cfg.baseCoins} 金幣</strong> + 速度加成</div>
+            <div>🏅 累計通關：<strong>${st.cleared} 題</strong></div>
           </div>
         </div>
         ${unlocked
