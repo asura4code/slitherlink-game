@@ -63,33 +63,33 @@
       --shadow: 0 8px 28px rgba(0, 240, 255, 0.12);
     }
 
-    [data-theme="parchment_classic"] {
-      --bg-app: #e7dcc8;
-      --bg-card: #f5eedc;
-      --bg-sub: #ebe1cb;
-      --text-main: #2c1e16;
-      --text-muted: #6b584c;
-      --border-color: #d3c4a9;
-      --primary: #8b4513;
-      --primary-hover: #6f360e;
-      --primary-soft: rgba(139, 69, 19, 0.14);
-      --accent: #b45309;
-      --success: #2e6f40;
-      --danger: #b91c1c;
-      --board-bg: #faf4e6;
-      --board-dot: #3e2723;
-      --board-grid: #d7c9b1;
-      --board-line: #2c1e16;
-      --board-draft: #b45309;
-      --board-cross: #8d7b68;
-      --board-clue: #2c1e16;
-      --board-clue-done: #2e6f40;
-      --board-clue-err: #b91c1c;
-      --item-reveal-line: #15803d;
-      --item-reveal-node: #d97706;
-      --item-mine-cross: #be123c;
-      --item-mine-bg: rgba(190, 18, 60, 0.14);
-      --shadow: 0 4px 16px rgba(44, 30, 22, 0.12);
+    [data-theme="pink_bubble"] {
+      --bg-app: #fadce9;
+      --bg-card: #fff7fa;
+      --bg-sub: #fce7f2;
+      --text-main: #4a0e2e;
+      --text-muted: #883961;
+      --border-color: #f4b8d4;
+      --primary: #db2777;
+      --primary-hover: #be185d;
+      --primary-soft: rgba(219, 39, 119, 0.14);
+      --accent: #f59e0b;
+      --success: #059669;
+      --danger: #dc2626;
+      --board-bg: #fff9fc;
+      --board-dot: #500724;
+      --board-grid: #f3bfd7;
+      --board-line: #be185d;
+      --board-draft: #d97706;
+      --board-cross: #9d5c7c;
+      --board-clue: #3b0722;
+      --board-clue-done: #059669;
+      --board-clue-err: #dc2626;
+      --item-reveal-line: #059669;
+      --item-reveal-node: #f59e0b;
+      --item-mine-cross: #e11d48;
+      --item-mine-bg: rgba(225, 29, 72, 0.14);
+      --shadow: 0 4px 16px rgba(190, 24, 93, 0.12);
     }
 
     * {
@@ -241,6 +241,11 @@
 
     [data-theme="devils_plan_neon"] .coin-pill {
       color: #fbbf24;
+    }
+
+    [data-theme="pink_bubble"] .coin-pill {
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.45);
     }
 
     /* Cloud Connection LED Indicator */
@@ -937,6 +942,10 @@
       border: 1px solid rgba(37, 99, 235, 0.3);
     }
 
+    [data-theme="pink_bubble"] .btn-bag {
+      border-color: rgba(219, 39, 119, 0.35);
+    }
+
     /* Shop & Inventory Grid */
     .shop-grid {
       display: grid;
@@ -1614,6 +1623,13 @@ function loadSave() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_SAVE);
     const parsed = JSON.parse(raw);
+    const migratedThemes = Array.isArray(parsed.unlocks?.themes)
+      ? Array.from(new Set(parsed.unlocks.themes.map(t => (t === 'parchment_classic' ? 'pink_bubble' : t))))
+      : [...DEFAULT_SAVE.unlocks.themes];
+    const migratedActiveTheme = parsed.unlocks?.activeTheme === 'parchment_classic'
+      ? 'pink_bubble'
+      : (parsed.unlocks?.activeTheme || DEFAULT_SAVE.unlocks.activeTheme);
+
     return {
       ...structuredClone(DEFAULT_SAVE),
       ...parsed,
@@ -1621,6 +1637,8 @@ function loadSave() {
       unlocks: {
         ...DEFAULT_SAVE.unlocks,
         ...(parsed.unlocks || {}),
+        themes: migratedThemes,
+        activeTheme: migratedActiveTheme,
         features: { ...DEFAULT_SAVE.unlocks.features, ...(parsed.unlocks?.features || {}) }
       },
       inventory: { ...DEFAULT_SAVE.inventory, ...(parsed.inventory || {}) },
@@ -4169,8 +4187,8 @@ const SHOP_ITEMS = [
 
 const SHOP_THEMES = [
   { key: 'default_light', name: '極簡白晝（預設）', price: 0, desc: '清爽高對比棋盤配色，適合長時間專注推演。' },
-  { key: 'devils_plan_neon', name: '暗黑霓虹', price: 1200, desc: '深邃黑曜底色搭配青藍發光電子圍籬與專屬光暈特效。' },
-  { key: 'parchment_classic', name: '羊皮紙古典建築', price: 800, desc: '復古手繪羊皮紙背景搭配墨水鋼筆線條。' }
+  { key: 'devils_plan_neon', name: '暗黑霓虹', price: 0, desc: '深邃黑曜底色搭配青藍發光電子圍籬與專屬光暈特效。' },
+  { key: 'pink_bubble', name: '粉紅泡泡', price: 0, desc: '夢幻草莓牛奶粉嫩背景搭配莓果深紅高對比線條與數字。' }
 ];
 
 function updateBagButtonUI() {
