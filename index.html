@@ -921,7 +921,6 @@
       .mp-standings { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
-<!-- <script id="embedded-puzzle-bank">window.EMBEDDED_PUZZLE_BANK = null;</script> -->
 </head>
 <body>
 
@@ -1345,7 +1344,7 @@
 <script>
 /**
  * ============================================================================
- * 0. EMBEDDED GOOGLE APPS SCRIPT WEB APP URL (請在此貼上您的 /exec 網址)
+ * 0. GITHUB SECRETS PLACEHOLDERS (部署時由 GitHub Actions 自動注入，請勿在此填寫明文)
  * ============================================================================
  */
 const GAS_WEB_APP_URL = '__GAS_WEB_APP_URL__';
@@ -1431,7 +1430,7 @@ function persistSave() {
   updateHeaderUI();
   updateBagButtonUI();
 }
-// 新增：將危險的 HTML 特殊字元轉換為安全的實體編碼
+
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -1440,6 +1439,7 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
 function getGasUrl() {
   const url = (GAS_WEB_APP_URL || '').trim();
   if (!url || !url.startsWith('https://') || url.includes('__GAS_WEB_APP_URL__')) {
@@ -1518,7 +1518,11 @@ async function postToGas(payload) {
       body: JSON.stringify({ ...payload, token: GAS_API_TOKEN })
     });
     const data = await res.json();
-    updateCloudBadgeUI('online');
+    if (data && data.status === 'ok') {
+      updateCloudBadgeUI('online');
+    } else {
+      updateCloudBadgeUI('offline');
+    }
     return data;
   } catch (err) {
     console.warn('GAS POST Error:', err);
@@ -1534,13 +1538,14 @@ async function syncCloudLeaderboards(showNotify = false) {
     updateCloudBadgeUI('offline');
     renderCloudLeaderboardTable();
     renderDailyTournamentView();
-    if (showNotify) showToast('尚未在程式碼內設定 GAS 網址，目前顯示本地紀錄');
+    if (showNotify) showToast('尚未注入雲端連線參數，請確認 GitHub Actions 部署狀態');
     return;
   }
 
   updateCloudBadgeUI('syncing');
   try {
-    const res = await fetch(`${url}?action=getAll&dateKey=${encodeURIComponent(dateKey)}&token=${encodeURIComponent(GAS_API_TOKEN)}`);
+    const reqUrl = `${url}?action=getAll&dateKey=${encodeURIComponent(dateKey)}&token=${encodeURIComponent(GAS_API_TOKEN)}`;
+    const res = await fetch(reqUrl);
     const data = await res.json();
     if (data && data.status === 'ok') {
       cloudCache.globalScores = data.globalScores || [];
@@ -1550,7 +1555,7 @@ async function syncCloudLeaderboards(showNotify = false) {
       renderDailyTournamentView();
       if (showNotify) showToast('✅ 已同步最新全服榜單！');
     } else {
-      throw new Error('Invalid response');
+      throw new Error(data?.status || 'Invalid response');
     }
   } catch (err) {
     console.warn('GAS GET Error:', err);
@@ -1892,23 +1897,18 @@ const FALLBACK_PUZZLE_BANK = {
   ]
 };
 
-window.EMBEDDED_PUZZLE_BANK = window.EMBEDDED_PUZZLE_BANK || null;
-let ACTIVE_PUZZLE_BANK = window.EMBEDDED_PUZZLE_BANK || FALLBACK_PUZZLE_BANK;
+let ACTIVE_PUZZLE_BANK = FALLBACK_PUZZLE_BANK;
 
 async function loadExternalPuzzleBank() {
-  if (window.EMBEDDED_PUZZLE_BANK && window.EMBEDDED_PUZZLE_BANK.beginner) {
-    ACTIVE_PUZZLE_BANK = window.EMBEDDED_PUZZLE_BANK;
-    return;
-  }
   try {
-    const res = await fetch('./puzzles_bank.json');
+    const res = await fetch('./puzzles_bank.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (data && data.beginner && data.beginner.length > 0) {
       ACTIVE_PUZZLE_BANK = data;
     }
   } catch (err) {
-    console.warn('使用內建備援題庫:', err);
+    console.warn('無法載入外部 puzzles_bank.json，改用內建備援題庫:', err);
   }
 }
 
@@ -2117,7 +2117,7 @@ function renderMatchmakingSlots() {
       return `
         <div class="slot-card filled">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:0.92rem;">👤 ${s.name}</strong>
+            <strong style="font-size:0.92rem;">👤 ${escapeHtml(s.name)}</strong>
             <span class="bot-badge">房主（你）</span>
           </div>
           <div style="font-size:0.78rem; color:var(--text-muted);">已就緒・等待設定對手</div>
@@ -2128,7 +2128,7 @@ function renderMatchmakingSlots() {
       return `
         <div class="slot-card filled">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:0.9rem;">🤖 ${s.rawName}</strong>
+            <strong style="font-size:0.9rem;">🤖 ${escapeHtml(s.rawName)}</strong>
             <button class="btn-outline" style="padding:2px 7px; font-size:0.74rem; color:var(--danger);" onclick="removeBotFromSlot(${idx})">✕ 移除</button>
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -2330,7 +2330,7 @@ function renderMultiplayerStandings() {
     return `
       <div class="mp-racer ${p.isMe ? 'is-me' : ''} ${p.finishedAll ? 'finished' : ''}">
         <div class="mp-racer-top">
-          <span class="mp-racer-name">#${idx + 1} ${p.name}</span>
+          <span class="mp-racer-name">#${idx + 1} ${escapeHtml(p.name)}</span>
           <span style="color:var(--primary); flex-shrink:0;">${stageText}</span>
         </div>
         <div class="mp-bar-track">
@@ -2453,7 +2453,7 @@ function finalizeMultiplayerMatch() {
     const prize = Math.round(pool * (shares[idx] || 0));
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; ${p.isMe ? 'color:var(--primary); font-weight:800;' : ''}">
-        <span>${medals[idx]} ${p.name} ${p.isBot ? '' : '(你)'}</span>
+        <span>${medals[idx]} ${escapeHtml(p.name)} ${p.isBot ? '' : '(你)'}</span>
         <span>累計剩餘 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${prize} 🪙)</span>
       </div>
     `;
@@ -4045,6 +4045,7 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
+// Async Bootstrap Initialization
 async function bootstrapApp() {
   applyTheme();
   updateHeaderUI();
@@ -4060,6 +4061,7 @@ async function bootstrapApp() {
     openNicknameModal();
   }
 }
+
 bootstrapApp();
 </script>
 </body>
