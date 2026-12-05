@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>數迴・圍籬笆 | Slitherlink Tactical Edition</title>
   <style>
     :root {
@@ -95,9 +95,10 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
-    body {
+    html, body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", sans-serif;
       background: var(--bg-app);
@@ -107,6 +108,7 @@
       display: flex;
       flex-direction: column;
       transition: background 0.25s, color 0.25s;
+      overscroll-behavior: none;
     }
 
     body.in-arena {
@@ -123,6 +125,8 @@
       border-radius: 10px;
       font-weight: 600;
       transition: all 0.15s ease;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     button:active {
@@ -447,10 +451,51 @@
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
-    /* Manual AI Matchmaking Slots */
+    /* Join Room Box & 6-Player Matchmaking Slots */
+    .join-room-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .room-code-input {
+      flex: 1;
+      min-width: 150px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 4px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .room-code-badge {
+      background: var(--primary-soft);
+      border: 1.5px dashed var(--primary);
+      color: var(--primary);
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
     .lobby-slots {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
       margin: 14px 0;
     }
@@ -459,17 +504,22 @@
       background: var(--bg-sub);
       border: 1px dashed var(--border-color);
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
-      min-height: 86px;
+      min-height: 82px;
     }
 
     .slot-card.filled {
       border-style: solid;
       border-color: var(--primary);
+    }
+
+    .slot-card.human-guest {
+      border-style: solid;
+      border-color: var(--success);
     }
 
     .bot-badge {
@@ -481,11 +531,20 @@
       font-weight: 700;
     }
 
-    /* Multiplayer Live Standings Bar */
+    .human-badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    /* Multiplayer Live Standings Bar (Supports up to 6 Players) */
     .mp-standings {
       display: none;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
       margin-bottom: 8px;
       flex-shrink: 0;
     }
@@ -498,8 +557,8 @@
       background: var(--bg-sub);
       border: 1px solid var(--border-color);
       border-radius: 8px;
-      padding: 5px 7px;
-      font-size: 0.72rem;
+      padding: 4px 6px;
+      font-size: 0.7rem;
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -555,15 +614,15 @@
 
     .timer-box {
       font-variant-numeric: tabular-nums;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 10px;
       background: var(--bg-sub);
       border: 1px solid var(--border-color);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .timer-box.overtime {
@@ -605,6 +664,26 @@
     }
 
     .draft-banner.active {
+      display: flex;
+    }
+
+    .solution-banner {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1.5px solid var(--danger);
+      color: var(--danger);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .solution-banner.active {
       display: flex;
     }
 
@@ -696,6 +775,7 @@
     canvas#gameCanvas {
       touch-action: none;
       user-select: none;
+      -webkit-user-select: none;
       cursor: pointer;
       display: block;
     }
@@ -759,12 +839,16 @@
     .action-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
+      gap: 5px;
+    }
+
+    .action-row.solo-6 {
+      grid-template-columns: repeat(6, 1fr);
     }
 
     .action-row button {
-      padding: 8px 4px;
-      font-size: 0.78rem;
+      padding: 8px 3px;
+      font-size: 0.76rem;
       white-space: nowrap;
       display: flex;
       align-items: center;
@@ -916,8 +1000,8 @@
 
     @media (max-width: 520px) {
       .brand-badge { display: none; }
-      .action-row button { font-size: 0.72rem; padding: 8px 2px; }
-      .timer-box { font-size: 1.02rem; padding: 4px 8px; }
+      .action-row button { font-size: 0.7rem; padding: 8px 2px; }
+      .timer-box { font-size: 1rem; padding: 4px 8px; }
       .mp-standings { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
@@ -941,7 +1025,7 @@
       <div class="pill coin-pill">
         🪙 <span id="uiCoins">0</span>
       </div>
-      <!-- Cloud Indicator Light Only (Red = Offline/Error, Yellow = Syncing, Green = Online) -->
+      <!-- Cloud Indicator Light Only -->
       <button class="pill cloud-pill" id="btnCloudStatus" onclick="syncCloudLeaderboards(true)" title="雲端未連線">
         ☁️ <span class="status-dot offline" id="uiCloudDot"></span>
       </button>
@@ -987,7 +1071,7 @@
           <span class="pill" id="dailyDateBadge" style="color:var(--primary); font-weight:700;">今日賽程</span>
         </div>
         <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 12px 0; line-height:1.55;">
-          每日台灣時間 <code>00:00</code> 自動更新全球統一種子題組（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>）。每位玩家每日擁有 <strong>1 次正式參賽機會</strong>，完賽後成績將即時上傳至雲端全服榜單（允許使用已解鎖的草稿試錯點，禁用單局消耗道具）。
+          每日台灣時間 <code>00:00</code> 自動更新全球統一種子題組（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>）。每位玩家每日擁有 <strong>1 次正式參賽機會</strong>，完賽後成績將即時上傳至雲端全服榜單（允許使用已解鎖的草稿試錯點，禁用單局消耗道具與公布解答）。
         </p>
 
         <div id="dailyActionBox" style="background:var(--bg-sub); border:1px solid var(--border-color); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -1022,14 +1106,26 @@
       </div>
     </section>
 
-    <!-- VIEW 3: MULTIPLAYER LOBBY & MANUAL AI BOT ROOM -->
+    <!-- VIEW 3: MULTIPLAYER LOBBY & 6-PLAYER ROOM (JOIN BY 5-DIGIT CODE + AI BOTS) -->
     <section id="view-multiplayer" class="view">
+      <!-- Join Existing Room via 5-Digit Room Code -->
       <div class="card">
         <div class="section-title">
-          <span>⚔️ 多人同題競速賽（自訂陪玩 AI 機器人）</span>
+          <span>🔑 加入多人對戰房間（最多 6 人同場）</span>
+        </div>
+        <div class="join-room-bar">
+          <input type="text" id="joinRoomCodeInput" class="room-code-input" maxlength="5" inputmode="numeric" pattern="[0-9]*" placeholder="輸入 5 碼數字房號" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 5)" />
+          <button class="btn-primary" id="btnJoinRoom" onclick="joinRoomByCode()">🚪 加入房間</button>
+        </div>
+      </div>
+
+      <!-- Create New Multiplayer Room -->
+      <div class="card">
+        <div class="section-title">
+          <span>⚔️ 建立新對戰房間（最多 6 人・可自訂陪玩 AI）</span>
         </div>
         <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 14px 0; line-height:1.5;">
-          所有參賽者遊玩<strong>完全相同種子（Seed）</strong>的多題序列，累計各題剩餘秒數最高者奪冠！競技場內禁用商城道具與試錯點，每人限用 2 次緊急提示（每次扣 30 秒）。
+          建立房間後將產生一組 <strong>5 碼數字房間編號</strong>，好友輸入房號即可加入（最多 6 人含房主），空位亦可自由加入陪玩 AI 機器人。所有參賽者遊玩<strong>完全相同種子（Seed）</strong>的多題序列，累計各題剩餘秒數最高者奪冠！
         </p>
 
         <div class="diff-grid">
@@ -1037,45 +1133,50 @@
             <div>
               <div class="diff-header">
                 <span class="diff-name">標準 3 題競速賽</span>
-                <span class="diff-size">3 連戰</span>
+                <span class="diff-size">3 連戰・6 人房</span>
               </div>
               <div class="diff-meta" style="margin-top:8px;">
                 <div>📋 賽程：<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong></div>
-                <div>🏆 獎金池：<strong>500 金幣</strong>（冠軍 300 / 亞軍 150 / 季軍 50）</div>
+                <div>🏆 獎金池：<strong>600 金幣</strong>（前 4 名依比例分紅）</div>
               </div>
             </div>
-            <button class="btn-primary" onclick="openMatchmakingRoom('sprint3')">🚪 建立對戰房間（3 題賽）</button>
+            <button class="btn-primary" onclick="createMultiplayerRoom('sprint3')">➕ 建立房間（3 題賽）</button>
           </div>
 
           <div class="diff-card">
             <div>
               <div class="diff-header">
                 <span class="diff-name">大師 5 題耐力賽</span>
-                <span class="diff-size">5 連戰</span>
+                <span class="diff-size">5 連戰・6 人房</span>
               </div>
               <div class="diff-meta" style="margin-top:8px;">
                 <div>📋 賽程：<strong>入門×2 → 普通×2 → 困難×1</strong></div>
-                <div>🏆 獎金池：<strong>1,000 金幣</strong>（冠軍 600 / 亞軍 300 / 季軍 100）</div>
+                <div>🏆 獎金池：<strong>1,200 金幣</strong>（前 4 名依比例分紅）</div>
               </div>
             </div>
-            <button class="btn-accent" onclick="openMatchmakingRoom('endurance5')">🔥 建立對戰房間（5 題賽）</button>
+            <button class="btn-accent" onclick="createMultiplayerRoom('endurance5')">🔥 建立房間（5 題賽）</button>
           </div>
         </div>
       </div>
 
-      <!-- Manual AI Bot Room Card -->
+      <!-- Active 6-Player Preparation Room Card -->
       <div class="card" id="matchmakingCard" style="display:none; border-color:var(--primary);">
         <div class="section-title">
           <span id="mmRoomTitle">🏟️ 對戰準備室</span>
-          <span class="pill" style="color:var(--primary); font-weight:700;" id="mmPlayerCountBadge">1 / 4 位選手</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button class="room-code-badge" id="mmRoomCodeBadge" onclick="copyRoomCode()" title="點擊複製 5 碼房間編號">
+              房號：00000 📋
+            </button>
+            <span class="pill" style="color:var(--primary); font-weight:700;" id="mmPlayerCountBadge">1 / 6 位選手</span>
+          </div>
         </div>
-        <p style="font-size:0.8rem; color:var(--text-muted); margin:0;">
-          請在下方空位自行選擇陪玩機器人難度（<strong>簡單、普通、困難、大師</strong>）並點擊新增，至少加入 1 位對手即可開戰。
+        <p id="mmRoomSubHint" style="font-size:0.8rem; color:var(--text-muted); margin:0;">
+          分享上方 5 碼房間編號邀請好友加入，或在空位選擇難度新增陪玩機器人（最多 6 人同場）。
         </p>
         <div class="lobby-slots" id="mmSlotsGrid"></div>
         <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
-          <button class="btn-outline" onclick="closeMatchmakingRoom()">離開房間</button>
-          <button class="btn-primary" id="btnLaunchMpMatch" onclick="launchCustomBotMatch()" disabled>⚔️ 開始對戰</button>
+          <button class="btn-outline" onclick="leaveMultiplayerRoom()">離開房間</button>
+          <button class="btn-primary" id="btnLaunchMpMatch" onclick="hostStartMultiplayerMatch()" disabled>⚔️ 開始對戰</button>
         </div>
       </div>
     </section>
@@ -1083,7 +1184,7 @@
     <!-- VIEW 4: GAME ARENA (Full-Viewport Fit) -->
     <section id="view-arena" class="view">
       <div class="arena-card">
-        <!-- Multiplayer Live Standings Bar -->
+        <!-- Multiplayer Live Standings Bar (Up to 6 Racers) -->
         <div class="mp-standings" id="mpStandingsBar"></div>
 
         <div class="game-hud">
@@ -1111,6 +1212,15 @@
         <div class="draft-banner" id="draftBanner">
           <span>📌 試錯模式中（虛線為假設分支）</span>
           <button class="btn-accent" style="padding:3px 9px; font-size:0.76rem;" onclick="rollbackDraft()">↩ 一鍵回溯</button>
+        </div>
+
+        <!-- Solution Revealed Zero-Score Banner -->
+        <div class="solution-banner" id="solutionBanner">
+          <span>📖 已公布正解（本題不算分・無金幣獎勵）</span>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button class="btn-outline" style="padding:3px 8px; font-size:0.75rem;" onclick="exitToLobby('lobby')">大廳</button>
+            <button class="btn-primary" id="btnNextAfterSolution" style="padding:3px 9px; font-size:0.75rem;" onclick="playNextSameMode()">下一題 →</button>
+          </div>
         </div>
 
         <!-- Persistent Collapsible Board Checkup Report Card -->
@@ -1146,7 +1256,7 @@
             <p id="mpWaitSummary" style="margin:0 0 16px 0; font-size:0.88rem; color:#cbd5e1; max-width:320px;">
               正在等待其他對手完賽...
             </p>
-            <button class="btn-accent" onclick="fastForwardBotsFinish()">⏩ 快轉模擬 AI 完賽並結算</button>
+            <button class="btn-accent" id="btnFastForwardBots" onclick="fastForwardBotsFinish()">⏩ 快轉模擬 AI 完賽並結算</button>
           </div>
         </div>
 
@@ -1161,12 +1271,13 @@
             </button>
           </div>
 
-          <div class="action-row">
+          <div class="action-row solo-6" id="soloActionRow">
             <button class="btn-outline" id="btnUndo" onclick="undoMove()">↩ 復原</button>
             <button class="btn-outline" id="btnRedo" onclick="redoMove()">↪ 重做</button>
-            <button class="btn-outline" id="btnDraft" onclick="handleDraftButton()">📌 試錯點</button>
+            <button class="btn-outline" id="btnDraft" onclick="handleDraftButton()">📌 試錯</button>
             <button class="btn-outline" id="btnReset" onclick="resetBoardConfirm()">🗑 清空</button>
             <button class="btn-bag" id="btnBag" onclick="openBagModal()">🎒 背包</button>
+            <button class="btn-danger-soft" id="btnRevealSol" onclick="openRevealSolutionModal()">👁 解答</button>
           </div>
         </div>
 
@@ -1278,6 +1389,21 @@
     </section>
   </main>
 
+  <!-- Confirm Reveal Solution Modal -->
+  <div class="modal-backdrop" id="confirmSolutionModal">
+    <div class="modal-box">
+      <h3 style="margin-top:0; color:var(--danger);">⚠️ 確定要公布本題解答嗎？</h3>
+      <p style="font-size:0.9rem; color:var(--text-main); line-height:1.6; margin:0 0 16px 0;">
+        一旦點擊確認公布解答，本題將<strong>不計入累計破關數、不計入平均剩餘秒數，且無法獲得任何金幣獎勵</strong>。<br/>
+        確定要直接顯示正確圍籬路線嗎？
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-outline" onclick="closeModal('confirmSolutionModal')">取消（繼續思考）</button>
+        <button class="btn-accent" style="background:var(--danger); color:#fff;" onclick="confirmRevealSolution()">確定公布解答（不算分）</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Tactical Bag Modal -->
   <div class="modal-backdrop" id="bagModal">
     <div class="modal-box">
@@ -1344,11 +1470,15 @@
 <script>
 /**
  * ============================================================================
- * 0. GITHUB SECRETS PLACEHOLDERS (部署時由 GitHub Actions 自動注入，請勿在此填寫明文)
+ * 0. GITHUB SECRETS PLACEHOLDERS & ANTI-DOUBLE-TAP-ZOOM GUARD
  * ============================================================================
  */
 const GAS_WEB_APP_URL = '__GAS_WEB_APP_URL__';
 const GAS_API_TOKEN = '__GAS_API_TOKEN__';
+
+// Prevent iOS Safari pinch-zoom & double-tap zoom
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
 /**
  * ============================================================================
@@ -1448,7 +1578,6 @@ function getGasUrl() {
   return url;
 }
 
-// State: 'online' (green) | 'offline' (red) | 'syncing' (yellow)
 function updateCloudBadgeUI(state = 'offline') {
   const dot = document.getElementById('uiCloudDot');
   const btn = document.getElementById('btnCloudStatus');
@@ -1504,13 +1633,13 @@ function hashStringToSeed(str) {
   };
 }
 
-async function postToGas(payload) {
+async function postToGas(payload, silentLed = false) {
   const url = getGasUrl();
   if (!url) {
-    updateCloudBadgeUI('offline');
+    if (!silentLed) updateCloudBadgeUI('offline');
     return null;
   }
-  updateCloudBadgeUI('syncing');
+  if (!silentLed) updateCloudBadgeUI('syncing');
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -1520,13 +1649,13 @@ async function postToGas(payload) {
     const data = await res.json();
     if (data && data.status === 'ok') {
       updateCloudBadgeUI('online');
-    } else {
+    } else if (!silentLed) {
       updateCloudBadgeUI('offline');
     }
     return data;
   } catch (err) {
     console.warn('GAS POST Error:', err);
-    updateCloudBadgeUI('offline');
+    if (!silentLed) updateCloudBadgeUI('offline');
     return null;
   }
 }
@@ -2012,21 +2141,23 @@ function buildPuzzleInstance(diffKey, customRng = null) {
 
 /**
  * ============================================================================
- * 4. MULTIPLAYER MANUAL AI BOT ROOM & REALISTIC SIMULATION
+ * 4. MULTIPLAYER 6-PLAYER ROOM (5-DIGIT ROOM CODE + JOIN ROOM + AI BOTS)
  * ============================================================================
  */
+const MAX_ROOM_PLAYERS = 6;
+
 const MP_FORMATS = {
   sprint3: {
     key: 'sprint3',
     name: '標準 3 題競速賽',
     stages: ['beginner', 'normal', 'hard'],
-    prizePool: 500
+    prizePool: 600
   },
   endurance5: {
     key: 'endurance5',
     name: '大師 5 題耐力賽',
     stages: ['beginner', 'beginner', 'normal', 'normal', 'hard'],
-    prizePool: 1000
+    prizePool: 1200
   }
 };
 
@@ -2038,35 +2169,196 @@ const BOT_DIFFICULTIES = {
 };
 
 const BOT_NAME_POOL = [
-  '邏輯獵手・K', '圍籬精算師', '夜行推演者', '沉默觀察家', '量子棋手', '拓撲學徒', '零誤差架構師'
+  '邏輯獵手・K', '圍籬精算師', '夜行推演者', '沉默觀察家', '量子棋手', '拓撲學徒', '零誤差架構師', '矩陣行者'
 ];
 
-let mmRoom = null;
+let mmRoom = null;       // { roomCode, formatKey, matchSeed, isHost, slots: Array(6) }
+let mmPollTimer = null;
 let mpMatch = null;
+let mpSyncTimer = null;
 
-function openMatchmakingRoom(formatKey) {
+function generateFiveDigitCode() {
+  return String(Math.floor(10000 + Math.random() * 90000));
+}
+
+async function createMultiplayerRoom(formatKey) {
+  clearInterval(mmPollTimer);
   const fmt = MP_FORMATS[formatKey];
-  mmRoom = {
-    format: fmt,
-    slots: [
-      { id: 'me', name: saveData.nickname || '圍籬挑戰者', isBot: false, isMe: true },
-      null,
-      null,
-      null
-    ]
+  const roomCode = generateFiveDigitCode();
+  const matchSeed = `MP_${roomCode}_${Date.now()}`;
+
+  const hostSlot = {
+    id: saveData.playerUUID,
+    playerUUID: saveData.playerUUID,
+    name: saveData.nickname || '圍籬挑戰者',
+    isBot: false,
+    stageIdx: 0,
+    stageProgressPct: 0,
+    accumulatedRemainingSec: 0,
+    finishedAll: false
   };
+
+  mmRoom = {
+    roomCode,
+    formatKey,
+    matchSeed,
+    isHost: true,
+    slots: [hostSlot, null, null, null, null, null]
+  };
+
   document.getElementById('matchmakingCard').style.display = 'block';
   document.getElementById('mmRoomTitle').textContent = `🏟️ ${fmt.name}・對戰準備室`;
   renderMatchmakingSlots();
+
+  // Register room on GAS cloud so friends can join via 5-digit code
+  const res = await postToGas({
+    action: 'createRoom',
+    roomCode,
+    formatKey,
+    matchSeed,
+    hostUUID: saveData.playerUUID,
+    slots: mmRoom.slots
+  });
+
+  if (res && res.status === 'ok') {
+    showToast(`✅ 房間已建立！房號 ${roomCode}，可邀請好友輸入房號加入`);
+    startLobbyPolling();
+  } else {
+    showToast(`⚠️ 雲端未連線，已建立本機房號 ${roomCode}（僅限本機新增 AI 陪玩）`);
+  }
 }
 
-function closeMatchmakingRoom() {
+async function joinRoomByCode() {
+  const input = document.getElementById('joinRoomCodeInput');
+  const code = (input.value || '').trim();
+  if (!/^\d{5}$/.test(code)) {
+    showToast('請輸入正確的 5 碼數字房間編號！');
+    return;
+  }
+
+  if (!getGasUrl()) {
+    showToast('⚠️ 雲端未連線，無法跨裝置加入房間！');
+    return;
+  }
+
+  const btn = document.getElementById('btnJoinRoom');
+  btn.disabled = true;
+  btn.textContent = '加入中...';
+
+  const res = await postToGas({
+    action: 'joinRoom',
+    roomCode: code,
+    playerUUID: saveData.playerUUID,
+    nickname: saveData.nickname || '圍籬挑戰者'
+  });
+
+  btn.disabled = false;
+  btn.textContent = '🚪 加入房間';
+
+  if (!res || res.status !== 'ok') {
+    const errMap = {
+      room_not_found: '❌ 查無此 5 碼房間編號，請確認房號是否正確',
+      room_full: '❌ 該房間人數已滿（6 / 6 人）',
+      already_started: '❌ 該房間已經開始對戰囉！'
+    };
+    showToast(errMap[res?.status] || '❌ 加入房間失敗，請稍後再試');
+    return;
+  }
+
+  clearInterval(mmPollTimer);
+  const room = res.room;
+  const fmt = MP_FORMATS[room.formatKey] || MP_FORMATS.sprint3;
+  mmRoom = {
+    roomCode: room.roomCode,
+    formatKey: room.formatKey,
+    matchSeed: room.matchSeed,
+    isHost: room.hostUUID === saveData.playerUUID,
+    slots: normalizeSixSlots(room.slots)
+  };
+
+  input.value = '';
+  document.getElementById('matchmakingCard').style.display = 'block';
+  document.getElementById('mmRoomTitle').textContent = `🏟️ ${fmt.name}・對戰準備室`;
+  renderMatchmakingSlots();
+  showToast(`🎉 成功加入房間 ${room.roomCode}！`);
+  startLobbyPolling();
+}
+
+function normalizeSixSlots(slots) {
+  const arr = Array.isArray(slots) ? slots.slice(0, MAX_ROOM_PLAYERS) : [];
+  while (arr.length < MAX_ROOM_PLAYERS) arr.push(null);
+  return arr;
+}
+
+function startLobbyPolling() {
+  clearInterval(mmPollTimer);
+  mmPollTimer = setInterval(async () => {
+    if (!mmRoom) {
+      clearInterval(mmPollTimer);
+      return;
+    }
+    const url = getGasUrl();
+    if (!url) return;
+
+    try {
+      const reqUrl = `${url}?action=getRoom&roomCode=${encodeURIComponent(mmRoom.roomCode)}&token=${encodeURIComponent(GAS_API_TOKEN)}`;
+      const res = await fetch(reqUrl);
+      const data = await res.json();
+      if (!data || data.status !== 'ok' || !data.room) return;
+
+      const remoteRoom = data.room;
+      mmRoom.slots = normalizeSixSlots(remoteRoom.slots);
+      mmRoom.matchSeed = remoteRoom.matchSeed || mmRoom.matchSeed;
+
+      // Guest automatically launches when host starts the match
+      if (!mmRoom.isHost && remoteRoom.status === 'playing') {
+        clearInterval(mmPollTimer);
+        beginMultiplayerMatchFromRoom(mmRoom);
+        return;
+      }
+
+      renderMatchmakingSlots();
+    } catch (e) {
+      // Ignore transient polling hiccup
+    }
+  }, 2500);
+}
+
+function copyRoomCode() {
+  if (!mmRoom) return;
+  navigator.clipboard?.writeText(mmRoom.roomCode);
+  showToast(`📋 已複製 5 碼房間編號：${mmRoom.roomCode}`);
+}
+
+async function leaveMultiplayerRoom() {
+  clearInterval(mmPollTimer);
+  if (mmRoom && getGasUrl()) {
+    postToGas({
+      action: 'leaveRoom',
+      roomCode: mmRoom.roomCode,
+      playerUUID: saveData.playerUUID
+    }, true);
+  }
   mmRoom = null;
   document.getElementById('matchmakingCard').style.display = 'none';
 }
 
+async function syncHostBotsToCloud() {
+  if (!mmRoom || !mmRoom.isHost || !getGasUrl()) return;
+  const res = await postToGas({
+    action: 'updateRoomSlots',
+    roomCode: mmRoom.roomCode,
+    hostUUID: saveData.playerUUID,
+    slots: mmRoom.slots
+  }, true);
+  if (res && res.status === 'ok' && res.room) {
+    mmRoom.slots = normalizeSixSlots(res.room.slots);
+    renderMatchmakingSlots();
+  }
+}
+
 function addBotToSlot(slotIdx) {
-  if (!mmRoom || mmRoom.slots[slotIdx]) return;
+  if (!mmRoom || !mmRoom.isHost || mmRoom.slots[slotIdx]) return;
   const sel = document.getElementById(`botDiffSelect_${slotIdx}`);
   const diffKey = sel ? sel.value : 'normal';
   const diffSpec = BOT_DIFFICULTIES[diffKey];
@@ -2077,50 +2369,67 @@ function addBotToSlot(slotIdx) {
 
   mmRoom.slots[slotIdx] = {
     id: `bot_${slotIdx}_${Date.now()}`,
+    playerUUID: `bot_${slotIdx}_${Date.now()}`,
     rawName,
     name: `${rawName}[${diffSpec.label}]`,
     isBot: true,
-    isMe: false,
-    botDiff: diffKey
+    botDiff: diffKey,
+    stageIdx: 0,
+    stageProgressPct: 0,
+    accumulatedRemainingSec: 0,
+    finishedAll: false
   };
   renderMatchmakingSlots();
+  syncHostBotsToCloud();
 }
 
 function changeBotDifficulty(slotIdx, newDiffKey) {
-  if (!mmRoom || !mmRoom.slots[slotIdx] || !mmRoom.slots[slotIdx].isBot) return;
+  if (!mmRoom || !mmRoom.isHost || !mmRoom.slots[slotIdx] || !mmRoom.slots[slotIdx].isBot) return;
   const slot = mmRoom.slots[slotIdx];
   const diffSpec = BOT_DIFFICULTIES[newDiffKey];
   slot.botDiff = newDiffKey;
   slot.name = `${slot.rawName}[${diffSpec.label}]`;
   renderMatchmakingSlots();
+  syncHostBotsToCloud();
 }
 
 function removeBotFromSlot(slotIdx) {
-  if (!mmRoom || slotIdx === 0) return;
+  if (!mmRoom || !mmRoom.isHost || slotIdx === 0) return;
   mmRoom.slots[slotIdx] = null;
   renderMatchmakingSlots();
+  syncHostBotsToCloud();
 }
 
 function renderMatchmakingSlots() {
   if (!mmRoom) return;
   const activeCount = mmRoom.slots.filter(Boolean).length;
-  document.getElementById('mmPlayerCountBadge').textContent = `${activeCount} / 4 位選手`;
+  document.getElementById('mmRoomCodeBadge').textContent = `房號：${mmRoom.roomCode} 📋`;
+  document.getElementById('mmPlayerCountBadge').textContent = `${activeCount} / ${MAX_ROOM_PLAYERS} 位選手`;
 
   const launchBtn = document.getElementById('btnLaunchMpMatch');
-  launchBtn.disabled = activeCount < 2;
-  launchBtn.textContent = activeCount < 2
-    ? '請至少新增 1 位 AI 機器人'
-    : `⚔️ 開始對戰（${activeCount} 人同場）`;
+  if (mmRoom.isHost) {
+    launchBtn.disabled = activeCount < 2;
+    launchBtn.textContent = activeCount < 2
+      ? '請等待玩家加入或新增 AI'
+      : `⚔️ 開始對戰（${activeCount} 人同場）`;
+  } else {
+    launchBtn.disabled = true;
+    launchBtn.textContent = '⏳ 等待房主開始對戰...';
+  }
 
   document.getElementById('mmSlotsGrid').innerHTML = mmRoom.slots.map((s, idx) => {
-    if (s && s.isMe) {
+    if (s && !s.isBot) {
+      const isMe = s.playerUUID === saveData.playerUUID;
+      const isRoomHost = idx === 0;
       return `
-        <div class="slot-card filled">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:0.92rem;">👤 ${escapeHtml(s.name)}</strong>
-            <span class="bot-badge">房主（你）</span>
+        <div class="slot-card ${isMe ? 'filled' : 'human-guest'}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <strong style="font-size:0.9rem;">👤 ${escapeHtml(s.name)}</strong>
+            <span class="${isMe ? 'bot-badge' : 'human-badge'}">
+              ${isRoomHost ? (isMe ? '房主（你）' : '房主') : (isMe ? '玩家（你）' : '線上玩家')}
+            </span>
           </div>
-          <div style="font-size:0.78rem; color:var(--text-muted);">已就緒・等待設定對手</div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">席位 #${idx + 1}・已就緒</div>
         </div>
       `;
     }
@@ -2128,17 +2437,38 @@ function renderMatchmakingSlots() {
       return `
         <div class="slot-card filled">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:0.9rem;">🤖 ${escapeHtml(s.rawName)}</strong>
-            <button class="btn-outline" style="padding:2px 7px; font-size:0.74rem; color:var(--danger);" onclick="removeBotFromSlot(${idx})">✕ 移除</button>
+            <strong style="font-size:0.9rem;">🤖 ${escapeHtml(s.rawName || s.name)}</strong>
+            ${mmRoom.isHost
+              ? `<button class="btn-outline" style="padding:2px 7px; font-size:0.74rem; color:var(--danger);" onclick="removeBotFromSlot(${idx})">✕ 移除</button>`
+              : `<span class="bot-badge">AI 陪玩</span>`}
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
             <span style="font-size:0.78rem; color:var(--text-muted);">機器人難度：</span>
-            <select onchange="changeBotDifficulty(${idx}, this.value)">
-              <option value="easy" ${s.botDiff === 'easy' ? 'selected' : ''}>簡單</option>
-              <option value="normal" ${s.botDiff === 'normal' ? 'selected' : ''}>普通</option>
-              <option value="hard" ${s.botDiff === 'hard' ? 'selected' : ''}>困難</option>
-              <option value="master" ${s.botDiff === 'master' ? 'selected' : ''}>大師</option>
+            ${mmRoom.isHost
+              ? `<select onchange="changeBotDifficulty(${idx}, this.value)">
+                  <option value="easy" ${s.botDiff === 'easy' ? 'selected' : ''}>簡單</option>
+                  <option value="normal" ${s.botDiff === 'normal' ? 'selected' : ''}>普通</option>
+                  <option value="hard" ${s.botDiff === 'hard' ? 'selected' : ''}>困難</option>
+                  <option value="master" ${s.botDiff === 'master' ? 'selected' : ''}>大師</option>
+                </select>`
+              : `<strong>${BOT_DIFFICULTIES[s.botDiff]?.label || '普通'}</strong>`}
+          </div>
+        </div>
+      `;
+    }
+    // Empty slot
+    if (mmRoom.isHost) {
+      return `
+        <div class="slot-card">
+          <div style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">空位 #${idx + 1}（可輸入房號加入）</div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="botDiffSelect_${idx}" style="flex:1;">
+              <option value="easy">簡單 AI</option>
+              <option value="normal" selected>普通 AI</option>
+              <option value="hard">困難 AI</option>
+              <option value="master">大師 AI</option>
             </select>
+            <button class="btn-primary" style="padding:6px 9px; font-size:0.78rem;" onclick="addBotToSlot(${idx})">+ 新增 AI</button>
           </div>
         </div>
       `;
@@ -2146,33 +2476,54 @@ function renderMatchmakingSlots() {
     return `
       <div class="slot-card">
         <div style="font-size:0.84rem; color:var(--text-muted); font-weight:600;">空位 #${idx + 1}</div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <select id="botDiffSelect_${idx}" style="flex:1;">
-            <option value="easy">簡單 AI</option>
-            <option value="normal" selected>普通 AI</option>
-            <option value="hard">困難 AI</option>
-            <option value="master">大師 AI</option>
-          </select>
-          <button class="btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="addBotToSlot(${idx})">+ 新增 AI</button>
-        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted);">⏳ 等待玩家或房主安排...</div>
       </div>
     `;
   }).join('');
 }
 
-function launchCustomBotMatch() {
-  if (!mmRoom) return;
+async function hostStartMultiplayerMatch() {
+  if (!mmRoom || !mmRoom.isHost) return;
   const activeSlots = mmRoom.slots.filter(Boolean);
   if (activeSlots.length < 2) {
-    showToast('請至少新增 1 位 AI 機器人對手！');
+    showToast('請至少等待 1 位玩家加入或新增 1 位 AI 機器人！');
     return;
   }
 
-  const fmt = mmRoom.format;
+  clearInterval(mmPollTimer);
+  const btn = document.getElementById('btnLaunchMpMatch');
+  btn.disabled = true;
+  btn.textContent = '啟動對戰中...';
+
+  if (getGasUrl()) {
+    const res = await postToGas({
+      action: 'startRoomMatch',
+      roomCode: mmRoom.roomCode,
+      hostUUID: saveData.playerUUID,
+      slots: mmRoom.slots
+    }, true);
+    if (res && res.status === 'ok' && res.room) {
+      mmRoom.slots = normalizeSixSlots(res.room.slots);
+    }
+  }
+
+  beginMultiplayerMatchFromRoom(mmRoom);
+}
+
+function beginMultiplayerMatchFromRoom(roomObj) {
+  const fmt = MP_FORMATS[roomObj.formatKey] || MP_FORMATS.sprint3;
+  const activeSlots = roomObj.slots.filter(Boolean);
+
+  // Use shared deterministic seed so all players in this room get identical puzzles!
+  const sharedRng = hashStringToSeed(roomObj.matchSeed);
+  const puzzles = fmt.stages.map(diffKey => buildPuzzleInstance(diffKey, sharedRng));
+
   const participants = activeSlots.map(s => {
-    const bSpec = s.isBot ? BOT_DIFFICULTIES[s.botDiff] : null;
+    const bSpec = s.isBot ? (BOT_DIFFICULTIES[s.botDiff] || BOT_DIFFICULTIES.normal) : null;
+    const isMe = !s.isBot && s.playerUUID === saveData.playerUUID;
     return {
       ...s,
+      isMe,
       paceFactor: bSpec ? bSpec.paceFactor : 1,
       mistakeRate: bSpec ? bSpec.mistakeRate : 0,
       minStall: bSpec ? bSpec.minStall : 0,
@@ -2188,17 +2539,73 @@ function launchCustomBotMatch() {
   });
 
   document.getElementById('matchmakingCard').style.display = 'none';
+  const roomCode = roomObj.roomCode;
+  const isHost = roomObj.isHost;
   mmRoom = null;
 
-  const puzzles = fmt.stages.map(diffKey => buildPuzzleInstance(diffKey));
   mpMatch = {
+    roomCode,
+    isHost,
     format: fmt,
     puzzles,
     participants,
     hintsRemaining: 2
   };
 
+  startMultiplayerProgressSync();
   launchMultiplayerStage(0);
+}
+
+function startMultiplayerProgressSync() {
+  clearInterval(mpSyncTimer);
+  mpSyncTimer = setInterval(() => {
+    syncMultiplayerProgressNow();
+  }, 2500);
+}
+
+async function syncMultiplayerProgressNow() {
+  if (!mpMatch || !getGasUrl()) return;
+  const me = mpMatch.participants.find(p => p.isMe);
+  if (!me) return;
+
+  const botUpdates = mpMatch.isHost
+    ? mpMatch.participants.filter(p => p.isBot).map(b => ({
+        id: b.id,
+        stageIdx: b.stageIdx,
+        stageProgressPct: b.stageProgressPct,
+        accumulatedRemainingSec: b.accumulatedRemainingSec,
+        finishedAll: b.finishedAll
+      }))
+    : null;
+
+  const res = await postToGas({
+    action: 'syncRoomProgress',
+    roomCode: mpMatch.roomCode,
+    playerUUID: saveData.playerUUID,
+    isHost: mpMatch.isHost,
+    myState: {
+      stageIdx: me.stageIdx,
+      stageProgressPct: me.stageProgressPct,
+      accumulatedRemainingSec: me.accumulatedRemainingSec,
+      finishedAll: me.finishedAll
+    },
+    botUpdates
+  }, true);
+
+  if (res && res.status === 'ok' && res.room && Array.isArray(res.room.slots)) {
+    for (const remoteSlot of res.room.slots) {
+      if (!remoteSlot) continue;
+      const localP = mpMatch.participants.find(p => p.playerUUID === remoteSlot.playerUUID);
+      if (!localP || localP.isMe) continue;
+      if (localP.isBot && mpMatch.isHost) continue; // Host is authoritative for bots
+      localP.stageIdx = Number(remoteSlot.stageIdx) || 0;
+      localP.stageProgressPct = Number(remoteSlot.stageProgressPct) || 0;
+      localP.accumulatedRemainingSec = Number(remoteSlot.accumulatedRemainingSec) || 0;
+      localP.finishedAll = Boolean(remoteSlot.finishedAll);
+    }
+    renderMultiplayerStandings();
+    checkMultiplayerAllFinished();
+  }
 }
 
 function launchMultiplayerStage(stageIdx) {
@@ -2213,7 +2620,7 @@ function launchMultiplayerStage(stageIdx) {
   initGameSession({
     mode: 'multiplayer',
     diffKey: pz.diffKey,
-    title: `[第 ${stageIdx + 1}/${totalStages} 題] ${cfg.name} ${pz.rows}×${pz.cols}`,
+    title: `[房${mpMatch.roomCode}・${stageIdx + 1}/${totalStages}] ${cfg.name} ${pz.rows}×${pz.cols}`,
     tutorialHint: '',
     rows: pz.rows,
     cols: pz.cols,
@@ -2227,8 +2634,10 @@ function launchMultiplayerStage(stageIdx) {
 
 function stepBotsSimulation() {
   if (!mpMatch) return;
-  const totalStages = mpMatch.puzzles.length;
+  // Only host (or offline room) simulates bots to prevent conflicting progress across human clients
+  if (!mpMatch.isHost && getGasUrl()) return;
 
+  const totalStages = mpMatch.puzzles.length;
   for (const bot of mpMatch.participants) {
     if (!bot.isBot || bot.finishedAll) continue;
     const pz = mpMatch.puzzles[bot.stageIdx];
@@ -2314,7 +2723,10 @@ function renderMultiplayerStandings() {
     return;
   }
   bar.classList.add('active');
-  bar.style.gridTemplateColumns = `repeat(${Math.min(4, mpMatch.participants.length)}, 1fr)`;
+  const count = mpMatch.participants.length;
+  bar.style.gridTemplateColumns = window.innerWidth <= 520
+    ? 'repeat(2, 1fr)'
+    : `repeat(${Math.min(3, count)}, 1fr)`;
   const totalStages = mpMatch.puzzles.length;
 
   const sorted = [...mpMatch.participants].sort((a, b) => {
@@ -2396,13 +2808,21 @@ function advanceMultiplayerPlayerStage(earnedRemainingSec) {
 
   if (nextStage < mpMatch.puzzles.length) {
     showToast(`✅ 本題剩餘 ${formatSeconds(earnedRemainingSec)}！進入第 ${nextStage + 1}/${mpMatch.puzzles.length} 題`);
+    syncMultiplayerProgressNow();
     launchMultiplayerStage(nextStage);
   } else {
     me.finishedAll = true;
     me.stageProgressPct = 100;
     renderMultiplayerStandings();
-    document.getElementById('mpWaitSummary').textContent =
-      `您的累計剩餘時間為 ${formatSeconds(me.accumulatedRemainingSec)}，正在等待對手完賽...`;
+    syncMultiplayerProgressNow();
+
+    const otherHumansPlaying = mpMatch.participants.some(p => !p.isBot && !p.isMe && !p.finishedAll);
+    const ffBtn = document.getElementById('btnFastForwardBots');
+    ffBtn.style.display = otherHumansPlaying ? 'none' : 'inline-block';
+
+    document.getElementById('mpWaitSummary').textContent = otherHumansPlaying
+      ? `您的累計剩餘時間為 ${formatSeconds(me.accumulatedRemainingSec)}，正在等待房間內其他線上玩家完賽...`
+      : `您的累計剩餘時間為 ${formatSeconds(me.accumulatedRemainingSec)}，正在等待陪玩 AI 完賽...`;
     document.getElementById('mpWaitingShield').classList.add('active');
     checkMultiplayerAllFinished();
   }
@@ -2410,6 +2830,12 @@ function advanceMultiplayerPlayerStage(earnedRemainingSec) {
 
 function fastForwardBotsFinish() {
   if (!mpMatch) return;
+  const otherHumansPlaying = mpMatch.participants.some(p => !p.isBot && !p.isMe && !p.finishedAll);
+  if (otherHumansPlaying) {
+    showToast('尚有其他線上玩家正在解題中，請稍候！');
+    return;
+  }
+
   const totalStages = mpMatch.puzzles.length;
   for (const bot of mpMatch.participants) {
     if (!bot.isBot || bot.finishedAll) continue;
@@ -2437,10 +2863,11 @@ function checkMultiplayerAllFinished() {
 
 function finalizeMultiplayerMatch() {
   clearInterval(timerInterval);
+  clearInterval(mpSyncTimer);
   document.getElementById('mpWaitingShield').classList.remove('active');
 
   const pool = mpMatch.format.prizePool;
-  const shares = [0.6, 0.3, 0.1, 0];
+  const shares = [0.5, 0.25, 0.15, 0.1, 0, 0];
   const ranked = [...mpMatch.participants].sort((a, b) => b.accumulatedRemainingSec - a.accumulatedRemainingSec);
 
   const myRank = ranked.findIndex(p => p.isMe) + 1;
@@ -2448,12 +2875,12 @@ function finalizeMultiplayerMatch() {
   saveData.coins += myPrize;
   persistSave();
 
-  const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+  const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣'];
   const rowsHtml = ranked.map((p, idx) => {
     const prize = Math.round(pool * (shares[idx] || 0));
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; ${p.isMe ? 'color:var(--primary); font-weight:800;' : ''}">
-        <span>${medals[idx]} ${escapeHtml(p.name)} ${p.isBot ? '' : '(你)'}</span>
+        <span>${medals[idx] || `#${idx + 1}`} ${escapeHtml(p.name)} ${p.isMe ? '(你)' : ''}</span>
         <span>累計剩餘 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${prize} 🪙)</span>
       </div>
     `;
@@ -2463,7 +2890,7 @@ function finalizeMultiplayerMatch() {
   document.getElementById('resTitle').textContent = `${mpMatch.format.name}・第 ${myRank} 名！`;
   document.getElementById('resSubtitle').textContent = myPrize > 0
     ? `恭喜獲得獎金池分紅 +${myPrize} 金幣！`
-    : '再接再厲，下場衝擊前三名獎金池！';
+    : '再接再厲，下場衝擊前四名獎金池！';
   document.getElementById('resBreakdown').innerHTML = rowsHtml;
 
   const nextBtn = document.getElementById('btnNextChallenge');
@@ -2481,7 +2908,7 @@ function finalizeMultiplayerMatch() {
 
 /**
  * ============================================================================
- * 5. ACTIVE GAME SESSION, LOCKED ITEM EDGES & COLLAPSIBLE CHECKUP PANEL
+ * 5. ACTIVE GAME SESSION, REVEAL SOLUTION & COLLAPSIBLE CHECKUP PANEL
  * ============================================================================
  */
 let activeGame = null;
@@ -2550,6 +2977,7 @@ function initGameSession(cfg) {
     overtimeSec: 0,
     isOvertime: false,
     isPaused: false,
+    solutionRevealed: false,
     usedItemsCount: 0,
     timeCapsuleUsed: 0,
     radarBox: null,
@@ -2564,12 +2992,19 @@ function initGameSession(cfg) {
   document.getElementById('pauseShield').classList.remove('active');
   document.getElementById('mpWaitingShield').classList.remove('active');
   document.getElementById('draftBanner').classList.remove('active');
+  document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
 
   document.getElementById('btnPause').style.display = (isMp || isDaily) ? 'none' : 'inline-block';
   document.getElementById('soloControlDeck').style.display = isMp ? 'none' : 'flex';
   document.getElementById('mpControlDeck').style.display = isMp ? 'flex' : 'none';
   document.getElementById('btnBag').style.display = isDaily ? 'none' : 'flex';
+  document.getElementById('btnRevealSol').style.display = isDaily ? 'none' : 'flex';
+
+  const actionRow = document.getElementById('soloActionRow');
+  actionRow.classList.toggle('solo-6', !isDaily);
+
+  setSoloControlsDisabled(false);
 
   if (isMp && mpMatch) {
     document.getElementById('btnMpHint').textContent = `🚨 提示(${mpMatch.hintsRemaining})`;
@@ -2600,8 +3035,63 @@ function initGameSession(cfg) {
   updateTimerUI();
 }
 
+function setSoloControlsDisabled(disabled) {
+  ['btnUndo', 'btnRedo', 'btnDraft', 'btnReset', 'btnBag', 'btnRevealSol'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = disabled;
+  });
+}
+
+// Reveal Solution Flow (With Secondary Confirmation Modal & Zero Score)
+function openRevealSolutionModal() {
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+  if (activeGame.mode === 'multiplayer' || activeGame.mode === 'daily') return;
+  document.getElementById('confirmSolutionModal').classList.add('active');
+}
+
+function confirmRevealSolution() {
+  closeModal('confirmSolutionModal');
+  if (!activeGame || activeGame.solutionRevealed) return;
+
+  clearInterval(timerInterval);
+  activeGame.solutionRevealed = true;
+  activeGame.draftSnapshot = null;
+  document.getElementById('draftBanner').classList.remove('active');
+  document.getElementById('btnPause').style.display = 'none';
+
+  // Populate full ground-truth closed loop
+  activeGame.playerH = activeGame.solutionH.map(row => row.map(v => (v === 1 ? 1 : 0)));
+  activeGame.playerV = activeGame.solutionV.map(row => row.map(v => (v === 1 ? 1 : 0)));
+  activeGame.lockedH = Array.from({ length: activeGame.rows + 1 }, () => Array(activeGame.cols).fill(null));
+  activeGame.lockedV = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols + 1).fill(null));
+
+  setSoloControlsDisabled(true);
+
+  const nextBtn = document.getElementById('btnNextAfterSolution');
+  if (activeGame.mode === 'tutorial') {
+    const nextTut = TUTORIAL_PUZZLES.find(t => t.id > activeGame.tutorialObj.id && !saveData.tutorialCompleted.includes(t.id));
+    nextBtn.style.display = nextTut ? 'inline-block' : 'none';
+    nextBtn.textContent = '下一關 →';
+    nextBtn.onclick = () => {
+      if (nextTut) startTutorial(nextTut.id);
+    };
+  } else {
+    nextBtn.style.display = 'inline-block';
+    nextBtn.textContent = '下一題 →';
+    nextBtn.onclick = playNextSameMode;
+  }
+
+  document.getElementById('solutionBanner').classList.add('active');
+  showToast('📖 已公布正解（本題不算分、不計入戰績與金幣）');
+
+  requestAnimationFrame(() => {
+    resizeCanvas();
+    drawBoard();
+  });
+}
+
 function tickTimer() {
-  if (!activeGame || activeGame.isPaused) return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
 
   if (activeGame.mode === 'multiplayer') {
     stepBotsSimulation();
@@ -2676,7 +3166,7 @@ function updateTimerUI() {
 }
 
 function togglePause() {
-  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily') return;
+  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' || activeGame.solutionRevealed) return;
   activeGame.isPaused = !activeGame.isPaused;
   const shield = document.getElementById('pauseShield');
   const btn = document.getElementById('btnPause');
@@ -2725,7 +3215,7 @@ function pushUndoSnapshot() {
 }
 
 function undoMove() {
-  if (!activeGame || activeGame.isPaused || activeGame.undoStack.length === 0) return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.undoStack.length === 0) return;
   activeGame.redoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
   const prev = activeGame.undoStack.pop();
   activeGame.playerH = prev.h;
@@ -2736,7 +3226,7 @@ function undoMove() {
 }
 
 function redoMove() {
-  if (!activeGame || activeGame.isPaused || activeGame.redoStack.length === 0) return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.redoStack.length === 0) return;
   activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
   const next = activeGame.redoStack.pop();
   activeGame.playerH = next.h;
@@ -2747,7 +3237,7 @@ function redoMove() {
 }
 
 function resetBoardConfirm() {
-  if (!activeGame || activeGame.isPaused) return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
   pushUndoSnapshot();
   activeGame.playerH = Array.from({ length: activeGame.rows + 1 }, () => Array(activeGame.cols).fill(0));
   activeGame.playerV = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols + 1).fill(0));
@@ -2763,7 +3253,6 @@ function resetBoardConfirm() {
   showToast('已清空玩家線段（道具鎖定標記已保留）');
 }
 
-// Persistent Collapsible Board Checkup Panel Controls
 function openCheckupPanel(isClean, titleText, fullMessage) {
   if (!activeGame) return;
   activeGame.checkupReport = { isClean, titleText, fullMessage, minimized: false };
@@ -2845,7 +3334,7 @@ function closeCheckupPanel(redraw = true) {
 function updateDraftButtonUI() {
   const btn = document.getElementById('btnDraft');
   if (!saveData.unlocks.features.draftCheckpoint) {
-    btn.innerHTML = '🔒 試錯點';
+    btn.innerHTML = '🔒 試錯';
     return;
   }
   if (activeGame && activeGame.draftSnapshot) {
@@ -2853,7 +3342,7 @@ function updateDraftButtonUI() {
     btn.style.borderColor = 'var(--accent)';
     btn.style.color = 'var(--accent)';
   } else {
-    btn.innerHTML = '📌 試錯點';
+    btn.innerHTML = '📌 試錯';
     btn.style.borderColor = '';
     btn.style.color = '';
   }
@@ -2864,7 +3353,7 @@ function handleDraftButton() {
     showToast('請先至「虛擬商城」花費 500 金幣解鎖草稿試錯點功能！');
     return;
   }
-  if (!activeGame || activeGame.isPaused || activeGame.mode === 'multiplayer') return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.mode === 'multiplayer') return;
 
   if (!activeGame.draftSnapshot) {
     activeGame.draftSnapshot = cloneEdges(activeGame.playerH, activeGame.playerV);
@@ -2992,7 +3481,7 @@ function analyzeBoardState() {
 }
 
 function handlePuzzleVictory() {
-  if (!activeGame) return;
+  if (!activeGame || activeGame.solutionRevealed) return;
 
   if (activeGame.mode === 'multiplayer') {
     advanceMultiplayerPlayerStage(activeGame.timeLeftSec);
@@ -3109,11 +3598,13 @@ function confirmExitArena() {
 
 function exitToLobby(targetView = 'lobby') {
   clearInterval(timerInterval);
+  clearInterval(mpSyncTimer);
   activeGame = null;
   mpMatch = null;
   dailySession = null;
   document.getElementById('tabArena').style.display = 'none';
   document.getElementById('mpStandingsBar').classList.remove('active');
+  document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
   switchView(targetView);
 }
@@ -3155,6 +3646,9 @@ window.addEventListener('resize', () => {
     resizeCanvas();
     drawBoard();
   }
+  if (mpMatch) {
+    renderMultiplayerStandings();
+  }
 });
 
 function getCSSVar(name) {
@@ -3163,7 +3657,7 @@ function getCSSVar(name) {
 
 function drawBoard() {
   if (!activeGame) return;
-  const { rows, cols, playerH, playerV, lockedH, lockedV, clues, draftSnapshot, radarBox, errorHighlight } = activeGame;
+  const { rows, cols, playerH, playerV, lockedH, lockedV, clues, draftSnapshot, radarBox, errorHighlight, solutionRevealed } = activeGame;
   const { pad, cellSize, dpr } = metrics;
   const analysis = analyzeBoardState();
 
@@ -3216,8 +3710,8 @@ function drawBoard() {
     ctx.strokeRect(pad + cMin * cellSize, pad + rMin * cellSize, (cMax - cMin + 1) * cellSize, (rMax - rMin + 1) * cellSize);
   }
 
-  // 3. Hover edge hint (skip locked edges)
-  if (hoverEdge && !isDragging && !isEdgeLocked(hoverEdge)) {
+  // 3. Hover edge hint
+  if (hoverEdge && !isDragging && !solutionRevealed && !isEdgeLocked(hoverEdge)) {
     ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
     ctx.lineWidth = Math.max(5, cellSize * 0.16);
     ctx.lineCap = 'round';
@@ -3290,7 +3784,9 @@ function drawBoard() {
         ctx.fill();
       } else {
         ctx.lineWidth = lineWidth;
-        if (isWrongHighlight || analysis.prematureLoop) {
+        if (solutionRevealed) {
+          ctx.strokeStyle = cItemReveal;
+        } else if (isWrongHighlight || analysis.prematureLoop) {
           ctx.strokeStyle = cErr;
         } else if (isDraftNew) {
           ctx.strokeStyle = cDraft;
@@ -3300,7 +3796,7 @@ function drawBoard() {
         }
 
         if (isNeon && !isWrongHighlight) {
-          ctx.shadowColor = isDraftNew ? cDraft : cLine;
+          ctx.shadowColor = solutionRevealed ? cItemReveal : (isDraftNew ? cDraft : cLine);
           ctx.shadowBlur = 10;
         }
 
@@ -3371,9 +3867,9 @@ function drawBoard() {
 
   ctx.restore();
 
-  if (analysis.isWin) {
+  if (analysis.isWin && !solutionRevealed) {
     setTimeout(() => {
-      if (activeGame && analyzeBoardState().isWin) handlePuzzleVictory();
+      if (activeGame && !activeGame.solutionRevealed && analyzeBoardState().isWin) handlePuzzleVictory();
     }, 100);
   }
 }
@@ -3449,7 +3945,7 @@ function setEdgeValue(edge, val) {
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 canvas.addEventListener('pointerdown', e => {
-  if (!activeGame || activeGame.isPaused) return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
   const rect = canvas.getBoundingClientRect();
   const px = e.clientX - rect.left;
   const py = e.clientY - rect.top;
@@ -3481,7 +3977,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 
 canvas.addEventListener('pointermove', e => {
-  if (!activeGame || activeGame.isPaused) return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
   const rect = canvas.getBoundingClientRect();
   const px = e.clientX - rect.left;
   const py = e.clientY - rect.top;
@@ -3547,7 +4043,7 @@ function updateBagButtonUI() {
 }
 
 function openBagModal() {
-  if (!activeGame || activeGame.isPaused) return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
   if (activeGame.mode !== 'standard') {
     showToast('目前模式不開放使用消耗道具！');
     return;
@@ -3586,7 +4082,7 @@ function useItemFromBag(key) {
 }
 
 function useInGameItem(key) {
-  if (!activeGame || activeGame.isPaused || activeGame.mode !== 'standard') return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.mode !== 'standard') return;
 
   const itemMeta = SHOP_ITEMS.find(i => i.key === key);
   const needPurchase = (saveData.inventory[key] || 0) <= 0;
