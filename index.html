@@ -817,16 +817,80 @@
       50% { opacity: 0.65; }
     }
 
+    .tut-subsection-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 12px 0 8px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed var(--border-color);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .tut-subsection-sub {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
     .tutorial-hint-strip {
       background: var(--primary-soft);
-      color: var(--primary);
-      padding: 6px 10px;
-      border-radius: 8px;
+      color: var(--text-main);
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      padding: 8px 10px;
+      border-radius: 10px;
       font-size: 0.8rem;
-      font-weight: 600;
       margin-bottom: 8px;
       flex-shrink: 0;
       display: none;
+    }
+
+    .tut-guide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tut-step-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .tut-step-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tut-step-nav button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      border-radius: 6px;
+    }
+
+    .tut-guide-text {
+      line-height: 1.45;
+      font-weight: 600;
+    }
+
+    .tut-guide-progress {
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--primary);
+      font-weight: 700;
     }
 
     .draft-banner {
@@ -2265,7 +2329,7 @@ async function advanceDailyTournamentStage(remSec) {
  * 3. UNIFIED DIFFICULTY SCORING, VERIFIED JORDAN-LOOP ENGINE & 8X TRANSFORMS
  * ============================================================================
  */
-function evaluatePuzzleDifficulty(rows, cols, metrics = {}) {
+function evaluatePuzzleDifficulty(rows, cols, metrics = {}, diffKey = null) {
   const density = typeof metrics.clueDensity === 'number' ? metrics.clueDensity : 0.36;
   const depth = typeof metrics.bifurcationDepth === 'number'
     ? Math.max(0, Math.round(metrics.bifurcationDepth))
@@ -2289,7 +2353,10 @@ function evaluatePuzzleDifficulty(rows, cols, metrics = {}) {
   else if (difficultyScore >= 15) starRating = 1;
 
   const starText = '★'.repeat(starRating) + '☆'.repeat(5 - starRating);
-  const timeLimitSec = Math.round((360 + 18 * difficultyScore) / 30) * 30;
+  const baseBySize = rows <= 5 ? 240 : (rows <= 7 ? 360 : (rows <= 10 ? 600 : 1200));
+  const baseTimeSec = (diffKey && DIFFICULTY_CONFIG[diffKey]) ? DIFFICULTY_CONFIG[diffKey].baseTimeSec : baseBySize;
+  const deltaSec = Math.round(((compScore - 15) * 12) / 30) * 30;
+  const timeLimitSec = Math.max(180, baseTimeSec + deltaSec);
   const baseRewardCoins = Math.round(25 + 2.4 * difficultyScore);
   const coinMultiplier = Number((0.08 + 0.002 * difficultyScore).toFixed(2));
 
@@ -2337,62 +2404,240 @@ function computeFullClues(rows, cols, hEdges, vEdges) {
 
 const TUTORIAL_PUZZLES = [
   {
-    id: 1,
+    id: 'ctrl_1',
+    category: 'controls',
+    title: '操作教學：畫線、標記與完成圍籬',
+    desc: '快速上手「畫線模式」、「標記模式（打叉）」與復原工具，連出第一條封閉迴圈！',
+    reward: 50,
+    rows: 3, cols: 3,
+    fixedClues: [[3, 3, -1], [-1, 1, 0], [0, -1, -1]],
+    fixedH: [[1, 1, 0], [1, 1, 0], [0, 0, 0], [0, 0, 0]],
+    fixedV: [[1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+    steps: [
+      {
+        title: '使用「━ 畫線模式」',
+        text: '確認下方已選取「━ 畫線模式」，點擊或滑動連接上方兩顆「3」的頂部兩條水平邊（盤面已以橘色虛線標示）。',
+        highlightCells: [[0,0],[0,1]],
+        targetEdges: [['h',0,0,1], ['h',0,1,1]]
+      },
+      {
+        title: '切換「✕ 標記模式」排除 0',
+        text: '點擊下方「✕ 標記模式」（電腦可用滑鼠右鍵），將中右「0」與左下「0」周圍的 8 條邊都打上 ✕ 排除。',
+        highlightCells: [[1,2],[2,0]],
+        targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,0,2], ['h',3,0,2], ['v',2,0,2], ['v',2,1,2]]
+      },
+      {
+        title: '利用「↩ 復原」與補齊側邊',
+        text: '畫錯時可點下方「↩ 復原 / ↪ 重做」。現在切回「━ 畫線模式」，補齊上方兩顆「3」的左、右兩條垂直外邊。',
+        highlightCells: [[0,0],[0,1]],
+        targetEdges: [['v',0,0,1], ['v',0,2,1]]
+      },
+      {
+        title: '連成唯一封閉迴圈',
+        text: '最後畫出兩顆「3」下方的兩條水平邊，讓所有實線連成一個完整的封閉迴圈即可過關！',
+        highlightCells: [[0,0],[0,1]],
+        targetEdges: [['h',1,0,1], ['h',1,1,1]]
+      }
+    ]
+  },
+  {
+    id: 'adv_1',
+    category: 'advanced',
     title: '任務一：數字 0 與封閉迴圈',
     desc: '0 代表周圍不能有任何線段；所有實線必須連成唯一封閉圍籬。',
     reward: 50,
     rows: 3, cols: 3,
     corners: [[1,1],[1,3],[3,3],[3,1],[1,1]],
-    mask: [[1, 1, 0], [0, 1, 1], [1, 0, 1]]
+    mask: [[1, 1, 1], [0, 1, 1], [1, 0, 1]],
+    steps: [
+      {
+        title: '封鎖數字 0 的四周',
+        text: '左上角是「0」，代表周圍 4 條邊都不能連線。請先用「✕ 標記模式」把 0 的四條邊打 ✕。',
+        highlightCells: [[0,0]],
+        targetEdges: [['h',0,0,2], ['h',1,0,2], ['v',0,0,2], ['v',0,1,2]]
+      },
+      {
+        title: '推導上排 1 與內部 2',
+        text: '0 封鎖左側後，觀察上排兩個「1」與下方「2」的連線限制，畫出中間 2×2 區域上方的兩條水平實線。',
+        highlightCells: [[0,1],[0,2],[1,1],[1,2]],
+        targetEdges: [['h',1,1,1], ['h',1,2,1]]
+      },
+      {
+        title: '完成唯一封閉迴圈',
+        text: '沿著右下角 2×2 區域的「2」補齊剩餘實線，形成全盤唯一的封閉迴圈！',
+        highlightCells: [[1,1],[1,2],[2,2]],
+        targetEdges: [['v',1,1,1], ['v',1,3,1], ['v',2,1,1], ['v',2,3,1], ['h',3,1,1], ['h',3,2,1]]
+      }
+    ]
   },
   {
-    id: 2,
-    title: '任務二：角落的 3 與 1',
-    desc: '角落的 3 必連兩條外牆；角落的 1 兩條外牆必打叉（X）。',
+    id: 'adv_2',
+    category: 'advanced',
+    title: '任務二：角落的數字（0、1、2、3）',
+    desc: '四個角落分別有 0、1、2、3 各一個，學會角落數字的必連與必叉法則！',
     reward: 80,
     rows: 3, cols: 3,
-    corners: [[0,0],[0,1],[1,1],[1,3],[3,3],[3,0],[0,0]],
-    mask: [[1, 0, 1], [0, 1, 0], [1, 0, 1]]
+    fixedClues: [[3, -1, 2], [1, -1, -1], [0, -1, 1]],
+    fixedH: [[1, 1, 1], [1, 1, 0], [0, 0, 1], [0, 0, 0]],
+    fixedV: [[1, 0, 0, 1], [0, 0, 1, 1], [0, 0, 0, 0]],
+    steps: [
+      {
+        title: '角落的 0 與角落的 1',
+        text: '左下角「0」四周全打 ✕；右下角「1」若走外牆會迫使轉角走兩條邊，故角落的 1 兩條外牆也必打 ✕！',
+        highlightCells: [[2,0],[2,2]],
+        targetEdges: [['h',2,0,2], ['h',3,0,2], ['v',2,0,2], ['v',2,1,2], ['h',3,2,2], ['v',2,3,2]]
+      },
+      {
+        title: '角落的 3',
+        text: '左上角是「3」，若不走兩條外牆就只剩兩條內邊不夠 3 條，因此角落的 3 兩條外牆必畫實線！',
+        highlightCells: [[0,0]],
+        targetEdges: [['h',0,0,1], ['v',0,0,1]]
+      },
+      {
+        title: '角落的 2',
+        text: '右上角是「2」，角落的 2 兩條外牆相鄰延伸必有推導（此題兩條外牆需相連轉彎），請畫出右上角 2 的上邊與右邊。',
+        highlightCells: [[0,2]],
+        targetEdges: [['h',0,2,1], ['v',0,3,1]]
+      },
+      {
+        title: '串聯中間路徑成圈',
+        text: '結合左側「1」的限制與頂部已連線段，補齊剩餘實線完成唯一封閉迴圈！',
+        highlightCells: [[1,0]],
+        targetEdges: [['h',0,1,1], ['h',1,0,1], ['h',1,1,1], ['v',1,2,1], ['h',2,2,1], ['v',1,3,1]]
+      }
+    ]
   },
   {
-    id: 3,
-    title: '任務三：經典定式 0-3 與 3-3',
-    desc: '0 緊鄰 3、或兩顆 3 相鄰時，會產生連鎖確定邊。',
+    id: 'adv_3',
+    category: 'advanced',
+    title: '任務三：經典定式 0-2、0-3 與 3-3 相鄰',
+    desc: '當 0-2、0-3 與 3-3 兩兩正交相鄰時，能瞬間鎖定多條確定邊與延伸線！',
     reward: 100,
     rows: 4, cols: 4,
-    corners: [[1,0],[1,1],[2,1],[2,2],[1,2],[1,3],[3,3],[3,0],[1,0]],
-    mask: [[0, 1, 0, 1], [1, 1, 1, 0], [0, 0, 1, 0], [1, 0, 1, 0]]
+    fixedClues: [[3, -1, 1, -1], [3, -1, 0, 2], [3, 0, -1, -1], [-1, 3, -1, -1]],
+    fixedH: [[1, 1, 1, 1], [1, 0, 0, 0], [1, 0, 0, 1], [1, 0, 1, 0], [0, 1, 0, 0]],
+    fixedV: [[1, 0, 0, 0, 1], [0, 1, 0, 0, 1], [1, 0, 0, 1, 0], [0, 1, 1, 0, 0]],
+    steps: [
+      {
+        title: '先標記兩個 0 的四周',
+        text: '先將第 2 列右側與第 3 列中央的「0」周圍 8 條邊全部打上 ✕ 排除。',
+        highlightCells: [[1,2],[2,1]],
+        targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,1,2], ['h',3,1,2], ['v',2,1,2], ['v',2,2,2]]
+      },
+      {
+        title: '0-3 相鄰定式',
+        text: '左下「3」與「0」相鄰、底排「3」也與「0」相鄰！共用邊被 0 封鎖後，這兩顆 3 剩下的三條邊必須全畫實線！',
+        highlightCells: [[2,0],[2,1],[3,1]],
+        targetEdges: [['h',2,0,1], ['h',3,0,1], ['v',2,0,1], ['h',4,1,1], ['v',3,1,1], ['v',3,2,1]]
+      },
+      {
+        title: '3-3 相鄰定式',
+        text: '左側出現直排「3-3 相鄰」：相鄰兩顆 3 的中間共用邊與上下兩端外緣必畫實線！請畫出頂部兩條實線。',
+        highlightCells: [[0,0],[1,0]],
+        targetEdges: [['h',0,0,1], ['h',1,0,1], ['v',0,0,1]]
+      },
+      {
+        title: '0-2 相鄰與大迴圈閉合',
+        text: '右側「0-2 相鄰」中，2 的左側被 0 封鎖且受上方 1 牽制，將從頂排繞回右側 2 的底邊與右下路徑，補齊剩餘實線即可過關！',
+        highlightCells: [[1,2],[1,3]],
+        targetEdges: [['h',0,1,1], ['h',0,2,1], ['h',0,3,1], ['v',0,4,1], ['v',1,1,1], ['v',1,4,1], ['h',2,3,1], ['v',2,3,1], ['h',3,2,1]]
+      }
+    ]
   },
   {
-    id: 4,
-    title: '任務四：避免提早閉合小迴圈',
+    id: 'adv_4',
+    category: 'advanced',
+    title: '任務四：經典定式 0-2、0-3 與 3-3 在對角',
+    desc: '當 0-2、0-3 與 3-3 呈斜角（對角）相鄰時，交會頂點會強迫遠端兩側同時連線！',
+    reward: 100,
+    rows: 4, cols: 4,
+    fixedClues: [[-1, -1, 1, 2], [3, -1, 0, -1], [3, 0, -1, -1], [-1, 3, -1, 0]],
+    fixedH: [[1, 1, 1, 1], [1, 0, 0, 0], [1, 0, 0, 1], [1, 0, 1, 0], [0, 1, 0, 0]],
+    fixedV: [[1, 0, 0, 0, 1], [0, 1, 0, 0, 1], [1, 0, 0, 1, 0], [0, 1, 1, 0, 0]],
+    steps: [
+      {
+        title: '排除盤面三個 0',
+        text: '先將盤面上三個「0」周圍的所有邊打上 ✕ 排除。',
+        highlightCells: [[1,2],[2,1],[3,3]],
+        targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,1,2], ['h',3,1,2], ['v',2,1,2], ['v',2,2,2], ['h',3,3,2], ['h',4,3,2], ['v',3,3,2], ['v',3,4,2]]
+      },
+      {
+        title: '0-3 對角定式',
+        text: '第 2 列左「3」與「0」在對角：共用頂點被 0 封鎖兩條邊，迫使 3 的左上外圍與相鄰邊連線；搭配下方 3 完成左側路徑！',
+        highlightCells: [[1,0],[2,1],[2,0]],
+        targetEdges: [['h',1,0,1], ['v',1,1,1], ['h',2,0,1], ['h',3,0,1], ['v',2,0,1]]
+      },
+      {
+        title: '0-2 對角定式',
+        text: '右上角「2」與「0」在對角：0 封鎖了左下角頂點，使 2 的右上兩條外牆（頂邊與右邊）必畫實線！',
+        highlightCells: [[0,3],[1,2]],
+        targetEdges: [['h',0,3,1], ['v',0,4,1]]
+      },
+      {
+        title: '3-3 對角定式與閉合',
+        text: '觀察「3」與對角「3」的頂點推擠，將頂排、右下與底部路徑接通，完成唯一封閉迴圈！',
+        highlightCells: [[2,0],[3,1]],
+        targetEdges: [['h',0,0,1], ['h',0,1,1], ['h',0,2,1], ['v',0,0,1], ['v',1,4,1], ['h',2,3,1], ['v',2,3,1], ['h',3,2,1], ['h',4,1,1], ['v',3,1,1], ['v',3,2,1]]
+      }
+    ]
+  },
+  {
+    id: 'adv_5',
+    category: 'advanced',
+    title: '任務五：避免提早閉合小迴圈',
     desc: '盤面只能有一個大迴圈，不能讓局部線段提早封死！',
     reward: 150,
     rows: 4, cols: 4,
     corners: [[0,0],[0,1],[2,1],[2,2],[0,2],[0,3],[3,3],[3,0],[0,0]],
-    mask: [[1, 1, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0], [1, 0, 1, 0]]
+    mask: [[1, 1, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0], [1, 0, 1, 0]],
+    steps: [
+      {
+        title: '從頂排 3-2-3 切入',
+        text: '頂排出現經典「3-2-3」排列，先畫出左上角 3 的外牆與右側 3 的頂邊。',
+        highlightCells: [[0,0],[0,1],[0,2]],
+        targetEdges: [['h',0,0,1], ['v',0,0,1], ['h',0,2,1]]
+      },
+      {
+        title: '關鍵防小圈判斷',
+        text: '注意中間的「3」！若將頂排「2」的上邊連起來，線段會在上方提早封閉成小迴圈而無法包住下半部，因此頂排 2 的上邊必打 ✕！',
+        highlightCells: [[0,1],[1,1]],
+        targetEdges: [['h',0,1,2]]
+      },
+      {
+        title: '推導中央 U 型凹槽',
+        text: '排除頂邊後，左右兩顆 3 必須分別向下延伸，並與中央「3」的底邊連成 U 型通道！',
+        highlightCells: [[0,0],[0,2],[1,1]],
+        targetEdges: [['v',0,1,1], ['h',1,0,2], ['v',1,1,1], ['v',0,2,1], ['v',0,3,1], ['h',1,2,2], ['h',2,1,1], ['v',1,2,1]]
+      },
+      {
+        title: '完成全盤唯一大迴圈',
+        text: '沿著左、右兩側邊界向下延伸並在底排相連，完成全盤唯一的大迴圈！',
+        highlightCells: [[2,0],[3,0],[3,2]],
+        targetEdges: [['v',1,0,1], ['v',2,0,1], ['h',3,0,1], ['h',3,1,1], ['h',3,2,1], ['v',1,3,1], ['v',2,3,1]]
+      }
+    ]
   }
 ];
 
 const DIFFICULTY_CONFIG = {
   beginner: {
     key: 'beginner', name: '入門', rows: 5, cols: 5,
-    baseTimeSec: 480, baseCoins: 30, coinMultiplier: 0.1,
+    baseTimeSec: 240, baseCoins: 30, coinMultiplier: 0.1,
     unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   },
   normal: {
     key: 'normal', name: '普通', rows: 7, cols: 7,
-    baseTimeSec: 960, baseCoins: 60, coinMultiplier: 0.15,
+    baseTimeSec: 360, baseCoins: 60, coinMultiplier: 0.15,
     unlockReqPrev: 'beginner', unlockReqCount: 5, unlockCoinCost: 200
   },
   hard: {
     key: 'hard', name: '困難', rows: 10, cols: 10,
-    baseTimeSec: 1440, baseCoins: 120, coinMultiplier: 0.2,
+    baseTimeSec: 600, baseCoins: 120, coinMultiplier: 0.2,
     unlockReqPrev: 'normal', unlockReqCount: 8, unlockCoinCost: 600
   },
   master: {
     key: 'master', name: '大師', rows: 12, cols: 12,
-    baseTimeSec: 1920, baseCoins: 220, coinMultiplier: 0.25,
+    baseTimeSec: 1200, baseCoins: 220, coinMultiplier: 0.25,
     unlockReqPrev: 'hard', unlockReqCount: 10, unlockCoinCost: 1500
   }
 };
@@ -2467,14 +2712,14 @@ function transformBoard(rows, cols, hEdges, vEdges, clues, rot, flipH) {
   return { rows: curR, cols: curC, hEdges: H, vEdges: V, clues: G };
 }
 
-function resolvePuzzleEval(rows, cols, metrics = {}) {
-  const computed = evaluatePuzzleDifficulty(rows, cols, metrics);
+function resolvePuzzleEval(rows, cols, metrics = {}, diffKey = null) {
+  const computed = evaluatePuzzleDifficulty(rows, cols, metrics, diffKey);
   const hasPrecomputed = typeof metrics.difficultyScore === 'number' && typeof metrics.starRating === 'number';
   return {
     difficultyScore: hasPrecomputed ? metrics.difficultyScore : computed.difficultyScore,
     starRating: hasPrecomputed ? metrics.starRating : computed.starRating,
     starText: (hasPrecomputed && typeof metrics.starText === 'string') ? metrics.starText : computed.starText,
-    timeLimitSec: (hasPrecomputed && typeof metrics.baseTimeSec === 'number') ? metrics.baseTimeSec : computed.timeLimitSec,
+    timeLimitSec: Math.max(180, computed.timeLimitSec),
     baseRewardCoins: (hasPrecomputed && typeof metrics.baseRewardCoins === 'number') ? metrics.baseRewardCoins : computed.baseRewardCoins,
     coinMultiplier: (hasPrecomputed && typeof metrics.coinMultiplier === 'number') ? metrics.coinMultiplier : computed.coinMultiplier,
     clueDensity: computed.clueDensity,
@@ -2497,7 +2742,7 @@ function buildPuzzleInstance(diffKey, customRng = null) {
   const flipH = rand() < 0.5;
   const transformed = transformBoard(raw.rows, raw.cols, hEdges, vEdges, clues, rot, flipH);
 
-  const evalRes = resolvePuzzleEval(transformed.rows, transformed.cols, raw.metrics || {});
+  const evalRes = resolvePuzzleEval(transformed.rows, transformed.cols, raw.metrics || {}, diffKey);
 
   let totalSolEdges = 0;
   transformed.hEdges.forEach(r => r.forEach(v => { if (v === 1) totalSolEdges++; }));
@@ -3375,18 +3620,29 @@ function openRulesModal() {
 function startTutorial(tutId) {
   const tut = TUTORIAL_PUZZLES.find(t => t.id === tutId);
   if (!tut) return;
-  const { hEdges, vEdges } = buildEdgesFromCorners(tut.rows, tut.cols, tut.corners);
-  const full = computeFullClues(tut.rows, tut.cols, hEdges, vEdges);
-  const clues = full.map((row, r) => row.map((v, c) => tut.mask[r][c] ? v : -1));
+
+  let hEdges, vEdges, clues;
+  if (tut.fixedClues && tut.fixedH && tut.fixedV) {
+    hEdges = tut.fixedH.map(r => [...r]);
+    vEdges = tut.fixedV.map(r => [...r]);
+    clues = tut.fixedClues.map(r => [...r]);
+  } else {
+    const built = buildEdgesFromCorners(tut.rows, tut.cols, tut.corners);
+    hEdges = built.hEdges;
+    vEdges = built.vEdges;
+    const full = computeFullClues(tut.rows, tut.cols, hEdges, vEdges);
+    clues = full.map((row, r) => row.map((v, c) => tut.mask[r][c] ? v : -1));
+  }
 
   let visibleClues = 0;
   clues.forEach(r => r.forEach(v => { if (v >= 0) visibleClues++; }));
   const clueDensity = Number((visibleClues / (tut.rows * tut.cols)).toFixed(3));
-  const evalRes = evaluatePuzzleDifficulty(tut.rows, tut.cols, { clueDensity, bifurcationDepth: 0 });
+  const evalRes = evaluatePuzzleDifficulty(tut.rows, tut.cols, { clueDensity, bifurcationDepth: 0 }, 'beginner');
 
   initGameSession({
     mode: 'tutorial',
     tutorialObj: tut,
+    tutStepIdx: 0,
     diffKey: 'beginner',
     title: tut.title,
     tutorialHint: tut.desc,
@@ -3395,7 +3651,7 @@ function startTutorial(tutId) {
     solutionH: hEdges,
     solutionV: vEdges,
     clues,
-    finalTimeSec: evalRes.timeLimitSec,
+    finalTimeSec: Math.max(180, evalRes.timeLimitSec),
     starRating: evalRes.starRating,
     starText: evalRes.starText,
     difficultyScore: evalRes.difficultyScore,
@@ -3450,10 +3706,20 @@ function renderArenaDifficultyBar(cfg) {
   const emptyStr = '☆'.repeat(5 - sr);
 
   let rightHtml = '';
+  if (cfg.mode === 'tutorial' && cfg.tutorialObj) {
+    bar.innerHTML = `
+      <div class="arena-diff-left">
+        <span style="font-weight:700; color:var(--primary);">🎓 新手教學任務</span>
+      </div>
+      <div>
+        <span class="diff-reward-chip">任務獎勵 +${cfg.tutorialObj.reward} ${COIN_SVG}</span>
+      </div>
+    `;
+    return;
+  }
+
   if (cfg.mode === 'standard') {
     rightHtml = `<span class="diff-reward-chip">通關獎勵 +${cfg.baseRewardCoins} ${COIN_SVG}</span>`;
-  } else if (cfg.mode === 'tutorial' && cfg.tutorialObj) {
-    rightHtml = `<span class="diff-reward-chip">任務獎勵 +${cfg.tutorialObj.reward} ${COIN_SVG}</span>`;
   } else {
     rightHtml = `<span class="diff-detail-chip">限時 ${formatSeconds(cfg.finalTimeSec)}</span>`;
   }
@@ -3522,13 +3788,7 @@ function initGameSession(cfg) {
     document.getElementById('mpStandingsBar').classList.remove('active');
   }
 
-  const hintStrip = document.getElementById('tutorialHintStrip');
-  if (cfg.mode === 'tutorial' && cfg.tutorialHint) {
-    hintStrip.textContent = `💡 ${cfg.tutorialHint}`;
-    hintStrip.style.display = 'block';
-  } else {
-    hintStrip.style.display = 'none';
-  }
+  renderTutorialStepGuide();
 
   setToolMode('line');
   updateDraftButtonUI();
@@ -3542,6 +3802,84 @@ function initGameSession(cfg) {
 
   timerInterval = setInterval(tickTimer, 1000);
   updateTimerUI();
+}
+
+function getCurrentTutorialStep() {
+  if (!activeGame || activeGame.mode !== 'tutorial' || !activeGame.tutorialObj?.steps) return null;
+  const steps = activeGame.tutorialObj.steps;
+  const idx = Math.max(0, Math.min(steps.length - 1, activeGame.tutStepIdx || 0));
+  return { step: steps[idx], idx, total: steps.length };
+}
+
+function getTutorialStepProgress(step) {
+  if (!activeGame || !step || !step.targetEdges) return { done: 0, total: 0 };
+  let done = 0;
+  for (const [t, r, c, want] of step.targetEdges) {
+    const cur = t === 'h' ? activeGame.playerH[r][c] : activeGame.playerV[r][c];
+    if (cur === want) done++;
+  }
+  return { done, total: step.targetEdges.length };
+}
+
+function renderTutorialStepGuide() {
+  const hintStrip = document.getElementById('tutorialHintStrip');
+  if (!hintStrip) return;
+  const info = getCurrentTutorialStep();
+  if (!activeGame || activeGame.mode !== 'tutorial' || !info) {
+    hintStrip.style.display = 'none';
+    return;
+  }
+  const { step, idx, total } = info;
+  const prog = getTutorialStepProgress(step);
+  const isStepDone = prog.total > 0 && prog.done === prog.total;
+
+  hintStrip.style.display = 'block';
+  hintStrip.innerHTML = `
+    <div class="tut-guide-top">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span class="tut-step-badge">步驟 ${idx + 1} / ${total}</span>
+        <strong style="font-size:0.84rem;">${escapeHtml(step.title)}</strong>
+      </div>
+      <div class="tut-step-nav">
+        <button onclick="setTutorialStep(${idx - 1})" ${idx === 0 ? 'disabled' : ''}>‹ 上一步</button>
+        <button onclick="setTutorialStep(${idx + 1})" ${idx >= total - 1 ? 'disabled' : ''}>下一步 ›</button>
+      </div>
+    </div>
+    <div class="tut-guide-text">💡 ${escapeHtml(step.text)}</div>
+    <div class="tut-guide-progress">
+      ${isStepDone
+        ? '✅ 本步驟目標已完成！'
+        : `目前步驟進度：已完成 ${prog.done} / ${prog.total} 條目標邊（盤面橘色虛線 / ✕ 為本步引導位置）`}
+    </div>
+  `;
+}
+
+function setTutorialStep(newIdx) {
+  const info = getCurrentTutorialStep();
+  if (!info) return;
+  const clamped = Math.max(0, Math.min(info.total - 1, newIdx));
+  if (clamped === activeGame.tutStepIdx) return;
+  activeGame.tutStepIdx = clamped;
+  renderTutorialStepGuide();
+  requestAnimationFrame(() => {
+    resizeCanvas();
+    drawBoard();
+  });
+}
+
+function checkTutorialStepAutoAdvance() {
+  const info = getCurrentTutorialStep();
+  if (!info || activeGame.solutionRevealed) return;
+  const prog = getTutorialStepProgress(info.step);
+  if (prog.total > 0 && prog.done === prog.total && info.idx < info.total - 1) {
+    activeGame.tutStepIdx = info.idx + 1;
+    showToast(`✨ 步驟 ${info.idx + 1} 完成！進入下一步`);
+    requestAnimationFrame(() => {
+      resizeCanvas();
+      drawBoard();
+    });
+  }
+  renderTutorialStepGuide();
 }
 
 function setSoloControlsDisabled(disabled) {
@@ -3576,7 +3914,9 @@ function confirmRevealSolution() {
 
   const nextBtn = document.getElementById('btnNextAfterSolution');
   if (activeGame.mode === 'tutorial') {
-    const nextTut = TUTORIAL_PUZZLES.find(t => t.id > activeGame.tutorialObj.id && !saveData.tutorialCompleted.includes(t.id));
+    const curTutIdx = TUTORIAL_PUZZLES.findIndex(t => t.id === activeGame.tutorialObj.id);
+    const nextTut = TUTORIAL_PUZZLES.slice(curTutIdx + 1).find(t => !saveData.tutorialCompleted.includes(t.id))
+      || TUTORIAL_PUZZLES.find(t => t.id !== activeGame.tutorialObj.id && !saveData.tutorialCompleted.includes(t.id));
     nextBtn.style.display = nextTut ? 'inline-block' : 'none';
     nextBtn.textContent = '下一關 →';
     nextBtn.onclick = () => {
@@ -4208,6 +4548,60 @@ function drawBoard() {
   }
   ctx.setLineDash([]);
 
+  // 1b. Tutorial Step Highlight Cells & Target Edge Guides
+  if (activeGame.mode === 'tutorial' && !solutionRevealed) {
+    const tutInfo = getCurrentTutorialStep();
+    if (tutInfo) {
+      const { step } = tutInfo;
+      if (Array.isArray(step.highlightCells)) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+        ctx.lineWidth = 1.5;
+        for (const [hr, hc] of step.highlightCells) {
+          ctx.fillRect(pad + hc * cellSize + 2, pad + hr * cellSize + 2, cellSize - 4, cellSize - 4);
+          ctx.strokeRect(pad + hc * cellSize + 2, pad + hr * cellSize + 2, cellSize - 4, cellSize - 4);
+        }
+        ctx.restore();
+      }
+      if (Array.isArray(step.targetEdges)) {
+        ctx.save();
+        for (const [et, er, ec, want] of step.targetEdges) {
+          const cur = et === 'h' ? playerH[er][ec] : playerV[er][ec];
+          if (cur === want) continue;
+          const x1 = pad + ec * cellSize;
+          const y1 = pad + er * cellSize;
+          const x2 = et === 'h' ? x1 + cellSize : x1;
+          const y2 = et === 'v' ? y1 + cellSize : y1;
+          if (want === 1) {
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+            ctx.lineWidth = Math.max(4, cellSize * 0.12);
+            ctx.setLineDash([5, 4]);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          } else if (want === 2) {
+            const mx = (x1 + x2) / 2;
+            const my = (y1 + y2) / 2;
+            const s = Math.max(4, cellSize * 0.1);
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(mx - s, my - s);
+            ctx.lineTo(mx + s, my + s);
+            ctx.moveTo(mx + s, my - s);
+            ctx.lineTo(mx - s, my + s);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+  }
+
   // 2. Logic Radar 3x3 Highlight
   if (radarBox && Date.now() < radarBox.expiresAt) {
     const rMin = Math.max(0, radarBox.r - 1);
@@ -4484,6 +4878,7 @@ canvas.addEventListener('pointerdown', e => {
   isDragging = true;
   lastDraggedEdgeKey = `${edge.type}:${edge.r},${edge.c}`;
   updateMyMultiplayerProgress();
+  checkTutorialStepAutoAdvance();
   drawBoard();
 });
 
@@ -4513,6 +4908,7 @@ canvas.addEventListener('pointermove', e => {
   if (getEdgeValue(edge) !== dragTargetState) {
     setEdgeValue(edge, dragTargetState);
     updateMyMultiplayerProgress();
+    checkTutorialStepAutoAdvance();
     drawBoard();
   }
 });
@@ -4881,7 +5277,7 @@ function formatMinuteLabel(sec) {
 function getDifficultyRangeSummary(cfg) {
   const pool = ACTIVE_PUZZLE_BANK[cfg.key] || [];
   if (pool.length === 0) {
-    const fallbackEval = evaluatePuzzleDifficulty(cfg.rows, cfg.cols, { clueDensity: 0.38, bifurcationDepth: 0 });
+    const fallbackEval = evaluatePuzzleDifficulty(cfg.rows, cfg.cols, { clueDensity: 0.38, bifurcationDepth: 0 }, cfg.key);
     return {
       starRange: fallbackEval.starText,
       timeRange: `${formatMinuteLabel(fallbackEval.timeLimitSec)} 分鐘`,
@@ -4894,7 +5290,7 @@ function getDifficultyRangeSummary(cfg) {
   let minCoins = Infinity, maxCoins = 0;
 
   for (const item of pool) {
-    const ev = resolvePuzzleEval(item.rows || cfg.rows, item.cols || cfg.cols, item.metrics || {});
+    const ev = resolvePuzzleEval(item.rows || cfg.rows, item.cols || cfg.cols, item.metrics || {}, cfg.key);
     if (ev.starRating < minStars) minStars = ev.starRating;
     if (ev.starRating > maxStars) maxStars = ev.starRating;
     if (ev.timeLimitSec < minSec) minSec = ev.timeLimitSec;
@@ -4916,6 +5312,25 @@ function getDifficultyRangeSummary(cfg) {
   return { starRange, timeRange, coinRange };
 }
 
+function renderTutorialCardItems(list) {
+  return list.map(tut => {
+    const isDone = saveData.tutorialCompleted.includes(tut.id);
+    return `
+      <div class="tut-item ${isDone ? 'done' : ''}">
+        <div>
+          <div style="font-weight:700; font-size:0.9rem; margin-bottom:4px;">
+            ${isDone ? '✅' : '📘'} ${tut.title}
+          </div>
+          <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">${tut.desc}</div>
+        </div>
+        <button class="${isDone ? 'btn-outline' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" ${isDone ? 'disabled' : ''} onclick="startTutorial('${tut.id}')">
+          ${isDone ? '已完成' : `開始任務 (+${tut.reward} ${COIN_SVG})`}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
 function renderLobbyView() {
   const tutCard = document.getElementById('tutorialCard');
   const allTutorialsDone = TUTORIAL_PUZZLES.every(t => saveData.tutorialCompleted.includes(t.id));
@@ -4924,24 +5339,27 @@ function renderLobbyView() {
     tutCard.style.display = 'none';
   } else {
     tutCard.style.display = 'block';
-    const doneCount = saveData.tutorialCompleted.length;
+    const doneCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
     document.getElementById('tutProgressLabel').textContent = `${doneCount} / ${TUTORIAL_PUZZLES.length} 完成`;
-    document.getElementById('tutorialList').innerHTML = TUTORIAL_PUZZLES.map(tut => {
-      const isDone = saveData.tutorialCompleted.includes(tut.id);
-      return `
-        <div class="tut-item ${isDone ? 'done' : ''}">
-          <div>
-            <div style="font-weight:700; font-size:0.9rem; margin-bottom:4px;">
-              ${isDone ? '✅' : '📘'} ${tut.title}
-            </div>
-            <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">${tut.desc}</div>
-          </div>
-          <button class="${isDone ? 'btn-outline' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" ${isDone ? 'disabled' : ''} onclick="startTutorial(${tut.id})">
-            ${isDone ? '已完成' : `開始任務 (+${tut.reward} ${COIN_SVG})`}
-          </button>
-        </div>
-      `;
-    }).join('');
+    const controlTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'controls');
+    const advancedTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'advanced');
+    document.getElementById('tutorialList').style.display = 'block';
+    document.getElementById('tutorialList').innerHTML = `
+      <div class="tut-subsection-header" style="margin-top:0;">
+        <span>🕹️ 操作教學</span>
+        <span class="tut-subsection-sub">快速了解畫面操作與如何進行遊戲</span>
+      </div>
+      <div class="tutorial-list">
+        ${renderTutorialCardItems(controlTasks)}
+      </div>
+      <div class="tut-subsection-header">
+        <span>🧠 進階技巧</span>
+        <span class="tut-subsection-sub">角落數字、經典定式與全域防小圈</span>
+      </div>
+      <div class="tutorial-list">
+        ${renderTutorialCardItems(advancedTasks)}
+      </div>
+    `;
   }
 
   document.getElementById('difficultyGrid').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
