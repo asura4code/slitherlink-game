@@ -170,6 +170,15 @@
       filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
     }
 
+    /* Sticky Header Wrapper (Top Bar + Navigation Tabs) */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
     /* Header */
     .topbar {
       background: var(--bg-card);
@@ -380,7 +389,7 @@
     /* Tutorial Grid */
     .tutorial-list {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
       gap: 10px;
     }
 
@@ -1318,11 +1327,12 @@
 </head>
 <body>
 
+  <div class="sticky-header">
   <!-- Top Bar -->
   <header class="topbar">
     <div class="brand">
       <span>【無限數迴】 圍籬笆</span>
-      <span class="brand-badge">戰術競技版</span>
+      <span class="brand-badge">v1.0</span>
     </div>
     <div class="player-bar">
       <button class="pill nickname-pill" onclick="openNicknameModal()" title="點擊修改暱稱">
@@ -1355,11 +1365,12 @@
   <nav class="nav-tabs" id="mainNav">
     <button class="nav-tab" data-view="arena" id="tabArena" onclick="switchView('arena')" style="display:none;">🎯 遊戲進行中</button>
     <button class="nav-tab active" data-view="lobby" onclick="switchView('lobby')">🏠 遊戲大廳</button>
-    <button class="nav-tab" data-view="daily" onclick="switchView('daily')">📅 每日挑戰</button>
+    <button class="nav-tab" data-view="daily" onclick="switchView('daily')">🗓️ 每日挑戰</button>
     <button class="nav-tab" data-view="multiplayer" onclick="switchView('multiplayer')">⚔️ 多人對戰</button>
     <button class="nav-tab" data-view="shop" onclick="switchView('shop')">🛒 商城</button>
     <button class="nav-tab" data-view="stats" onclick="switchView('stats')">🏆 戰績排行</button>
   </nav>
+  </div>
 
   <main class="container">
     <!-- VIEW 1: SOLO LOBBY -->
@@ -1372,10 +1383,12 @@
         <div class="tutorial-list" id="tutorialList"></div>
       </div>
 
-      <div class="section-title" style="margin-top:4px;">
-        <span>🎯 無限挑戰</span>
+      <div id="infiniteChallengeSection" style="margin-bottom:16px;">
+        <div class="section-title" style="margin-top:4px;">
+          <span>🎯 無限挑戰</span>
+        </div>
+        <div class="diff-grid" id="difficultyGrid"></div>
       </div>
-      <div class="diff-grid" id="difficultyGrid"></div>
     </section>
 
     <!-- VIEW 2: DAILY ASYNC TOURNAMENT -->
@@ -1392,7 +1405,7 @@
         <div id="dailyActionBox" style="background:var(--bg-sub); border:1px solid var(--border-color); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
           <div>
             <div id="dailyStatusTitle" style="font-weight:800; font-size:0.96rem;">今日尚未參賽</div>
-            <div id="dailyStatusSub" style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;">完成 3 題連戰即可獲得完賽獎勵 +150 金幣並登錄全服日榜！</div>
+            <div id="dailyStatusSub" style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;">完成 3 題連戰即可獲得完賽獎勵 +1500 金幣並登錄全服日榜！</div>
           </div>
           <button class="btn-primary" id="btnStartDaily" onclick="startDailyTournament()">🚀 開始挑戰</button>
         </div>
@@ -1557,9 +1570,9 @@
           <!-- Anti-Cheat Blur Overlay (Solo Only) -->
           <div class="pause-shield" id="pauseShield">
             <div style="font-size:2.4rem; margin-bottom:8px;">🛡️</div>
-            <h3 style="margin:0 0 8px 0;">遊戲暫停中・防作弊遮罩已啟動</h3>
+            <h3 style="margin:0 0 8px 0;">遊戲暫停・凍結時間</h3>
             <p style="margin:0 0 18px 0; font-size:0.86rem; color:#cbd5e1; max-width:300px;">
-              為維持「平均剩餘秒數」排行公平性，暫停期間已全面遮蔽盤面線索與線段。
+              暫停期間不會繼續倒數計時。
             </p>
             <button class="btn-primary" onclick="togglePause()">▶ 繼續解題</button>
           </div>
@@ -2193,7 +2206,7 @@ function renderDailyTournamentView() {
     btn.textContent = '今日已完賽';
   } else {
     titleEl.textContent = '🔥 今日挑戰開放中（3 題連戰）';
-    subEl.textContent = '完成入門 → 普通 → 困難三道統一種子題目，立即獲得 +150 金幣並登錄全服日榜！';
+    subEl.textContent = '連續完成入門 → 普通 → 困難三道題目，立即獲得 +1500 金幣並登錄全服日榜！';
     btn.disabled = false;
     btn.textContent = '🚀 開始挑戰';
   }
@@ -2288,7 +2301,7 @@ async function advanceDailyTournamentStage(remSec) {
   clearInterval(timerInterval);
   const totalSec = dailySession.accumulatedRemainingSec;
   const dateKey = dailySession.dateKey;
-  const rewardCoins = 150 + Math.floor(totalSec * 0.1);
+  const rewardCoins = 1500 + Math.floor(totalSec * 0.1);
 
   saveData.dailyTournament.completedDate = dateKey;
   saveData.dailyTournament.lastScoreSec = totalSec;
@@ -2406,8 +2419,8 @@ const TUTORIAL_PUZZLES = [
   {
     id: 'ctrl_1',
     category: 'controls',
-    title: '操作教學：畫線、標記與完成圍籬',
-    desc: '快速上手「畫線模式」、「標記模式（打叉）」與復原工具，連出第一條封閉迴圈！',
+    title: '畫線、標記與完成圍籬',
+    desc: '學習「畫線模式」、「標記模式（打叉）」與復原工具，連出第一條封閉迴圈！',
     reward: 50,
     rows: 3, cols: 3,
     fixedClues: [[3, 3, -1], [-1, 1, 0], [0, -1, -1]],
@@ -2733,7 +2746,28 @@ function buildPuzzleInstance(diffKey, customRng = null) {
     ? ACTIVE_PUZZLE_BANK[diffKey]
     : FALLBACK_PUZZLE_BANK.beginner;
 
-  const raw = pool[Math.floor(rand() * pool.length)];
+  let raw;
+  if (!customRng && pool.length > 1) {
+    const cleared = saveData.stats[diffKey]?.cleared || 0;
+    const progress = Math.min(1, cleared / 30);
+    const cfg = DIFFICULTY_CONFIG[diffKey];
+    const weights = pool.map(item => {
+      const ev = resolvePuzzleEval(item.rows || cfg.rows, item.cols || cfg.cols, item.metrics || {}, diffKey);
+      return 1 + progress * Math.pow(Math.max(0, ev.starRating), 1.5);
+    });
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    let r = rand() * totalWeight;
+    raw = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) {
+        raw = pool[i];
+        break;
+      }
+    }
+  } else {
+    raw = pool[Math.floor(rand() * pool.length)];
+  }
   const hEdges = raw.solution.hEdges.map(rowStr => rowStr.split('').map(Number));
   const vEdges = raw.solution.vEdges.map(rowStr => rowStr.split('').map(Number));
   const clues = raw.clues.map(row => [...row]);
@@ -4356,8 +4390,7 @@ function handlePuzzleVictory() {
       earnedCoins = g.tutorialObj.reward;
       saveData.coins += earnedCoins;
     } else {
-      earnedCoins = 10;
-      saveData.coins += earnedCoins;
+      earnedCoins = 0;
     }
 
     const remainingTut = TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
@@ -4365,13 +4398,21 @@ function handlePuzzleVictory() {
     else nextBtn.style.display = 'none';
 
     document.getElementById('resTitle').textContent = `完成${g.tutorialObj.title}！`;
-    document.getElementById('resSubtitle').textContent = remainingTut
-      ? '新手任務獎勵已發放！'
-      : '🎉 恭喜完成全部新手引導！大廳已為您解鎖自由挑戰。';
-    breakdownHtml = `
-      <div>• 任務通關獎勵：<strong>+${earnedCoins} 金幣</strong></div>
-      <div>• 目前累積金幣：<strong>${saveData.coins} 金幣</strong></div>
-    `;
+    if (!isFirstTime) {
+      document.getElementById('resSubtitle').textContent = '已完成重複練習！（新手任務獎勵僅限首次領取）';
+      breakdownHtml = `
+        <div>• 任務通關獎勵：<strong>+0 金幣（已領取過）</strong></div>
+        <div>• 目前累積金幣：<strong>${saveData.coins.toLocaleString()} 金幣</strong></div>
+      `;
+    } else {
+      document.getElementById('resSubtitle').textContent = remainingTut
+        ? '新手任務獎勵已發放！'
+        : '🎉 恭喜完成全部新手引導！大廳已為您解鎖自由挑戰。';
+      breakdownHtml = `
+        <div>• 任務通關獎勵：<strong>+${earnedCoins} 金幣</strong></div>
+        <div>• 目前累積金幣：<strong>${saveData.coins.toLocaleString()} 金幣</strong></div>
+      `;
+    }
   } else {
     nextBtn.textContent = '再來一題 →';
     const cfg = DIFFICULTY_CONFIG[g.diffKey];
@@ -5323,8 +5364,8 @@ function renderTutorialCardItems(list) {
           </div>
           <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">${tut.desc}</div>
         </div>
-        <button class="${isDone ? 'btn-outline' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" ${isDone ? 'disabled' : ''} onclick="startTutorial('${tut.id}')">
-          ${isDone ? '已完成' : `開始任務 (+${tut.reward} ${COIN_SVG})`}
+        <button class="${isDone ? 'btn-outline' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" onclick="startTutorial('${tut.id}')">
+          ${isDone ? '🔄 已完成・再次體驗' : `開始任務 (+${tut.reward} ${COIN_SVG})`}
         </button>
       </div>
     `;
@@ -5332,35 +5373,39 @@ function renderTutorialCardItems(list) {
 }
 
 function renderLobbyView() {
+  const lobbyView = document.getElementById('view-lobby');
   const tutCard = document.getElementById('tutorialCard');
+  const infiniteSection = document.getElementById('infiniteChallengeSection');
   const allTutorialsDone = TUTORIAL_PUZZLES.every(t => saveData.tutorialCompleted.includes(t.id));
 
+  tutCard.style.display = 'block';
   if (allTutorialsDone) {
-    tutCard.style.display = 'none';
+    lobbyView.appendChild(tutCard);
   } else {
-    tutCard.style.display = 'block';
-    const doneCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
-    document.getElementById('tutProgressLabel').textContent = `${doneCount} / ${TUTORIAL_PUZZLES.length} 完成`;
-    const controlTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'controls');
-    const advancedTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'advanced');
-    document.getElementById('tutorialList').style.display = 'block';
-    document.getElementById('tutorialList').innerHTML = `
-      <div class="tut-subsection-header" style="margin-top:0;">
-        <span>🕹️ 操作教學</span>
-        <span class="tut-subsection-sub">快速了解畫面操作與如何進行遊戲</span>
-      </div>
-      <div class="tutorial-list">
-        ${renderTutorialCardItems(controlTasks)}
-      </div>
-      <div class="tut-subsection-header">
-        <span>🧠 進階技巧</span>
-        <span class="tut-subsection-sub">角落數字、經典定式與全域防小圈</span>
-      </div>
-      <div class="tutorial-list">
-        ${renderTutorialCardItems(advancedTasks)}
-      </div>
-    `;
+    lobbyView.insertBefore(tutCard, infiniteSection);
   }
+
+  const doneCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
+  document.getElementById('tutProgressLabel').textContent = `${doneCount} / ${TUTORIAL_PUZZLES.length} 完成`;
+  const controlTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'controls');
+  const advancedTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'advanced');
+  document.getElementById('tutorialList').style.display = 'block';
+  document.getElementById('tutorialList').innerHTML = `
+    <div class="tut-subsection-header" style="margin-top:0;">
+      <span>🕹️ 基礎操作</span>
+      <span class="tut-subsection-sub">快速了解畫面操作與如何進行遊戲</span>
+    </div>
+    <div class="tutorial-list">
+      ${renderTutorialCardItems(controlTasks)}
+    </div>
+    <div class="tut-subsection-header">
+      <span>🧠 進階技巧</span>
+      <span class="tut-subsection-sub">快速上手高階遊戲技巧與經典定式</span>
+    </div>
+    <div class="tutorial-list">
+      ${renderTutorialCardItems(advancedTasks)}
+    </div>
+  `;
 
   document.getElementById('difficultyGrid').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
     const unlocked = saveData.unlocks.difficulties.includes(cfg.key);
