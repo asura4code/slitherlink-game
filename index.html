@@ -1289,10 +1289,10 @@
 
   <!-- Navigation Tabs -->
   <nav class="nav-tabs" id="mainNav">
+    <button class="nav-tab" data-view="arena" id="tabArena" onclick="switchView('arena')" style="display:none;">🎯 遊戲進行中</button>
     <button class="nav-tab active" data-view="lobby" onclick="switchView('lobby')">🏠 遊戲大廳</button>
     <button class="nav-tab" data-view="daily" onclick="switchView('daily')">📅 每日挑戰</button>
     <button class="nav-tab" data-view="multiplayer" onclick="switchView('multiplayer')">⚔️ 多人對戰</button>
-    <button class="nav-tab" data-view="arena" id="tabArena" onclick="switchView('arena')" style="display:none;">🎯 進行中對局</button>
     <button class="nav-tab" data-view="shop" onclick="switchView('shop')">🛒 商城</button>
     <button class="nav-tab" data-view="stats" onclick="switchView('stats')">🏆 戰績排行</button>
   </nav>
@@ -3448,8 +3448,6 @@ function renderArenaDifficultyBar(cfg) {
   const sr = Math.max(0, Math.min(5, evalRes.starRating));
   const filledStr = '★'.repeat(sr);
   const emptyStr = '☆'.repeat(5 - sr);
-  const depth = evalRes.bifurcationDepth || 0;
-  const logicLabel = depth > 0 ? `試錯深度 ${depth}` : '純邏輯';
 
   let rightHtml = '';
   if (cfg.mode === 'standard') {
@@ -3463,10 +3461,9 @@ function renderArenaDifficultyBar(cfg) {
   bar.innerHTML = `
     <div class="arena-diff-left">
       <span style="font-weight:700; color:var(--text-muted);">難度提示：</span>
-      <span class="star-rating-stars" title="難度星等 ${sr} / 5 顆星（綜合難度分 ${evalRes.difficultyScore}）">
+      <span class="star-rating-stars" title="難度星等 ${sr} / 5 顆星">
         <span class="stars-filled">${filledStr}</span><span class="stars-empty">${emptyStr}</span>
       </span>
-      <span class="diff-detail-chip">${logicLabel}・${evalRes.difficultyScore}分</span>
     </div>
     <div>${rightHtml}</div>
   `;
@@ -4073,7 +4070,7 @@ function handlePuzzleVictory() {
       : `題目星等：${g.starText || '☆☆☆☆☆'}・剩餘時間：${formatSeconds(remSec)}`;
 
     breakdownHtml = `
-      <div>• 通關獎勵（依星等難度計算）：<strong>+${basePay} 金幣</strong></div>
+      <div>• 通關獎勵：<strong>+${basePay} 金幣</strong></div>
       <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${speedBonus} 金幣</strong></div>
       <div>• 無道具加成 (+20%)：<strong>+${noItemBonus} 金幣</strong></div>
       <hr style="border:none; border-top:1px solid var(--border-color); margin:6px 0;" />
@@ -4976,7 +4973,6 @@ function renderLobbyView() {
             <span class="diff-size">${cfg.rows}×${cfg.cols}</span>
           </div>
           <div class="diff-meta" style="margin-top:8px;">
-            <div>⭐ 星等區間：<strong style="color:var(--star-filled); letter-spacing:1px;">${rangeInfo.starRange}</strong></div>
             <div>⏱ 遊戲時間：<strong>${rangeInfo.timeRange}</strong></div>
             <div>${COIN_SVG} 通關獎勵：<strong>${rangeInfo.coinRange}</strong> + 速度加成</div>
             <div>🏅 累計通關：<strong>${st.cleared} 題</strong></div>
