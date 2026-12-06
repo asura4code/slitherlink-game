@@ -508,6 +508,19 @@
       font-size: 0.86rem;
     }
 
+    .btn-replay {
+      background: var(--bg-card);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn-replay:hover:not(:disabled) {
+      background: var(--primary-soft);
+    }
+
     .btn-danger-soft {
       background: rgba(239, 68, 68, 0.14);
       color: var(--danger);
@@ -3293,6 +3306,7 @@ async function syncMultiplayerProgressNow() {
   const botUpdates = mpMatch.isHost
     ? mpMatch.participants.filter(p => p.isBot).map(b => ({
         id: b.id,
+        playerUUID: b.playerUUID,
         stageIdx: b.stageIdx,
         stageProgressPct: b.stageProgressPct,
         accumulatedRemainingSec: b.accumulatedRemainingSec,
@@ -3317,7 +3331,10 @@ async function syncMultiplayerProgressNow() {
   if (res && res.status === 'ok' && res.room && Array.isArray(res.room.slots)) {
     for (const remoteSlot of res.room.slots) {
       if (!remoteSlot) continue;
-      const localP = mpMatch.participants.find(p => p.playerUUID === remoteSlot.playerUUID);
+      const localP = mpMatch.participants.find(p =>
+        (p.playerUUID && remoteSlot.playerUUID && p.playerUUID === remoteSlot.playerUUID) ||
+        (p.id && remoteSlot.id && p.id === remoteSlot.id)
+      );
       if (!localP || localP.isMe) continue;
       if (localP.isBot && mpMatch.isHost) continue;
       localP.stageIdx = Number(remoteSlot.stageIdx) || 0;
@@ -3593,6 +3610,35 @@ function finalizeMultiplayerMatch() {
   clearInterval(timerInterval);
   clearInterval(mpSyncTimer);
   document.getElementById('mpWaitingShield').classList.remove('active');
+
+  if (mpMatch && getGasUrl()) {
+    const me = mpMatch.participants.find(p => p.isMe);
+    const botUpdates = mpMatch.isHost
+      ? mpMatch.participants.filter(p => p.isBot).map(b => ({
+          id: b.id,
+          playerUUID: b.playerUUID,
+          stageIdx: b.stageIdx,
+          stageProgressPct: b.stageProgressPct,
+          accumulatedRemainingSec: b.accumulatedRemainingSec,
+          finishedAll: b.finishedAll
+        }))
+      : null;
+    if (me) {
+      postToGas({
+        action: 'syncRoomProgress',
+        roomCode: mpMatch.roomCode,
+        playerUUID: saveData.playerUUID,
+        isHost: mpMatch.isHost,
+        myState: {
+          stageIdx: me.stageIdx,
+          stageProgressPct: me.stageProgressPct,
+          accumulatedRemainingSec: me.accumulatedRemainingSec,
+          finishedAll: me.finishedAll
+        },
+        botUpdates
+      }, true);
+    }
+  }
 
   const pool = mpMatch.prizePool;
   const shares = [0.5, 0.25, 0.15, 0.1, 0, 0];
@@ -5364,7 +5410,7 @@ function renderTutorialCardItems(list) {
           </div>
           <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">${tut.desc}</div>
         </div>
-        <button class="${isDone ? 'btn-outline' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" onclick="startTutorial('${tut.id}')">
+        <button class="${isDone ? 'btn-replay' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" onclick="startTutorial('${tut.id}')">
           ${isDone ? '🔄 已完成・再次體驗' : `開始任務 (+${tut.reward} ${COIN_SVG})`}
         </button>
       </div>
