@@ -16,6 +16,8 @@
       --primary-hover: #1d4ed8;
       --primary-soft: #dbeafe;
       --accent: #f59e0b;
+      --star-filled: #f59e0b;
+      --star-empty: #94a3b8;
       --success: #10b981;
       --danger: #ef4444;
       --board-bg: #ffffff;
@@ -45,6 +47,8 @@
       --primary-hover: #0891b2;
       --primary-soft: rgba(6, 182, 212, 0.16);
       --accent: #fbbf24;
+      --star-filled: #fbbf24;
+      --star-empty: #64748b;
       --success: #34d399;
       --danger: #f87171;
       --board-bg: #0b1120;
@@ -74,6 +78,8 @@
       --primary-hover: #be185d;
       --primary-soft: rgba(219, 39, 119, 0.14);
       --accent: #f59e0b;
+      --star-filled: #d97706;
+      --star-empty: #b36b8e;
       --success: #059669;
       --danger: #dc2626;
       --board-bg: #fff9fc;
@@ -440,7 +446,7 @@
     .diff-meta {
       font-size: 0.84rem;
       color: var(--text-muted);
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     .unlock-req-box {
@@ -712,9 +718,79 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       flex-shrink: 0;
       flex-wrap: wrap;
+    }
+
+    /* Unified Star Difficulty Bar Directly Above Board */
+    .arena-diff-bar {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 5px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+      font-size: 0.8rem;
+    }
+
+    .arena-diff-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .star-rating-stars {
+      font-size: 1rem;
+      letter-spacing: 1.5px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .stars-filled {
+      color: var(--star-filled);
+    }
+
+    [data-theme="devils_plan_neon"] .stars-filled {
+      text-shadow: 0 0 8px rgba(251, 191, 36, 0.55);
+    }
+
+    .stars-empty {
+      color: var(--star-empty);
+    }
+
+    .diff-detail-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .diff-reward-chip {
+      color: #d97706;
+      font-weight: 700;
+      font-size: 0.78rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    [data-theme="devils_plan_neon"] .diff-reward-chip {
+      color: #fbbf24;
+    }
+
+    [data-theme="pink_bubble"] .diff-reward-chip {
+      color: #b45309;
     }
 
     .timer-box {
@@ -1171,6 +1247,8 @@
       .action-row button { font-size: 0.7rem; padding: 8px 2px; }
       .timer-box { font-size: 0.96rem; padding: 4px 7px; }
       .mp-standings { grid-template-columns: repeat(2, 1fr); }
+      .arena-diff-bar { padding: 4px 8px; font-size: 0.75rem; }
+      .star-rating-stars { font-size: 0.92rem; letter-spacing: 1px; }
     }
   </style>
 </head>
@@ -1212,7 +1290,7 @@
   <!-- Navigation Tabs -->
   <nav class="nav-tabs" id="mainNav">
     <button class="nav-tab active" data-view="lobby" onclick="switchView('lobby')">🏠 遊戲大廳</button>
-    <button class="nav-tab" data-view="daily" onclick="switchView('daily')">📅 每日錦標賽</button>
+    <button class="nav-tab" data-view="daily" onclick="switchView('daily')">📅 每日挑戰</button>
     <button class="nav-tab" data-view="multiplayer" onclick="switchView('multiplayer')">⚔️ 多人對戰</button>
     <button class="nav-tab" data-view="arena" id="tabArena" onclick="switchView('arena')" style="display:none;">🎯 進行中對局</button>
     <button class="nav-tab" data-view="shop" onclick="switchView('shop')">🛒 商城</button>
@@ -1231,7 +1309,7 @@
       </div>
 
       <div class="section-title" style="margin-top:4px;">
-        <span>🎯 限時挑戰（達前一關門檻並花費金幣解鎖新難度）</span>
+        <span>🎯 無限挑戰</span>
       </div>
       <div class="diff-grid" id="difficultyGrid"></div>
     </section>
@@ -1240,11 +1318,11 @@
     <section id="view-daily" class="view">
       <div class="card">
         <div class="section-title">
-          <span>📅 每日全服錦標賽（非同步同種子競技）</span>
-          <span class="pill" id="dailyDateBadge" style="color:var(--primary); font-weight:700;">今日賽程</span>
+          <span>📅 今日挑戰</span>
+          <span class="pill" id="dailyDateBadge" style="color:var(--primary); font-weight:700;">挑戰日期</span>
         </div>
         <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 12px 0; line-height:1.55;">
-          每日台灣時間 <code>00:00</code> 自動更新全球統一種子題組（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>）。每位玩家每日擁有 <strong>1 次正式參賽機會</strong>，完賽後成績將即時上傳至雲端全服榜單（允許使用已解鎖的草稿試錯點，禁用單局消耗道具與公布解答）。
+          每日台灣時間 <code>00:00</code> 更新挑戰題目，共3題（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>）。每位玩家每日擁有 <strong>1 次挑戰機會</strong>，完賽後成績將上傳至全服風雲榜（允許使用已解鎖的草稿試錯功能，無法使用道具與解答）。
         </p>
 
         <div id="dailyActionBox" style="background:var(--bg-sub); border:1px solid var(--border-color); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -1252,13 +1330,13 @@
             <div id="dailyStatusTitle" style="font-weight:800; font-size:0.96rem;">今日尚未參賽</div>
             <div id="dailyStatusSub" style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;">完成 3 題連戰即可獲得完賽獎勵 +150 金幣並登錄全服日榜！</div>
           </div>
-          <button class="btn-primary" id="btnStartDaily" onclick="startDailyTournament()">🚀 開始今日正式挑戰</button>
+          <button class="btn-primary" id="btnStartDaily" onclick="startDailyTournament()">🚀 開始挑戰</button>
         </div>
       </div>
 
       <div class="card">
         <div class="section-title">
-          <span>🌍 今日全服錦標賽排行榜</span>
+          <span>🌍 風雲榜</span>
           <button class="btn-outline" style="padding:5px 10px; font-size:0.78rem;" onclick="syncCloudLeaderboards(true)">🔄 重新整理</button>
         </div>
         <div style="overflow-x:auto;">
@@ -1288,7 +1366,7 @@
         </div>
         <div class="join-room-bar">
           <input type="text" id="joinRoomCodeInput" class="room-code-input" maxlength="5" inputmode="numeric" pattern="[0-9]*" placeholder="輸入 5 碼數字房號" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 5)" />
-          <button class="btn-primary" id="btnJoinRoom" onclick="joinRoomByCode()">🚪 加入房間</button>
+          <button class="btn-primary" id="btnJoinRoom" onclick="joinRoomByCode()">🚪 加入</button>
         </div>
       </div>
 
@@ -1298,7 +1376,7 @@
           <span>⚔️ 建立房間</span>
         </div>
         <p style="font-size:0.84rem; color:var(--text-muted); margin:0 0 12px 0; line-height:1.5;">
-          自訂本次對戰題目數量與每一題的難度，建立後將產生 <strong>5 碼房間編號</strong>供好友加入（最多 6 人含房主），空位亦可自由加入陪玩 AI 機器人，累計剩餘秒數最高者奪冠！
+          自訂對戰題目數量與每一題的難度，建立後將產生 <strong>5 碼房間編號</strong>供好友加入（最多 6 人含房主），空位亦可自由加入陪玩 AI 機器人，累計剩餘秒數最高者奪冠！
         </p>
 
         <div class="custom-stage-box">
@@ -1374,6 +1452,9 @@
             <button class="btn-outline" id="btnPause" onclick="togglePause()">⏸ 暫停</button>
           </div>
         </div>
+
+        <!-- Unified 5-Star Difficulty Indicator Directly Above Board -->
+        <div class="arena-diff-bar" id="arenaDiffBar"></div>
 
         <!-- Tutorial Rule Hint -->
         <div class="tutorial-hint-strip" id="tutorialHintStrip"></div>
@@ -1584,18 +1665,14 @@
         <div class="rules-diagram-card ok">
           <div style="font-size:0.78rem; font-weight:800; color:var(--success);">✅ 正確示範</div>
           <svg width="116" height="116" viewBox="0 0 120 120" aria-label="正確單一迴圈與數字3示範">
-            <!-- Grid dashed -->
             <g stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" opacity="0.55">
               <line x1="20" y1="20" x2="100" y2="20"/><line x1="20" y1="60" x2="100" y2="60"/><line x1="20" y1="100" x2="100" y2="100"/>
               <line x1="20" y1="20" x2="20" y2="100"/><line x1="60" y1="20" x2="60" y2="100"/><line x1="100" y1="20" x2="100" y2="100"/>
             </g>
-            <!-- Single closed loop around top-left cell (3) and bottom-left cell -->
             <polyline points="20,20 60,20 60,100 20,100 20,60" fill="none" stroke="#10b981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            <!-- Clues -->
             <text x="40" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">3</text>
             <text x="80" y="45" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">1</text>
             <text x="80" y="85" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">1</text>
-            <!-- Dots -->
             <g fill="#64748b">
               <circle cx="20" cy="20" r="3"/><circle cx="60" cy="20" r="3"/><circle cx="100" cy="20" r="3"/>
               <circle cx="20" cy="60" r="3"/><circle cx="60" cy="60" r="3"/><circle cx="100" cy="60" r="3"/>
@@ -1608,17 +1685,13 @@
         <div class="rules-diagram-card err">
           <div style="font-size:0.78rem; font-weight:800; color:var(--danger);">❌ 錯誤示範</div>
           <svg width="116" height="116" viewBox="0 0 120 120" aria-label="錯誤雙小圈與分岔示範">
-            <!-- Grid dashed -->
             <g stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2" opacity="0.55">
               <line x1="20" y1="20" x2="100" y2="20"/><line x1="20" y1="60" x2="100" y2="60"/><line x1="20" y1="100" x2="100" y2="100"/>
               <line x1="20" y1="20" x2="20" y2="100"/><line x1="60" y1="20" x2="60" y2="100"/><line x1="100" y1="20" x2="100" y2="100"/>
             </g>
-            <!-- Two separate loops -->
             <rect x="20" y="20" width="40" height="40" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linejoin="round"/>
             <rect x="60" y="60" width="40" height="40" fill="none" stroke="#ef4444" stroke-width="3.5" stroke-linejoin="round"/>
-            <!-- Violation ring at center vertex (4 edges meeting + 2 loops) -->
             <circle cx="60" cy="60" r="8" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="2,2"/>
-            <!-- Dots -->
             <g fill="#64748b">
               <circle cx="20" cy="20" r="3"/><circle cx="60" cy="20" r="3"/><circle cx="100" cy="20" r="3"/>
               <circle cx="20" cy="60" r="3"/><circle cx="60" cy="60" r="3"/><circle cx="100" cy="60" r="3"/>
@@ -2042,7 +2115,7 @@ let dailySession = null;
 
 function renderDailyTournamentView() {
   const dateKey = getTaiwanDateKey();
-  document.getElementById('dailyDateBadge').textContent = `今日賽程：${dateKey}`;
+  document.getElementById('dailyDateBadge').textContent = `挑戰日期：${dateKey}`;
 
   const playedToday = saveData.dailyTournament.completedDate === dateKey;
   const btn = document.getElementById('btnStartDaily');
@@ -2055,10 +2128,10 @@ function renderDailyTournamentView() {
     btn.disabled = true;
     btn.textContent = '今日已完賽';
   } else {
-    titleEl.textContent = '🔥 今日錦標賽開放挑戰中（3 題連戰）';
+    titleEl.textContent = '🔥 今日挑戰開放中（3 題連戰）';
     subEl.textContent = '完成入門 → 普通 → 困難三道統一種子題目，立即獲得 +150 金幣並登錄全服日榜！';
     btn.disabled = false;
-    btn.textContent = '🚀 開始今日正式挑戰';
+    btn.textContent = '🚀 開始挑戰';
   }
 
   const tbody = document.getElementById('dailyLeaderboardBody');
@@ -2128,7 +2201,14 @@ function launchDailyStage(idx) {
     solutionH: pz.solutionH,
     solutionV: pz.solutionV,
     clues: pz.clues,
-    finalTimeSec: pz.finalTimeSec
+    finalTimeSec: pz.finalTimeSec,
+    starRating: pz.starRating,
+    starText: pz.starText,
+    difficultyScore: pz.difficultyScore,
+    clueDensity: pz.clueDensity,
+    bifurcationDepth: pz.bifurcationDepth,
+    baseRewardCoins: pz.baseRewardCoins,
+    coinMultiplier: pz.coinMultiplier
   });
 }
 
@@ -2182,9 +2262,49 @@ async function advanceDailyTournamentStage(remSec) {
 
 /**
  * ============================================================================
- * 3. VERIFIED JORDAN-LOOP PUZZLE ENGINE & 8X GEOMETRIC TRANSFORMS
+ * 3. UNIFIED DIFFICULTY SCORING, VERIFIED JORDAN-LOOP ENGINE & 8X TRANSFORMS
  * ============================================================================
  */
+function evaluatePuzzleDifficulty(rows, cols, metrics = {}) {
+  const density = typeof metrics.clueDensity === 'number' ? metrics.clueDensity : 0.36;
+  const depth = typeof metrics.bifurcationDepth === 'number'
+    ? Math.max(0, Math.round(metrics.bifurcationDepth))
+    : (metrics.requiresTrialAndError ? 1 : 0);
+
+  const totalCells = rows * cols;
+  const side = Math.sqrt(totalCells);
+  const sizeScore = Math.max(0, Math.min(50, (50 / 7) * (side - 5)));
+
+  const depthScore = depth <= 0 ? 0 : Math.min(35, 10 + 2.2 * depth);
+  const sparsityScore = Math.max(0, Math.min(15, ((0.55 - density) / (0.55 - 0.24)) * 15));
+  const compScore = Math.min(50, depthScore + sparsityScore);
+
+  const difficultyScore = Math.round(sizeScore + compScore);
+
+  let starRating = 0;
+  if (difficultyScore >= 85) starRating = 5;
+  else if (difficultyScore >= 68) starRating = 4;
+  else if (difficultyScore >= 50) starRating = 3;
+  else if (difficultyScore >= 32) starRating = 2;
+  else if (difficultyScore >= 15) starRating = 1;
+
+  const starText = '★'.repeat(starRating) + '☆'.repeat(5 - starRating);
+  const timeLimitSec = Math.round((360 + 18 * difficultyScore) / 30) * 30;
+  const baseRewardCoins = Math.round(25 + 2.4 * difficultyScore);
+  const coinMultiplier = Number((0.08 + 0.002 * difficultyScore).toFixed(2));
+
+  return {
+    difficultyScore,
+    starRating,
+    starText,
+    timeLimitSec,
+    baseRewardCoins,
+    coinMultiplier,
+    clueDensity: density,
+    bifurcationDepth: depth
+  };
+}
+
 function buildEdgesFromCorners(rows, cols, corners) {
   const hEdges = Array.from({ length: rows + 1 }, () => Array(cols).fill(0));
   const vEdges = Array.from({ length: rows }, () => Array(cols + 1).fill(0));
@@ -2281,7 +2401,7 @@ const FALLBACK_PUZZLE_BANK = {
   beginner: [
     {
       puzzleId: 'fallback_beg_01', rows: 5, cols: 5,
-      metrics: { clueDensity: 0.44, requiresTrialAndError: false, bifurcationDepth: 0, baseTimeSec: 480 },
+      metrics: { clueDensity: 0.44, requiresTrialAndError: false, bifurcationDepth: 0 },
       clues: [[-1,-1,-1,1,-1],[-1,1,1,-1,3],[-1,-1,1,-1,3],[-1,1,-1,-1,2],[-1,-1,2,2,1]],
       solution: {
         hEdges: ["00111","00001","00001","00001","00000","00110"],
@@ -2347,26 +2467,19 @@ function transformBoard(rows, cols, hEdges, vEdges, clues, rot, flipH) {
   return { rows: curR, cols: curC, hEdges: H, vEdges: V, clues: G };
 }
 
-function calculateDynamicTime(diffKey, actualDensity, requiresTrial, bifurcationDepth) {
-  const cfg = DIFFICULTY_CONFIG[diffKey];
-  const base = cfg.baseTimeSec;
-
-  let deltaClue = 0;
-  if (actualDensity >= 0.45) deltaClue = -Math.round(base * 0.125);
-  else if (actualDensity <= 0.31) deltaClue = Math.round(base * 0.125);
-
-  let deltaLogic = 0;
-  if (requiresTrial) {
-    if (bifurcationDepth >= 8) {
-      const deepMap = { beginner: 120, normal: 240, hard: 360, master: 480 };
-      deltaLogic = deepMap[diffKey] || 240;
-    } else {
-      const singleMap = { beginner: 90, normal: 180, hard: 240, master: 300 };
-      deltaLogic = singleMap[diffKey] || 180;
-    }
-  }
-
-  return base + deltaClue + deltaLogic;
+function resolvePuzzleEval(rows, cols, metrics = {}) {
+  const computed = evaluatePuzzleDifficulty(rows, cols, metrics);
+  const hasPrecomputed = typeof metrics.difficultyScore === 'number' && typeof metrics.starRating === 'number';
+  return {
+    difficultyScore: hasPrecomputed ? metrics.difficultyScore : computed.difficultyScore,
+    starRating: hasPrecomputed ? metrics.starRating : computed.starRating,
+    starText: (hasPrecomputed && typeof metrics.starText === 'string') ? metrics.starText : computed.starText,
+    timeLimitSec: (hasPrecomputed && typeof metrics.baseTimeSec === 'number') ? metrics.baseTimeSec : computed.timeLimitSec,
+    baseRewardCoins: (hasPrecomputed && typeof metrics.baseRewardCoins === 'number') ? metrics.baseRewardCoins : computed.baseRewardCoins,
+    coinMultiplier: (hasPrecomputed && typeof metrics.coinMultiplier === 'number') ? metrics.coinMultiplier : computed.coinMultiplier,
+    clueDensity: computed.clueDensity,
+    bifurcationDepth: computed.bifurcationDepth
+  };
 }
 
 function buildPuzzleInstance(diffKey, customRng = null) {
@@ -2384,8 +2497,7 @@ function buildPuzzleInstance(diffKey, customRng = null) {
   const flipH = rand() < 0.5;
   const transformed = transformBoard(raw.rows, raw.cols, hEdges, vEdges, clues, rot, flipH);
 
-  const m = raw.metrics || { clueDensity: 0.36, requiresTrialAndError: false, bifurcationDepth: 0 };
-  const finalTimeSec = calculateDynamicTime(diffKey, m.clueDensity, m.requiresTrialAndError, m.bifurcationDepth);
+  const evalRes = resolvePuzzleEval(transformed.rows, transformed.cols, raw.metrics || {});
 
   let totalSolEdges = 0;
   transformed.hEdges.forEach(r => r.forEach(v => { if (v === 1) totalSolEdges++; }));
@@ -2399,7 +2511,14 @@ function buildPuzzleInstance(diffKey, customRng = null) {
     solutionH: transformed.hEdges,
     solutionV: transformed.vEdges,
     clues: transformed.clues,
-    finalTimeSec,
+    finalTimeSec: evalRes.timeLimitSec,
+    starRating: evalRes.starRating,
+    starText: evalRes.starText,
+    difficultyScore: evalRes.difficultyScore,
+    clueDensity: evalRes.clueDensity,
+    bifurcationDepth: evalRes.bifurcationDepth,
+    baseRewardCoins: evalRes.baseRewardCoins,
+    coinMultiplier: evalRes.coinMultiplier,
     totalSolEdges
   };
 }
@@ -2568,7 +2687,7 @@ async function joinRoomByCode() {
   });
 
   btn.disabled = false;
-  btn.textContent = '🚪 加入房間';
+  btn.textContent = '🚪 加入';
 
   if (!res || res.status !== 'ok') {
     const errMap = {
@@ -2952,6 +3071,13 @@ function launchMultiplayerStage(stageIdx) {
     solutionV: pz.solutionV,
     clues: pz.clues,
     finalTimeSec: pz.finalTimeSec,
+    starRating: pz.starRating,
+    starText: pz.starText,
+    difficultyScore: pz.difficultyScore,
+    clueDensity: pz.clueDensity,
+    bifurcationDepth: pz.bifurcationDepth,
+    baseRewardCoins: pz.baseRewardCoins,
+    coinMultiplier: pz.coinMultiplier,
     totalSolEdges: pz.totalSolEdges
   });
 }
@@ -3231,7 +3357,7 @@ function finalizeMultiplayerMatch() {
 
 /**
  * ============================================================================
- * 5. ACTIVE GAME SESSION, REVEAL SOLUTION & COLLAPSIBLE CHECKUP PANEL
+ * 5. ACTIVE GAME SESSION, STAR RATING BAR, REVEAL SOLUTION & CHECKUP PANEL
  * ============================================================================
  */
 let activeGame = null;
@@ -3253,6 +3379,11 @@ function startTutorial(tutId) {
   const full = computeFullClues(tut.rows, tut.cols, hEdges, vEdges);
   const clues = full.map((row, r) => row.map((v, c) => tut.mask[r][c] ? v : -1));
 
+  let visibleClues = 0;
+  clues.forEach(r => r.forEach(v => { if (v >= 0) visibleClues++; }));
+  const clueDensity = Number((visibleClues / (tut.rows * tut.cols)).toFixed(3));
+  const evalRes = evaluatePuzzleDifficulty(tut.rows, tut.cols, { clueDensity, bifurcationDepth: 0 });
+
   initGameSession({
     mode: 'tutorial',
     tutorialObj: tut,
@@ -3264,7 +3395,14 @@ function startTutorial(tutId) {
     solutionH: hEdges,
     solutionV: vEdges,
     clues,
-    finalTimeSec: 300
+    finalTimeSec: evalRes.timeLimitSec,
+    starRating: evalRes.starRating,
+    starText: evalRes.starText,
+    difficultyScore: evalRes.difficultyScore,
+    clueDensity,
+    bifurcationDepth: 0,
+    baseRewardCoins: tut.reward,
+    coinMultiplier: 0
   });
 }
 
@@ -3285,8 +3423,53 @@ function startDifficultyGame(diffKey) {
     solutionH: pz.solutionH,
     solutionV: pz.solutionV,
     clues: pz.clues,
-    finalTimeSec: pz.finalTimeSec
+    finalTimeSec: pz.finalTimeSec,
+    starRating: pz.starRating,
+    starText: pz.starText,
+    difficultyScore: pz.difficultyScore,
+    clueDensity: pz.clueDensity,
+    bifurcationDepth: pz.bifurcationDepth,
+    baseRewardCoins: pz.baseRewardCoins,
+    coinMultiplier: pz.coinMultiplier
   });
+}
+
+function renderArenaDifficultyBar(cfg) {
+  const bar = document.getElementById('arenaDiffBar');
+  if (!bar) return;
+
+  const evalRes = (typeof cfg.starRating === 'number' && typeof cfg.difficultyScore === 'number')
+    ? cfg
+    : evaluatePuzzleDifficulty(cfg.rows, cfg.cols, {
+        clueDensity: cfg.clueDensity,
+        bifurcationDepth: cfg.bifurcationDepth
+      });
+
+  const sr = Math.max(0, Math.min(5, evalRes.starRating));
+  const filledStr = '★'.repeat(sr);
+  const emptyStr = '☆'.repeat(5 - sr);
+  const depth = evalRes.bifurcationDepth || 0;
+  const logicLabel = depth > 0 ? `試錯深度 ${depth}` : '純邏輯';
+
+  let rightHtml = '';
+  if (cfg.mode === 'standard') {
+    rightHtml = `<span class="diff-reward-chip">通關獎勵 +${cfg.baseRewardCoins} ${COIN_SVG}</span>`;
+  } else if (cfg.mode === 'tutorial' && cfg.tutorialObj) {
+    rightHtml = `<span class="diff-reward-chip">任務獎勵 +${cfg.tutorialObj.reward} ${COIN_SVG}</span>`;
+  } else {
+    rightHtml = `<span class="diff-detail-chip">限時 ${formatSeconds(cfg.finalTimeSec)}</span>`;
+  }
+
+  bar.innerHTML = `
+    <div class="arena-diff-left">
+      <span style="font-weight:700; color:var(--text-muted);">難度提示：</span>
+      <span class="star-rating-stars" title="難度星等 ${sr} / 5 顆星（綜合難度分 ${evalRes.difficultyScore}）">
+        <span class="stars-filled">${filledStr}</span><span class="stars-empty">${emptyStr}</span>
+      </span>
+      <span class="diff-detail-chip">${logicLabel}・${evalRes.difficultyScore}分</span>
+    </div>
+    <div>${rightHtml}</div>
+  `;
 }
 
 function initGameSession(cfg) {
@@ -3316,6 +3499,8 @@ function initGameSession(cfg) {
   const isDaily = cfg.mode === 'daily';
   document.getElementById('tabArena').style.display = 'inline-block';
   document.getElementById('arenaTitle').textContent = cfg.title;
+  renderArenaDifficultyBar(cfg);
+
   document.getElementById('pauseShield').classList.remove('active');
   document.getElementById('mpWaitingShield').classList.remove('active');
   document.getElementById('draftBanner').classList.remove('active');
@@ -3453,7 +3638,7 @@ function tickTimer() {
       activeGame.timeLeftSec--;
       if (activeGame.timeLeftSec === 0) {
         activeGame.isOvertime = true;
-        showToast('⏰ 倒數歸零！進入加時保底模式（仍可賺取底薪）');
+        showToast('⏰ 倒數歸零！進入加時保底模式（仍可賺取獎勵）');
       }
     }
   } else {
@@ -3854,8 +4039,9 @@ function handlePuzzleVictory() {
     nextBtn.textContent = '再來一題 →';
     const cfg = DIFFICULTY_CONFIG[g.diffKey];
     const remSec = g.isOvertime ? 0 : g.timeLeftSec;
-    const basePay = cfg.baseCoins;
-    const speedBonus = Math.floor(remSec * cfg.coinMultiplier);
+    const basePay = typeof g.baseRewardCoins === 'number' ? g.baseRewardCoins : cfg.baseCoins;
+    const mult = typeof g.coinMultiplier === 'number' ? g.coinMultiplier : cfg.coinMultiplier;
+    const speedBonus = Math.floor(remSec * mult);
     const noItemBonus = g.usedItemsCount === 0 ? Math.round((basePay + speedBonus) * 0.2) : 0;
     earnedCoins = basePay + speedBonus + noItemBonus;
 
@@ -3880,15 +4066,16 @@ function handlePuzzleVictory() {
       }
     }
 
+    const starInfo = g.starText ? `（${g.starText}・難度分 ${g.difficultyScore}）` : '';
     document.getElementById('resTitle').textContent = `${cfg.name}謎題破關成功！`;
     document.getElementById('resSubtitle').textContent = g.isOvertime
-      ? `加時破關（加時 ${formatSeconds(g.overtimeSec)}，速度獎勵計為 0）`
-      : `剩餘時間：${formatSeconds(remSec)}`;
+      ? `加時破關${starInfo}（加時 ${formatSeconds(g.overtimeSec)}，速度獎勵計為 0）`
+      : `題目星等：${g.starText || '☆☆☆☆☆'}・剩餘時間：${formatSeconds(remSec)}`;
 
     breakdownHtml = `
-      <div>• 難度通關底薪：<strong>+${basePay} 金幣</strong></div>
-      <div>• 剩餘秒數加成 (${remSec}s × ${cfg.coinMultiplier})：<strong>+${speedBonus} 金幣</strong></div>
-      <div>• 無道具純邏輯加成 (+20%)：<strong>+${noItemBonus} 金幣</strong></div>
+      <div>• 通關獎勵（依星等難度計算）：<strong>+${basePay} 金幣</strong></div>
+      <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${speedBonus} 金幣</strong></div>
+      <div>• 無道具加成 (+20%)：<strong>+${noItemBonus} 金幣</strong></div>
       <hr style="border:none; border-top:1px solid var(--border-color); margin:6px 0;" />
       <div style="font-size:1rem; color:var(--accent);">• 本局總計獲得：<strong>+${earnedCoins} 金幣</strong></div>
       ${unlockMsg}
@@ -4689,6 +4876,49 @@ function switchView(viewName) {
   }
 }
 
+function formatMinuteLabel(sec) {
+  const mins = sec / 60;
+  return Number.isInteger(mins) ? `${mins}` : `${mins.toFixed(1)}`;
+}
+
+function getDifficultyRangeSummary(cfg) {
+  const pool = ACTIVE_PUZZLE_BANK[cfg.key] || [];
+  if (pool.length === 0) {
+    const fallbackEval = evaluatePuzzleDifficulty(cfg.rows, cfg.cols, { clueDensity: 0.38, bifurcationDepth: 0 });
+    return {
+      starRange: fallbackEval.starText,
+      timeRange: `${formatMinuteLabel(fallbackEval.timeLimitSec)} 分鐘`,
+      coinRange: `${fallbackEval.baseRewardCoins} 金幣`
+    };
+  }
+
+  let minStars = 5, maxStars = 0;
+  let minSec = Infinity, maxSec = 0;
+  let minCoins = Infinity, maxCoins = 0;
+
+  for (const item of pool) {
+    const ev = resolvePuzzleEval(item.rows || cfg.rows, item.cols || cfg.cols, item.metrics || {});
+    if (ev.starRating < minStars) minStars = ev.starRating;
+    if (ev.starRating > maxStars) maxStars = ev.starRating;
+    if (ev.timeLimitSec < minSec) minSec = ev.timeLimitSec;
+    if (ev.timeLimitSec > maxSec) maxSec = ev.timeLimitSec;
+    if (ev.baseRewardCoins < minCoins) minCoins = ev.baseRewardCoins;
+    if (ev.baseRewardCoins > maxCoins) maxCoins = ev.baseRewardCoins;
+  }
+
+  const minStarStr = '★'.repeat(minStars) + '☆'.repeat(5 - minStars);
+  const maxStarStr = '★'.repeat(maxStars) + '☆'.repeat(5 - maxStars);
+  const starRange = minStars === maxStars ? minStarStr : `${minStarStr} ～ ${maxStarStr}`;
+  const timeRange = minSec === maxSec
+    ? `${formatMinuteLabel(minSec)} 分鐘`
+    : `${formatMinuteLabel(minSec)} ～ ${formatMinuteLabel(maxSec)} 分鐘`;
+  const coinRange = minCoins === maxCoins
+    ? `${minCoins} 金幣`
+    : `${minCoins} ～ ${maxCoins} 金幣`;
+
+  return { starRange, timeRange, coinRange };
+}
+
 function renderLobbyView() {
   const tutCard = document.getElementById('tutorialCard');
   const allTutorialsDone = TUTORIAL_PUZZLES.every(t => saveData.tutorialCompleted.includes(t.id));
@@ -4720,6 +4950,7 @@ function renderLobbyView() {
   document.getElementById('difficultyGrid').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
     const unlocked = saveData.unlocks.difficulties.includes(cfg.key);
     const st = saveData.stats[cfg.key];
+    const rangeInfo = getDifficultyRangeSummary(cfg);
     const prevUnlocked = !cfg.unlockReqPrev || saveData.unlocks.difficulties.includes(cfg.unlockReqPrev);
     const prevCleared = cfg.unlockReqPrev ? saveData.stats[cfg.unlockReqPrev].cleared : 0;
     const prevName = cfg.unlockReqPrev ? DIFFICULTY_CONFIG[cfg.unlockReqPrev].name : '';
@@ -4745,8 +4976,9 @@ function renderLobbyView() {
             <span class="diff-size">${cfg.rows}×${cfg.cols}</span>
           </div>
           <div class="diff-meta" style="margin-top:8px;">
-            <div>⏱ 遊戲時間：<strong>${cfg.baseTimeSec / 60} 分鐘</strong></div>
-            <div>${COIN_SVG} 通關獎勵：<strong>${cfg.baseCoins} 金幣</strong> + 速度加成</div>
+            <div>⭐ 星等區間：<strong style="color:var(--star-filled); letter-spacing:1px;">${rangeInfo.starRange}</strong></div>
+            <div>⏱ 遊戲時間：<strong>${rangeInfo.timeRange}</strong></div>
+            <div>${COIN_SVG} 通關獎勵：<strong>${rangeInfo.coinRange}</strong> + 速度加成</div>
             <div>🏅 累計通關：<strong>${st.cleared} 題</strong></div>
           </div>
         </div>
