@@ -1998,6 +1998,21 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function formatCompactNumber(num) {
+  const n = Number(num) || 0;
+  const sign = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (abs >= 1000000) {
+    const val = Math.floor((abs / 1000000) * 10 + 1e-9) / 10;
+    return `${sign}${val}M`;
+  }
+  if (abs >= 1000) {
+    const val = Math.floor((abs / 1000) * 10 + 1e-9) / 10;
+    return `${sign}${val}K`;
+  }
+  return `${sign}${Math.floor(abs)}`;
+}
+
 function getGasUrl() {
   const url = (GAS_WEB_APP_URL || '').trim();
   if (!url || !url.startsWith('https://script.google.com/')) {
@@ -2192,7 +2207,7 @@ function renderCloudLeaderboardTable() {
       <tr style="${isMe ? 'background:var(--primary-soft); font-weight:700;' : ''}">
         <td>${rankStr}</td>
         <td>${escapeHtml(row.nickname)} ${isMe ? '(你)' : ''}</td>
-        <td><strong>${row.cleared}</strong> 題</td>
+        <td><strong>${formatCompactNumber(row.cleared)}</strong> 題</td>
         <td><strong>${Number(row.avgRemainingSec).toFixed(1)}</strong> 秒</td>
         <td>${formatSeconds(Number(row.bestRemainingSec || 0))}</td>
       </tr>
@@ -2335,8 +2350,8 @@ async function advanceDailyTournamentStage(remSec) {
   document.getElementById('resSubtitle').textContent = `賽程日期：${dateKey}・成績已同步至全服日榜`;
   document.getElementById('resBreakdown').innerHTML = `
     <div>• 三題累計剩餘時間：<strong>${formatSeconds(totalSec)} (${totalSec} 秒)</strong></div>
-    <div>• 錦標賽完賽獎勵：<strong>+${rewardCoins} 金幣</strong></div>
-    <div>• 目前累積金幣：<strong>${saveData.coins.toLocaleString()} 金幣</strong></div>
+    <div>• 錦標賽完賽獎勵：<strong>+${formatCompactNumber(rewardCoins)} 金幣</strong></div>
+    <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
   `;
 
   const nextBtn = document.getElementById('btnNextChallenge');
@@ -2871,7 +2886,7 @@ function renderCustomStageBuilder() {
   if (!grid || !prizeEl) return;
 
   const pool = computeStagesPrizePool(customDraftStages);
-  prizeEl.innerHTML = `🏆 房間獎金池：${COIN_SVG} ${pool.toLocaleString()} 金幣`;
+  prizeEl.innerHTML = `🏆 房間獎金池：${COIN_SVG} ${formatCompactNumber(pool)} 金幣`;
 
   grid.innerHTML = customDraftStages.map((diffKey, idx) => `
     <div class="stage-picker-item">
@@ -3139,7 +3154,7 @@ function renderMatchmakingSlots() {
       const cfg = DIFFICULTY_CONFIG[dKey];
       return `<span class="stage-chip">第${i + 1}題：${cfg.name} (${cfg.rows}×${cfg.cols})</span>`;
     }).join('') +
-    `<span class="stage-chip" style="color:#d97706;">🏆 獎金池 ${pool}</span>`;
+    `<span class="stage-chip" style="color:#d97706;">🏆 獎金池 ${formatCompactNumber(pool)}</span>`;
 
   const launchBtn = document.getElementById('btnLaunchMpMatch');
   if (mmRoom.isHost) {
@@ -3655,7 +3670,7 @@ function finalizeMultiplayerMatch() {
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; ${p.isMe ? 'color:var(--primary); font-weight:800;' : ''}">
         <span>${medals[idx] || `#${idx + 1}`} ${escapeHtml(p.name)} ${p.isMe ? '(你)' : ''}</span>
-        <span>累計剩餘 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${prize} ${COIN_SVG})</span>
+        <span>累計剩餘 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${formatCompactNumber(prize)} ${COIN_SVG})</span>
       </div>
     `;
   }).join('');
@@ -3663,7 +3678,7 @@ function finalizeMultiplayerMatch() {
   document.getElementById('resEmoji').textContent = myRank === 1 ? '🏆' : '🎖️';
   document.getElementById('resTitle').textContent = `自訂 ${mpMatch.puzzles.length} 題賽・第 ${myRank} 名！`;
   document.getElementById('resSubtitle').textContent = myPrize > 0
-    ? `恭喜獲得獎金池分紅 +${myPrize} 金幣！`
+    ? `恭喜獲得獎金池分紅 +${formatCompactNumber(myPrize)} 金幣！`
     : '再接再厲，下場衝擊前四名獎金池！';
   document.getElementById('resBreakdown').innerHTML = rowsHtml;
 
@@ -4448,15 +4463,15 @@ function handlePuzzleVictory() {
       document.getElementById('resSubtitle').textContent = '已完成重複練習！（新手任務獎勵僅限首次領取）';
       breakdownHtml = `
         <div>• 任務通關獎勵：<strong>+0 金幣（已領取過）</strong></div>
-        <div>• 目前累積金幣：<strong>${saveData.coins.toLocaleString()} 金幣</strong></div>
+        <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
       `;
     } else {
       document.getElementById('resSubtitle').textContent = remainingTut
         ? '新手任務獎勵已發放！'
         : '🎉 恭喜完成全部新手引導！大廳已為您解鎖自由挑戰。';
       breakdownHtml = `
-        <div>• 任務通關獎勵：<strong>+${earnedCoins} 金幣</strong></div>
-        <div>• 目前累積金幣：<strong>${saveData.coins.toLocaleString()} 金幣</strong></div>
+        <div>• 任務通關獎勵：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
+        <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
       `;
     }
   } else {
@@ -4485,8 +4500,8 @@ function handlePuzzleVictory() {
       if (st.cleared >= nextCfg.unlockReqCount) {
         const hasEnoughCoins = saveData.coins >= nextCfg.unlockCoinCost;
         unlockMsg = hasEnoughCoins
-          ? `<div style="color:var(--success); font-weight:700; margin-top:6px;">🔓 已達成「${nextCfg.name}難度」通關門檻（${st.cleared}/${nextCfg.unlockReqCount} 題），且金幣充足！可返回大廳花費 ${nextCfg.unlockCoinCost} 金幣解鎖。</div>`
-          : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">✅ 已達成「${nextCfg.name}難度」通關門檻（${st.cleared}/${nextCfg.unlockReqCount} 題）！累積滿 ${nextCfg.unlockCoinCost} 金幣即可至大廳解鎖。</div>`;
+          ? `<div style="color:var(--success); font-weight:700; margin-top:6px;">🔓 已達成「${nextCfg.name}難度」通關門檻（${formatCompactNumber(st.cleared)}/${nextCfg.unlockReqCount} 題），且金幣充足！可返回大廳花費 ${formatCompactNumber(nextCfg.unlockCoinCost)} 金幣解鎖。</div>`
+          : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">✅ 已達成「${nextCfg.name}難度」通關門檻（${formatCompactNumber(st.cleared)}/${nextCfg.unlockReqCount} 題）！累積滿 ${formatCompactNumber(nextCfg.unlockCoinCost)} 金幣即可至大廳解鎖。</div>`;
       }
     }
 
@@ -4497,11 +4512,11 @@ function handlePuzzleVictory() {
       : `題目星等：${g.starText || '☆☆☆☆☆'}・剩餘時間：${formatSeconds(remSec)}`;
 
     breakdownHtml = `
-      <div>• 通關獎勵：<strong>+${basePay} 金幣</strong></div>
-      <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${speedBonus} 金幣</strong></div>
-      <div>• 無道具加成 (+20%)：<strong>+${noItemBonus} 金幣</strong></div>
+      <div>• 通關獎勵：<strong>+${formatCompactNumber(basePay)} 金幣</strong></div>
+      <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${formatCompactNumber(speedBonus)} 金幣</strong></div>
+      <div>• 無道具加成 (+20%)：<strong>+${formatCompactNumber(noItemBonus)} 金幣</strong></div>
       <hr style="border:none; border-top:1px solid var(--border-color); margin:6px 0;" />
-      <div style="font-size:1rem; color:var(--accent);">• 本局總計獲得：<strong>+${earnedCoins} 金幣</strong></div>
+      <div style="font-size:1rem; color:var(--accent);">• 本局總計獲得：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
       ${unlockMsg}
     `;
   }
@@ -5033,7 +5048,7 @@ function updateBagButtonUI() {
   const btn = document.getElementById('btnBag');
   if (!btn) return;
   const totalItems = Object.values(saveData.inventory).reduce((sum, n) => sum + (n || 0), 0);
-  btn.textContent = totalItems > 0 ? `🎒 背包(${totalItems})` : '🎒 背包';
+  btn.textContent = totalItems > 0 ? `🎒 背包(${formatCompactNumber(totalItems)})` : '🎒 背包';
 }
 
 function openBagModal() {
@@ -5047,7 +5062,7 @@ function openBagModal() {
 }
 
 function renderBagModalContent() {
-  document.getElementById('bagCoinsDisplay').textContent = saveData.coins.toLocaleString();
+  document.getElementById('bagCoinsDisplay').textContent = formatCompactNumber(saveData.coins);
   document.getElementById('bagListContainer').innerHTML = SHOP_ITEMS.map(item => {
     const count = saveData.inventory[item.key] || 0;
     const isCapsuleMaxed = item.key === 'timeCapsule' && activeGame && activeGame.timeCapsuleUsed >= 2;
@@ -5322,7 +5337,9 @@ function applyTheme() {
 
 function updateHeaderUI() {
   document.getElementById('uiNickname').textContent = saveData.nickname || '圍籬挑戰者';
-  document.getElementById('uiCoins').textContent = saveData.coins.toLocaleString();
+  const uiCoinsEl = document.getElementById('uiCoins');
+  uiCoinsEl.textContent = formatCompactNumber(saveData.coins);
+  uiCoinsEl.title = `${saveData.coins.toLocaleString()} 金幣`;
 }
 
 function switchView(viewName) {
@@ -5469,9 +5486,9 @@ function renderLobbyView() {
     if (!reqMet) {
       unlockBtnText = `🔒 尚未達成「${prevName}」門檻`;
     } else if (!coinsMet) {
-      unlockBtnText = `${COIN_SVG} 需 ${cfg.unlockCoinCost} 金幣解鎖`;
+      unlockBtnText = `${COIN_SVG} 需 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖`;
     } else {
-      unlockBtnText = `🔓 花費 ${cfg.unlockCoinCost} 金幣解鎖`;
+      unlockBtnText = `🔓 花費 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖`;
     }
 
     return `
@@ -5484,7 +5501,7 @@ function renderLobbyView() {
           <div class="diff-meta" style="margin-top:8px;">
             <div>⏱ 遊戲時間：<strong>${rangeInfo.timeRange}</strong></div>
             <div>${COIN_SVG} 通關獎勵：<strong>${rangeInfo.coinRange}</strong> + 速度加成</div>
-            <div>🏅 累計通關：<strong>${st.cleared} 題</strong></div>
+            <div>🏅 累計通關：<strong>${formatCompactNumber(st.cleared)} 題</strong></div>
           </div>
         </div>
         ${unlocked
@@ -5493,11 +5510,11 @@ function renderLobbyView() {
               <div class="unlock-req-box">
                 <div class="unlock-req-row ${reqMet ? 'met' : ''}">
                   <span>${reqMet ? '✅' : '🔒'} 條件一：「${prevName}」通關達 ${cfg.unlockReqCount} 題</span>
-                  <span><strong>${prevCleared}/${cfg.unlockReqCount}</strong></span>
+                  <span><strong>${formatCompactNumber(prevCleared)}/${cfg.unlockReqCount}</strong></span>
                 </div>
                 <div class="unlock-req-row ${coinsMet ? 'met' : ''}">
-                  <span>${coinsMet ? '✅' : '🔒'} 條件二：持有金幣達 ${cfg.unlockCoinCost}</span>
-                  <span><strong>${saveData.coins}/${cfg.unlockCoinCost}</strong></span>
+                  <span>${coinsMet ? '✅' : '🔒'} 條件二：持有金幣達 ${formatCompactNumber(cfg.unlockCoinCost)}</span>
+                  <span><strong>${formatCompactNumber(saveData.coins)}/${formatCompactNumber(cfg.unlockCoinCost)}</strong></span>
                 </div>
               </div>
               <button class="${canUnlock ? 'btn-accent' : 'btn-outline'}" ${canUnlock ? '' : 'disabled'} onclick="unlockDifficultyEarly('${cfg.key}')">
@@ -5533,7 +5550,7 @@ function renderShopView() {
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
             <strong style="font-size:0.95rem;">${item.name}</strong>
-            <span class="pill" style="font-size:0.75rem;">持有 ${owned}</span>
+            <span class="pill" style="font-size:0.75rem;">持有 ${formatCompactNumber(owned)}</span>
           </div>
           <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">${item.desc}</div>
         </div>
@@ -5568,7 +5585,7 @@ function renderStatsView() {
     return `
       <tr>
         <td><strong>${cfg.name}</strong> (${cfg.rows}×${cfg.cols})</td>
-        <td><strong>${st.cleared}</strong> 題</td>
+        <td><strong>${formatCompactNumber(st.cleared)}</strong> 題</td>
         <td>${avgSec}</td>
         <td>${bestSec}</td>
         <td>
