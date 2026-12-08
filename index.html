@@ -3832,6 +3832,9 @@ function renderArenaDifficultyBar(cfg) {
 
 function initGameSession(cfg) {
   clearInterval(timerInterval);
+  isDragging = false;
+  lastDraggedEdgeKey = null;
+  hoverEdge = null;
   activeGame = {
     ...cfg,
     playerH: Array.from({ length: cfg.rows + 1 }, () => Array(cfg.cols).fill(0)),
@@ -4552,6 +4555,9 @@ function confirmExitArena() {
 function exitToLobby(targetView = 'lobby') {
   clearInterval(timerInterval);
   clearInterval(mpSyncTimer);
+  isDragging = false;
+  lastDraggedEdgeKey = null;
+  hoverEdge = null;
   activeGame = null;
   mpMatch = null;
   dailySession = null;
@@ -4574,6 +4580,8 @@ let metrics = { pad: 20, cellSize: 44, dpr: 1 };
 function resizeCanvas() {
   if (!activeGame) return;
   const stage = document.getElementById('boardStage');
+  if (!stage || stage.clientWidth < 40 || stage.clientHeight < 40) return;
+
   const availW = Math.max(200, stage.clientWidth - 14);
   const availH = Math.max(200, stage.clientHeight - 14);
 
@@ -4588,10 +4596,26 @@ function resizeCanvas() {
 
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
 
   metrics = { pad, cellSize, dpr };
+}
+
+if (typeof ResizeObserver !== 'undefined') {
+  const boardStageEl = document.getElementById('boardStage');
+  if (boardStageEl) {
+    let resizeRaf = 0;
+    const boardResizeObserver = new ResizeObserver(() => {
+      if (!activeGame || !document.getElementById('view-arena').classList.contains('active')) return;
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeCanvas();
+        drawBoard();
+      });
+    });
+    boardResizeObserver.observe(boardStageEl);
+  }
 }
 
 window.addEventListener('resize', () => {
@@ -4614,8 +4638,7 @@ function drawBoard() {
   const { pad, cellSize, dpr } = metrics;
   const analysis = analyzeBoardState();
 
-  ctx.save();
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
 
   const cGrid = getCSSVar('--board-grid');
@@ -4718,7 +4741,7 @@ function drawBoard() {
   }
 
   // 3. Hover edge hint
-  if (hoverEdge && !isDragging && !solutionRevealed && !isEdgeLocked(hoverEdge)) {
+  if (hoverEdge && isEdgeInBounds(hoverEdge) && !isDragging && !solutionRevealed && !isEdgeLocked(hoverEdge)) {
     ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
     ctx.lineWidth = Math.max(5, cellSize * 0.16);
     ctx.lineCap = 'round';
@@ -4872,7 +4895,7 @@ function drawBoard() {
     ctx.stroke();
   }
 
-  ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   if (analysis.isWin && !solutionRevealed) {
     setTimeout(() => {
@@ -4924,11 +4947,20 @@ function findNearestEdge(px, py, isSwipeMove = false) {
   return best;
 }
 
-function isEdgeLocked(edge) {
+function isEdgeInBounds(edge) {
   if (!activeGame || !edge) return false;
+  const { rows, cols } = activeGame;
+  if (edge.r < 0 || edge.c < 0) return false;
   return edge.type === 'h'
-    ? Boolean(activeGame.lockedH[edge.r][edge.c])
-    : Boolean(activeGame.lockedV[edge.r][edge.c]);
+    ? (edge.r <= rows && edge.c < cols)
+    : (edge.r < rows && edge.c <= cols);
+}
+
+function isEdgeLocked(edge) {
+  if (!isEdgeInBounds(edge)) return false;
+  return edge.type === 'h'
+    ? Boolean(activeGame.lockedH[edge.r]?.[edge.c])
+    : Boolean(activeGame.lockedV[edge.r]?.[edge.c]);
 }
 
 function setEdgeLocked(edge, lockType) {
@@ -4991,6 +5023,13 @@ canvas.addEventListener('pointermove', e => {
   const py = e.clientY - rect.top;
 
   if (!isDragging) {
+    if (e.pointerType === 'touch') {
+      if (hoverEdge) {
+        hoverEdge = null;
+        drawBoard();
+      }
+      return;
+    }
     const h = findNearestEdge(px, py, false);
     const prevKey = hoverEdge ? `${hoverEdge.type}:${hoverEdge.r},${hoverEdge.c}` : '';
     const newKey = h ? `${h.type}:${h.r},${h.c}` : '';
@@ -5366,6 +5405,7 @@ function switchView(viewName) {
     syncCloudLeaderboards(false);
   }
   if (viewName === 'arena' && activeGame) {
+    window.scrollTo(0, 0);
     requestAnimationFrame(() => {
       resizeCanvas();
       drawBoard();
