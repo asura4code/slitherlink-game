@@ -2810,7 +2810,7 @@ function buildPuzzleInstance(diffKey, customRng = null, options = {}) {
   if (!customRng && !options.targetStar && !options.minStar && candidates.length > 1) {
     // 無限挑戰模式：依玩家該難度累計通關數循序漸進提升星等與難度
     const cleared = saveData.stats[diffKey]?.cleared || 0;
-    const targetStar = Math.min(5, 1 + cleared * 0.16);
+    const targetStar = Math.min(5, 1 + cleared * 0.02); // 調整星級爬升速度
     const progress = Math.min(1, cleared / 25);
     const sigma = 0.85;
     const recentIds = recentInfinitePuzzleIds[diffKey] || [];
@@ -5652,7 +5652,6 @@ function renderLobbyView() {
             <div>⏱ 遊戲時間：<strong>${rangeInfo.timeRange}</strong></div>
             <div>${COIN_SVG} 通關獎勵：<strong>${rangeInfo.coinRange}</strong> + 速度加成</div>
             <div>🏅 累計通關：<strong>${formatCompactNumber(st.cleared)} 題</strong></div>
-            ${unlocked ? `<div>📈 當前挑戰強度：<strong>${'★'.repeat(Math.round(Math.min(5, 1 + st.cleared * 0.16))) + '☆'.repeat(5 - Math.round(Math.min(5, 1 + st.cleared * 0.16)))}</strong>（循序進階）</div>` : ''}
           </div>
         </div>
         ${unlocked
