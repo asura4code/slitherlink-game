@@ -1328,13 +1328,249 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Desktop Keyboard Shortcut Hints (hidden on touch/small screens) */
+    .shortcut-hints {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 12px;
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border-color);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .shortcut-hints kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      line-height: 1.3;
+    }
+
+    /* Hide nav scrollbar cleanly on mobile while preserving swipe */
+    .nav-tabs {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .nav-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Safe-Area Insets for Notched / Home-Bar Devices */
+    .sticky-header {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    .container {
+      padding-left: max(14px, env(safe-area-inset-left, 0px));
+      padding-right: max(14px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    }
+
+    body.in-arena .container {
+      padding-left: max(8px, env(safe-area-inset-left, 0px));
+      padding-right: max(8px, env(safe-area-inset-right, 0px));
+      padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .modal-backdrop {
+      padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    }
+
+    .toast {
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Touch-friendly target smoothing */
+    .action-row button,
+    .mode-btn {
+      min-height: 36px;
+    }
+
+    /* Prevent sticky hover artifacts on touchscreens; polish hover on desktop */
+    @media (hover: hover) and (pointer: fine) {
+      button:not(:disabled):hover {
+        filter: brightness(0.96);
+      }
+      .diff-card:hover,
+      .tut-item:hover,
+      .shop-card:hover {
+        border-color: var(--primary);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .btn-outline:not(:disabled):hover {
+        background: var(--bg-sub);
+        border-color: var(--primary);
+      }
+    }
+
+    /* Hide shortcut hints on touch-primary or narrow screens */
+    @media (hover: none), (max-width: 768px) {
+      .shortcut-hints {
+        display: none;
+      }
+    }
+
+    /* Desktop Wide-Screen Optimization */
+    @media (min-width: 1200px) {
+      .container {
+        max-width: 1120px;
+      }
+      #view-arena .arena-card {
+        max-width: 1060px;
+        margin: 0 auto;
+        width: 100%;
+        padding: 12px 16px;
+      }
+      .diff-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    /* Standard Mobile Optimization */
     @media (max-width: 520px) {
       .brand-badge { display: none; }
-      .action-row button { font-size: 0.7rem; padding: 8px 2px; }
-      .timer-box { font-size: 0.96rem; padding: 4px 7px; }
-      .mp-standings { grid-template-columns: repeat(2, 1fr); }
-      .arena-diff-bar { padding: 4px 8px; font-size: 0.75rem; }
-      .star-rating-stars { font-size: 0.92rem; letter-spacing: 1px; }
+      .topbar { padding: 6px 10px; gap: 6px; }
+      .brand { font-size: 0.94rem; }
+      .pill { padding: 3px 7px; font-size: 0.74rem; gap: 4px; }
+      .nav-tabs { padding: 0 6px; gap: 2px; }
+      .nav-tab { padding: 8px 9px; font-size: 0.8rem; }
+      body.in-arena .container {
+        padding: 5px max(5px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(5px, env(safe-area-inset-left, 0px));
+      }
+      .arena-card { padding: 7px; border-radius: 12px; }
+      .game-hud { gap: 4px; margin-bottom: 5px; }
+      .game-hud button { padding: 4px 7px; font-size: 0.74rem; }
+      #arenaTitle { font-size: 0.86rem; }
+      .timer-box { font-size: 0.92rem; padding: 3px 7px; }
+      .arena-diff-bar { padding: 4px 7px; font-size: 0.73rem; gap: 5px; margin-bottom: 6px; }
+      .diff-detail-chip { padding: 1px 5px; font-size: 0.68rem; }
+      .diff-reward-chip { font-size: 0.72rem; }
+      .star-rating-stars { font-size: 0.88rem; letter-spacing: 0.8px; }
+      .board-stage { padding: 4px; margin-bottom: 6px; border-radius: 10px; }
+      .control-deck { gap: 5px; }
+      .mode-switch { padding: 3px; gap: 4px; }
+      .mode-btn { padding: 7px 5px; font-size: 0.82rem; min-height: 36px; }
+      .action-row button { font-size: 0.71rem; padding: 6px 2px; min-height: 36px; }
+      .mp-standings { grid-template-columns: repeat(2, 1fr); gap: 5px; margin-bottom: 5px; }
+      .modal-box { padding: 14px; max-height: 86dvh; border-radius: 14px; }
+      .card { padding: 12px; margin-bottom: 12px; border-radius: 12px; }
+    }
+
+    /* Ultra-Narrow Phones (e.g., iPhone SE / 360px Androids) */
+    @media (max-width: 390px) {
+      .brand { font-size: 0.88rem; }
+      .action-row.solo-6 {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+      }
+      .action-row button {
+        font-size: 0.74rem;
+        min-height: 36px;
+        padding: 6px 4px;
+      }
+      .game-hud {
+        flex-wrap: wrap;
+      }
+      .rules-diagram-grid {
+        grid-template-columns: 1fr;
+      }
+      .mode-btn {
+        font-size: 0.78rem;
+      }
+    }
+
+    /* Short Mobile Landscape Mode: Side-by-side Board & Controls */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .topbar { padding: 4px 10px; }
+      .nav-tab { padding: 5px 9px; font-size: 0.78rem; }
+      body.in-arena .container {
+        padding: 4px max(6px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+      }
+      body.in-arena .arena-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(210px, 260px);
+        grid-template-rows: auto auto auto auto auto auto 1fr;
+        grid-auto-flow: dense;
+        column-gap: 8px;
+        row-gap: 4px;
+        padding: 6px 8px;
+        align-items: start;
+      }
+      body.in-arena .arena-card > .board-stage {
+        grid-column: 1;
+        grid-row: 1 / span 8;
+        height: 100%;
+        min-height: 0;
+        margin-bottom: 0;
+        padding: 4px;
+        align-self: stretch;
+      }
+      body.in-arena .arena-card > .mp-standings,
+      body.in-arena .arena-card > .game-hud,
+      body.in-arena .arena-card > .arena-diff-bar,
+      body.in-arena .arena-card > .tutorial-hint-strip,
+      body.in-arena .arena-card > .draft-banner,
+      body.in-arena .arena-card > .solution-banner,
+      body.in-arena .arena-card > .checkup-panel,
+      body.in-arena .arena-card > .control-deck {
+        grid-column: 2;
+        margin-bottom: 2px;
+      }
+      body.in-arena .arena-card > .control-deck {
+        align-self: end;
+      }
+      body.in-arena .arena-card > .control-deck .action-row.solo-6 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      body.in-arena .arena-card > .control-deck .action-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      body.in-arena .arena-card > .control-deck .mode-btn {
+        font-size: 0.74rem;
+        padding: 5px 4px;
+        min-height: 32px;
+      }
+      body.in-arena .arena-card > .control-deck .action-row button {
+        font-size: 0.7rem;
+        padding: 5px 2px;
+        min-height: 32px;
+      }
+      body.in-arena .arena-card > .mp-standings {
+        grid-template-columns: repeat(2, 1fr);
+        max-height: 78px;
+        overflow-y: auto;
+      }
+      body.in-arena .arena-card > .checkup-panel {
+        max-height: 90px;
+        overflow-y: auto;
+      }
+      body.in-arena .shortcut-hints {
+        display: none;
+      }
+    }
+
+    /* Respect Reduced Motion Preference */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -1408,11 +1644,11 @@
     <section id="view-daily" class="view">
       <div class="card">
         <div class="section-title">
-          <span>📅 今日挑戰</span>
+          <span>🗓 今日挑戰</span>
           <span class="pill" id="dailyDateBadge" style="color:var(--primary); font-weight:700;">挑戰日期</span>
         </div>
         <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 12px 0; line-height:1.55;">
-          每日台灣時間 <code>00:00</code> 更新挑戰題目，共 3 題（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>，每位玩家每日擁有 <strong>1 次挑戰機會</strong>，完賽後成績將上傳至全服風雲榜（允許使用已解鎖的草稿試錯功能，無法使用道具與解答）。
+          每日台灣時間 <code>00:00</code> 更新挑戰題目，共 3 題（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>），每位玩家每日擁有 <strong>1 次挑戰機會</strong>，完賽後成績將上傳至全服風雲榜（允許使用已解鎖的草稿試錯功能，無法使用道具與解答）。
         </p>
 
         <div id="dailyActionBox" style="background:var(--bg-sub); border:1px solid var(--border-color); border-radius:12px; padding:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -1435,7 +1671,7 @@
               <tr>
                 <th>排名</th>
                 <th>玩家暱稱</th>
-                <th>累計剩餘時間</th>
+                <th>累計花費時間</th>
                 <th>完賽狀態</th>
               </tr>
             </thead>
@@ -1641,12 +1877,22 @@
             <button class="btn-danger-soft" onclick="skipMultiplayerStage()">⏭ 放棄題</button>
           </div>
         </div>
+
+        <!-- Desktop Keyboard Shortcut Hints -->
+        <div class="shortcut-hints" aria-label="鍵盤快捷鍵提示">
+          <span><kbd>左鍵</kbd> 畫線 / <kbd>右鍵</kbd> 叉叉</span>
+          <span><kbd>Space</kbd> / <kbd>X</kbd> 切換工具</span>
+          <span><kbd>Ctrl+Z</kbd> 復原</span>
+          <span><kbd>Ctrl+Y</kbd> 重做</span>
+          <span><kbd>D</kbd> 試錯存檔</span>
+          <span><kbd>P</kbd> 暫停</span>
+        </div>
       </div>
     </section>
 
     <!-- VIEW 5: SHOP -->
     <section id="view-shop" class="view">
-      <div class="card">
+      <div class="card" id="shopFeaturesCard">
         <div class="section-title">
           <span>🔓 永久進階功能解鎖</span>
         </div>
@@ -1681,8 +1927,8 @@
               <tr>
                 <th>難度等級</th>
                 <th>累計破關數</th>
-                <th>平均剩餘秒數</th>
-                <th>單局最佳剩餘</th>
+                <th>平均花費時間</th>
+                <th>單局最佳花費時間</th>
                 <th>極速榜狀態</th>
               </tr>
             </thead>
@@ -1706,7 +1952,7 @@
         </div>
 
         <div class="sub-tabs" id="lbTypeTabs">
-          <button class="sub-tab-btn active" onclick="selectLeaderboardType('speed', this)">⚡ 極速大師榜（滿 10 場平均剩餘秒數）</button>
+          <button class="sub-tab-btn active" onclick="selectLeaderboardType('speed', this)">⚡ 極速大師榜（滿 10 場平均花費時間）</button>
           <button class="sub-tab-btn" onclick="selectLeaderboardType('cleared', this)">🏅 勤奮解謎榜（累計破關數）</button>
         </div>
 
@@ -1717,8 +1963,8 @@
                 <th>全服排名</th>
                 <th>玩家暱稱</th>
                 <th>累計破關數</th>
-                <th>平均剩餘秒數</th>
-                <th>單局最佳剩餘</th>
+                <th>平均花費時間</th>
+                <th>單局最佳花費時間</th>
               </tr>
             </thead>
             <tbody id="cloudLeaderboardBody">
@@ -1805,7 +2051,7 @@
     <div class="modal-box">
       <h3 style="margin-top:0; color:var(--danger);">⚠️ 確定要公布本題解答嗎？</h3>
       <p style="font-size:0.9rem; color:var(--text-main); line-height:1.6; margin:0 0 16px 0;">
-        一旦點擊確認公布解答，本題將<strong>不計入累計破關數、不計入平均剩餘秒數，且無法獲得任何金幣獎勵</strong>。<br/>
+        一旦點擊確認公布解答，本題將<strong>不計入累計破關數、不計入平均花費時間，且無法獲得任何金幣獎勵</strong>。<br/>
         確定要直接顯示正確圍籬路線嗎？
       </p>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -1883,6 +2129,22 @@
     </div>
   </div>
 
+  <!-- Time Up / Time Capsule Prompt Modal -->
+  <div class="modal-backdrop" id="timeCapsulePromptModal">
+    <div class="modal-box" style="text-align:center;">
+      <div style="font-size:2.4rem; margin-bottom:6px;">⏳</div>
+      <h3 style="margin:0 0 8px 0;">時間到了！</h3>
+      <p id="timeCapsulePromptDesc" style="font-size:0.88rem; color:var(--text-muted); line-height:1.55; margin:0 0 12px 0;">
+        本局倒數已歸零，是否使用加時道具「時間膠囊（+60 秒）」繼續挑戰？
+      </p>
+      <div id="timeCapsulePromptMeta" style="background:var(--bg-sub); border:1px solid var(--border-color); border-radius:10px; padding:10px 12px; font-size:0.84rem; margin-bottom:14px; line-height:1.6;"></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-primary" id="btnUseTimeCapsulePrompt" onclick="acceptTimeCapsulePrompt()">⏳ 使用時間膠囊 (+60 秒)</button>
+        <button class="btn-danger-soft" onclick="declineTimeCapsulePrompt()">✕ 不使用，結束遊戲</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
 <script>
@@ -1920,7 +2182,8 @@ const DEFAULT_SAVE = {
   tutorialCompleted: [],
   dailyTournament: {
     completedDate: '',
-    lastScoreSec: 0
+    lastScoreSec: 0,
+    lastElapsedSec: null
   },
   unlocks: {
     difficulties: ['beginner'],
@@ -1938,10 +2201,10 @@ const DEFAULT_SAVE = {
     timeCapsule: 1
   },
   stats: {
-    beginner: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0 },
-    normal: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0 },
-    hard: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0 },
-    master: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0 }
+    beginner: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0, totalElapsedSec: 0, bestElapsedSec: 0 },
+    normal: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0, totalElapsedSec: 0, bestElapsedSec: 0 },
+    hard: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0, totalElapsedSec: 0, bestElapsedSec: 0 },
+    master: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0, totalElapsedSec: 0, bestElapsedSec: 0 }
   }
 };
 
@@ -2140,7 +2403,16 @@ async function syncCloudLeaderboards(showNotify = false) {
 
 async function uploadSoloStatToCloud(diffKey) {
   const st = saveData.stats[diffKey];
+  const cfg = DIFFICULTY_CONFIG[diffKey];
   const avgSec = st.cleared > 0 ? Number((st.totalRemainingSec / st.cleared).toFixed(1)) : 0;
+  const avgElapsedSec = st.cleared > 0
+    ? (st.totalElapsedSec > 0
+      ? Number((st.totalElapsedSec / st.cleared).toFixed(1))
+      : Math.max(0, Number((cfg.baseTimeSec - avgSec).toFixed(1))))
+    : 0;
+  const bestElapsedSec = st.cleared > 0
+    ? (st.bestElapsedSec > 0 ? st.bestElapsedSec : Math.max(0, cfg.baseTimeSec - st.bestRemainingSec))
+    : 0;
   await postToGas({
     action: 'submitSoloScore',
     playerUUID: saveData.playerUUID,
@@ -2149,7 +2421,10 @@ async function uploadSoloStatToCloud(diffKey) {
     cleared: st.cleared,
     totalRemainingSec: st.totalRemainingSec,
     avgRemainingSec: avgSec,
-    bestRemainingSec: st.bestRemainingSec
+    bestRemainingSec: st.bestRemainingSec,
+    totalElapsedSec: st.totalElapsedSec || 0,
+    avgElapsedSec,
+    bestElapsedSec
   });
 }
 
@@ -2171,25 +2446,42 @@ function renderCloudLeaderboardTable() {
   const tbody = document.getElementById('cloudLeaderboardBody');
   if (!tbody) return;
 
+  const baseLimitSec = DIFFICULTY_CONFIG[selectedLbDiff]?.baseTimeSec || 240;
+  const resolveRowAvgElapsed = (r) => {
+    if (typeof r.avgElapsedSec === 'number' && !Number.isNaN(r.avgElapsedSec) && r.avgElapsedSec > 0) return Math.round(r.avgElapsedSec);
+    return Math.max(0, Math.round(baseLimitSec - Number(r.avgRemainingSec || 0)));
+  };
+  const resolveRowBestElapsed = (r) => {
+    if (typeof r.bestElapsedSec === 'number' && !Number.isNaN(r.bestElapsedSec) && r.bestElapsedSec > 0) return Math.round(r.bestElapsedSec);
+    return Math.max(0, Math.round(baseLimitSec - Number(r.bestRemainingSec || 0)));
+  };
+
   const list = cloudCache.globalScores.filter(r => r.difficulty === selectedLbDiff);
   const myLocal = saveData.stats[selectedLbDiff];
   if (myLocal && myLocal.cleared > 0 && !list.some(r => r.playerUUID === saveData.playerUUID)) {
+    const myAvgRem = Number((myLocal.totalRemainingSec / myLocal.cleared).toFixed(1));
     list.push({
       playerUUID: saveData.playerUUID,
       nickname: saveData.nickname || '圍籬挑戰者',
       difficulty: selectedLbDiff,
       cleared: myLocal.cleared,
-      avgRemainingSec: Number((myLocal.totalRemainingSec / myLocal.cleared).toFixed(1)),
-      bestRemainingSec: myLocal.bestRemainingSec
+      avgRemainingSec: myAvgRem,
+      bestRemainingSec: myLocal.bestRemainingSec,
+      avgElapsedSec: myLocal.totalElapsedSec > 0
+        ? Number((myLocal.totalElapsedSec / myLocal.cleared).toFixed(1))
+        : Math.max(0, baseLimitSec - myAvgRem),
+      bestElapsedSec: myLocal.bestElapsedSec > 0
+        ? myLocal.bestElapsedSec
+        : Math.max(0, baseLimitSec - Number(myLocal.bestRemainingSec || 0))
     });
   }
 
   let filtered = [...list];
   if (selectedLbType === 'speed') {
     filtered = filtered.filter(r => Number(r.cleared) >= 10);
-    filtered.sort((a, b) => Number(b.avgRemainingSec) - Number(a.avgRemainingSec));
+    filtered.sort((a, b) => resolveRowAvgElapsed(a) - resolveRowAvgElapsed(b));
   } else {
-    filtered.sort((a, b) => Number(b.cleared) - Number(a.cleared) || Number(b.avgRemainingSec) - Number(a.avgRemainingSec));
+    filtered.sort((a, b) => Number(b.cleared) - Number(a.cleared) || resolveRowAvgElapsed(a) - resolveRowAvgElapsed(b));
   }
 
   if (filtered.length === 0) {
@@ -2203,13 +2495,15 @@ function renderCloudLeaderboardTable() {
   tbody.innerHTML = filtered.slice(0, 30).map((row, idx) => {
     const isMe = row.playerUUID === saveData.playerUUID;
     const rankStr = idx < 3 ? medals[idx] : `#${idx + 1}`;
+    const avgElapsed = resolveRowAvgElapsed(row);
+    const bestElapsed = resolveRowBestElapsed(row);
     return `
       <tr style="${isMe ? 'background:var(--primary-soft); font-weight:700;' : ''}">
         <td>${rankStr}</td>
         <td>${escapeHtml(row.nickname)} ${isMe ? '(你)' : ''}</td>
         <td><strong>${formatCompactNumber(row.cleared)}</strong> 題</td>
-        <td><strong>${Number(row.avgRemainingSec).toFixed(1)}</strong> 秒</td>
-        <td>${formatSeconds(Number(row.bestRemainingSec || 0))}</td>
+        <td><strong>${formatSeconds(avgElapsed)}</strong> (${avgElapsed}s)</td>
+        <td><strong>${formatSeconds(bestElapsed)}</strong> (${bestElapsed}s)</td>
       </tr>
     `;
   }).join('');
@@ -2227,8 +2521,17 @@ function renderDailyTournamentView() {
   const titleEl = document.getElementById('dailyStatusTitle');
   const subEl = document.getElementById('dailyStatusSub');
 
+  const dailyBaseTotalSec = DIFFICULTY_CONFIG.beginner.baseTimeSec + DIFFICULTY_CONFIG.normal.baseTimeSec + DIFFICULTY_CONFIG.hard.baseTimeSec;
+  const resolveDailyElapsed = (r) => {
+    if (typeof r.elapsedSec === 'number' && !Number.isNaN(r.elapsedSec) && r.elapsedSec >= 0) return Math.round(r.elapsedSec);
+    return Math.max(0, Math.round(dailyBaseTotalSec - Number(r.remainingSec || 0)));
+  };
+  const myDailyElapsed = (typeof saveData.dailyTournament.lastElapsedSec === 'number' && saveData.dailyTournament.lastElapsedSec >= 0)
+    ? Math.round(saveData.dailyTournament.lastElapsedSec)
+    : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
+
   if (playedToday) {
-    titleEl.textContent = `✅ 您已完成今日錦標賽！累計剩餘時間：${formatSeconds(saveData.dailyTournament.lastScoreSec)}`;
+    titleEl.textContent = `✅ 您已完成今日錦標賽！累計花費時間：${formatSeconds(myDailyElapsed)}`;
     subEl.textContent = '每日限正式挑戰 1 次，明日台灣時間 00:00 將發布全新題組！';
     btn.disabled = true;
     btn.textContent = '今日已完賽';
@@ -2246,10 +2549,11 @@ function renderDailyTournamentView() {
       dateKey,
       playerUUID: saveData.playerUUID,
       nickname: saveData.nickname || '圍籬挑戰者',
-      remainingSec: saveData.dailyTournament.lastScoreSec
+      remainingSec: saveData.dailyTournament.lastScoreSec,
+      elapsedSec: myDailyElapsed
     });
   }
-  rows.sort((a, b) => Number(b.remainingSec) - Number(a.remainingSec));
+  rows.sort((a, b) => resolveDailyElapsed(a) - resolveDailyElapsed(b));
 
   if (rows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:16px;">今日尚無全服完賽紀錄，搶下今日第一位冠軍吧！</td></tr>`;
@@ -2259,11 +2563,12 @@ function renderDailyTournamentView() {
   const medals = ['🥇', '🥈', '🥉'];
   tbody.innerHTML = rows.slice(0, 30).map((r, idx) => {
     const isMe = r.playerUUID === saveData.playerUUID;
+    const elapsedSec = resolveDailyElapsed(r);
     return `
       <tr style="${isMe ? 'background:var(--primary-soft); font-weight:700;' : ''}">
         <td>${idx < 3 ? medals[idx] : `#${idx + 1}`}</td>
         <td>${escapeHtml(r.nickname)} ${isMe ? '(你)' : ''}</td>
-        <td><strong>${formatSeconds(Number(r.remainingSec))}</strong> (${r.remainingSec}s)</td>
+        <td><strong>${formatSeconds(elapsedSec)}</strong> (${elapsedSec}s)</td>
         <td><span style="color:var(--success); font-weight:700;">✓ 3/3 完賽</span></td>
       </tr>
     `;
@@ -2285,7 +2590,8 @@ function startDailyTournament() {
     dateKey,
     puzzles,
     stageIdx: 0,
-    accumulatedRemainingSec: 0
+    accumulatedRemainingSec: 0,
+    accumulatedElapsedSec: 0
   };
 
   launchDailyStage(0);
@@ -2319,20 +2625,27 @@ function launchDailyStage(idx) {
 
 async function advanceDailyTournamentStage(remSec) {
   dailySession.accumulatedRemainingSec += remSec;
+  const stageElapsed = activeGame
+    ? Math.max(0, typeof activeGame.elapsedSec === 'number' ? activeGame.elapsedSec : (activeGame.finalTimeSec - remSec))
+    : 0;
+  dailySession.accumulatedElapsedSec = (dailySession.accumulatedElapsedSec || 0) + stageElapsed;
+
   const nextIdx = dailySession.stageIdx + 1;
   if (nextIdx < dailySession.puzzles.length) {
-    showToast(`✅ 本題剩餘 ${formatSeconds(remSec)}！進入每日賽第 ${nextIdx + 1}/3 題`);
+    showToast(`✅ 本題花費 ${formatSeconds(stageElapsed)}！進入每日賽第 ${nextIdx + 1}/3 題`);
     launchDailyStage(nextIdx);
     return;
   }
 
   clearInterval(timerInterval);
   const totalSec = dailySession.accumulatedRemainingSec;
+  const totalElapsedSec = dailySession.accumulatedElapsedSec;
   const dateKey = dailySession.dateKey;
   const rewardCoins = 1500 + Math.floor(totalSec * 0.1);
 
   saveData.dailyTournament.completedDate = dateKey;
   saveData.dailyTournament.lastScoreSec = totalSec;
+  saveData.dailyTournament.lastElapsedSec = totalElapsedSec;
   saveData.coins += rewardCoins;
   persistSave();
 
@@ -2341,7 +2654,8 @@ async function advanceDailyTournamentStage(remSec) {
     dateKey,
     playerUUID: saveData.playerUUID,
     nickname: saveData.nickname || '圍籬挑戰者',
-    remainingSec: totalSec
+    remainingSec: totalSec,
+    elapsedSec: totalElapsedSec
   });
 
   dailySession = null;
@@ -2349,7 +2663,7 @@ async function advanceDailyTournamentStage(remSec) {
   document.getElementById('resTitle').textContent = '每日錦標賽完賽！';
   document.getElementById('resSubtitle').textContent = `賽程日期：${dateKey}・成績已同步至全服日榜`;
   document.getElementById('resBreakdown').innerHTML = `
-    <div>• 三題累計剩餘時間：<strong>${formatSeconds(totalSec)} (${totalSec} 秒)</strong></div>
+    <div>• 三題累計花費時間：<strong>${formatSeconds(totalElapsedSec)} (${totalElapsedSec}s)</strong></div>
     <div>• 錦標賽完賽獎勵：<strong>+${formatCompactNumber(rewardCoins)} 金幣</strong></div>
     <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
   `;
@@ -3955,8 +4269,10 @@ function initGameSession(cfg) {
     redoStack: [],
     draftSnapshot: null,
     timeLeftSec: cfg.finalTimeSec,
+    elapsedSec: 0,
     overtimeSec: 0,
     isOvertime: false,
+    awaitingTimeCapsule: false,
     isPaused: false,
     solutionRevealed: false,
     usedItemsCount: 0,
@@ -3968,6 +4284,7 @@ function initGameSession(cfg) {
 
   const isMp = cfg.mode === 'multiplayer';
   const isDaily = cfg.mode === 'daily';
+  const isTutorial = cfg.mode === 'tutorial';
   document.getElementById('tabArena').style.display = 'inline-block';
   document.getElementById('arenaTitle').textContent = cfg.title;
   renderArenaDifficultyBar(cfg);
@@ -3978,7 +4295,8 @@ function initGameSession(cfg) {
   document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
 
-  document.getElementById('btnPause').style.display = (isMp || isDaily) ? 'none' : 'inline-block';
+  document.getElementById('btnPause').style.display = (isMp || isDaily || isTutorial) ? 'none' : 'inline-block';
+  document.getElementById('timerBox').style.display = isTutorial ? 'none' : 'inline-flex';
   document.getElementById('soloControlDeck').style.display = isMp ? 'none' : 'flex';
   document.getElementById('mpControlDeck').style.display = isMp ? 'flex' : 'none';
   document.getElementById('btnBag').style.display = isDaily ? 'none' : 'flex';
@@ -4145,8 +4463,102 @@ function confirmRevealSolution() {
   });
 }
 
+function openTimeCapsulePrompt() {
+  if (!activeGame) return;
+  activeGame.awaitingTimeCapsule = true;
+  activeGame.isPaused = true;
+  const tcItem = SHOP_ITEMS.find(i => i.key === 'timeCapsule') || { price: 90 };
+  const owned = saveData.inventory.timeCapsule || 0;
+  const canUseLimit = activeGame.timeCapsuleUsed < 2;
+  const remUses = Math.max(0, 2 - activeGame.timeCapsuleUsed);
+  const descEl = document.getElementById('timeCapsulePromptDesc');
+  const metaEl = document.getElementById('timeCapsulePromptMeta');
+  const useBtn = document.getElementById('btnUseTimeCapsulePrompt');
+
+  if (!canUseLimit) {
+    descEl.textContent = '本局倒數已歸零，且時間膠囊已達單局使用上限（2 次），無法再加時。';
+    metaEl.innerHTML = `<div>目前時間膠囊庫存：<strong>${formatCompactNumber(owned)}</strong> 個</div>`;
+    useBtn.style.display = 'none';
+  } else {
+    useBtn.style.display = 'inline-flex';
+    if (owned > 0) {
+      descEl.textContent = '本局倒數已歸零，是否立即使用 1 個「時間膠囊」增加 60 秒繼續解題？';
+      metaEl.innerHTML = `
+        <div>目前庫存：<strong>${formatCompactNumber(owned)}</strong> 個｜本局剩餘可用：<strong>${remUses}</strong> 次</div>
+      `;
+      useBtn.disabled = false;
+      useBtn.innerHTML = '⏳ 使用時間膠囊 (+60 秒)';
+    } else {
+      const hasCoins = saveData.coins >= tcItem.price;
+      descEl.textContent = '本局倒數已歸零！目前背包內沒有時間膠囊，是否直接花費金幣購買並使用（+60 秒）？';
+      metaEl.innerHTML = `
+        <div>目前金幣：<strong>${formatCompactNumber(saveData.coins)}</strong>｜道具價格：<strong>${tcItem.price}</strong> 金幣</div>
+        <div>本局剩餘可用：<strong>${remUses}</strong> 次${hasCoins ? '' : '（<span style="color:var(--danger);font-weight:700;">金幣不足</span>）'}</div>
+      `;
+      useBtn.disabled = !hasCoins;
+      useBtn.innerHTML = `${COIN_SVG} 花費 ${tcItem.price} 金幣購買並使用 (+60 秒)`;
+    }
+  }
+  document.getElementById('timeCapsulePromptModal').classList.add('active');
+}
+
+function acceptTimeCapsulePrompt() {
+  if (!activeGame) return;
+  if (activeGame.timeCapsuleUsed >= 2) {
+    showToast('本局時間膠囊已達使用上限（2 次）！');
+    return;
+  }
+  const tcItem = SHOP_ITEMS.find(i => i.key === 'timeCapsule') || { price: 90 };
+  const owned = saveData.inventory.timeCapsule || 0;
+  if (owned > 0) {
+    saveData.inventory.timeCapsule = owned - 1;
+    showToast('⏳ 已使用時間膠囊，剩餘時間 +60 秒！');
+  } else {
+    if (saveData.coins < tcItem.price) {
+      showToast(`金幣不足（需要 ${tcItem.price} 金幣）！`);
+      return;
+    }
+    saveData.coins -= tcItem.price;
+    showToast(`⏳ 已花費 ${tcItem.price} 金幣購買並使用時間膠囊，+60 秒！`);
+  }
+  activeGame.timeLeftSec += 60;
+  activeGame.timeCapsuleUsed++;
+  activeGame.usedItemsCount++;
+  activeGame.awaitingTimeCapsule = false;
+  activeGame.isPaused = false;
+  persistSave();
+  closeModal('timeCapsulePromptModal');
+  updateTimerUI();
+}
+
+function declineTimeCapsulePrompt() {
+  closeModal('timeCapsulePromptModal');
+  if (!activeGame) return;
+  activeGame.awaitingTimeCapsule = false;
+  clearInterval(timerInterval);
+
+  const g = activeGame;
+  const elapsedSec = Math.max(0, g.elapsedSec || 0);
+  const cfg = DIFFICULTY_CONFIG[g.diffKey];
+  const titleLabel = g.mode === 'tutorial' ? g.tutorialObj?.title || '教學關卡' : `${cfg?.name || ''}謎題`;
+
+  document.getElementById('resEmoji').textContent = '⌛';
+  document.getElementById('resTitle').textContent = '時間到，遊戲結束';
+  document.getElementById('resSubtitle').textContent = `${titleLabel}未於限時內完成`;
+  document.getElementById('resBreakdown').innerHTML = `
+    <div>• 本局花費時間：<strong>${formatSeconds(elapsedSec)} (${elapsedSec}s)</strong></div>
+    <div>• 已使用時間膠囊：<strong>${g.timeCapsuleUsed} / 2 次</strong></div>
+    <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
+  `;
+  const nextBtn = document.getElementById('btnNextChallenge');
+  nextBtn.style.display = 'inline-block';
+  nextBtn.textContent = '重新挑戰 →';
+  nextBtn.onclick = playNextSameMode;
+  document.getElementById('resultModal').classList.add('active');
+}
+
 function tickTimer() {
-  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+  if (!activeGame || activeGame.isPaused || activeGame.awaitingTimeCapsule || activeGame.solutionRevealed) return;
 
   if (activeGame.mode === 'multiplayer') {
     stepBotsSimulation();
@@ -4154,6 +4566,7 @@ function tickTimer() {
     if (me && !me.finishedAll) {
       if (activeGame.timeLeftSec > 0) {
         activeGame.timeLeftSec--;
+        activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
         if (activeGame.timeLeftSec === 0) {
           showToast('⏰ 本題倒數歸零！自動跳轉下一題');
           advanceMultiplayerPlayerStage(0);
@@ -4168,6 +4581,7 @@ function tickTimer() {
   if (activeGame.mode === 'daily') {
     if (activeGame.timeLeftSec > 0) {
       activeGame.timeLeftSec--;
+      activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
       if (activeGame.timeLeftSec === 0) {
         showToast('⏰ 每日賽本題時間歸零！自動進入下一題');
         advanceDailyTournamentStage(0);
@@ -4178,23 +4592,31 @@ function tickTimer() {
     return;
   }
 
-  if (!activeGame.isOvertime) {
-    if (activeGame.timeLeftSec > 0) {
-      activeGame.timeLeftSec--;
-      if (activeGame.timeLeftSec === 0) {
-        activeGame.isOvertime = true;
-        showToast('⏰ 倒數歸零！進入加時保底模式（仍可賺取獎勵）');
-      }
+  if (activeGame.mode === 'tutorial') {
+    const now = Date.now();
+    if (activeGame.radarBox && now > activeGame.radarBox.expiresAt) {
+      activeGame.radarBox = null;
+      scheduleDrawBoard();
     }
-  } else {
-    activeGame.overtimeSec++;
+    return;
+  }
+
+  if (activeGame.timeLeftSec > 0) {
+    activeGame.timeLeftSec--;
+    activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
+    if (activeGame.timeLeftSec === 0) {
+      updateTimerUI();
+      triggerHaptic([30, 40, 30]);
+      openTimeCapsulePrompt();
+      return;
+    }
   }
   updateTimerUI();
 
   const now = Date.now();
   if (activeGame.radarBox && now > activeGame.radarBox.expiresAt) {
     activeGame.radarBox = null;
-    drawBoard();
+    scheduleDrawBoard();
   }
 }
 
@@ -4209,6 +4631,12 @@ function updateTimerUI() {
   const box = document.getElementById('timerBox');
   const disp = document.getElementById('timerDisplay');
   const icon = document.getElementById('timerIcon');
+  if (activeGame.mode === 'tutorial') {
+    box.style.display = 'none';
+    box.classList.remove('overtime');
+    return;
+  }
+  box.style.display = 'inline-flex';
   if (!activeGame.isOvertime) {
     box.classList.remove('overtime');
     icon.textContent = '⏱️';
@@ -4221,7 +4649,7 @@ function updateTimerUI() {
 }
 
 function togglePause() {
-  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' || activeGame.solutionRevealed) return;
+  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' || activeGame.mode === 'tutorial' || activeGame.solutionRevealed) return;
   activeGame.isPaused = !activeGame.isPaused;
   const shield = document.getElementById('pauseShield');
   const btn = document.getElementById('btnPause');
@@ -4240,6 +4668,7 @@ function setToolMode(mode) {
   document.getElementById('modeCrossBtn').classList.toggle('active', mode === 'cross');
   document.getElementById('mpModeLineBtn').classList.toggle('active', mode === 'line');
   document.getElementById('mpModeCrossBtn').classList.toggle('active', mode === 'cross');
+  if (hoverEdge) scheduleDrawBoard();
 }
 
 function cloneEdges(h, v) {
@@ -4598,10 +5027,13 @@ function handlePuzzleVictory() {
     earnedCoins = basePay + speedBonus + noItemBonus;
 
     saveData.coins += earnedCoins;
+    const elapsedSec = Math.max(0, typeof g.elapsedSec === 'number' ? g.elapsedSec : (g.finalTimeSec - remSec));
     const st = saveData.stats[g.diffKey];
     st.cleared += 1;
     st.totalRemainingSec += remSec;
     if (remSec > st.bestRemainingSec) st.bestRemainingSec = remSec;
+    st.totalElapsedSec = (st.totalElapsedSec || 0) + elapsedSec;
+    if (!st.bestElapsedSec || elapsedSec < st.bestElapsedSec) st.bestElapsedSec = elapsedSec;
 
     uploadSoloStatToCloud(g.diffKey);
 
@@ -4685,31 +5117,96 @@ function exitToLobby(targetView = 'lobby') {
  */
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-let metrics = { pad: 20, cellSize: 44, dpr: 1 };
+let metrics = { pad: 20, cellSize: 44, dpr: 1, width: 0, height: 0 };
+let themeColorCache = null;
+let drawRafId = 0;
+let lastHapticAt = 0;
+let victoryCheckTimer = null;
 
-function resizeCanvas() {
+function triggerHaptic(pattern = 8) {
+  try {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (typeof pattern === 'number') {
+      const now = Date.now();
+      if (now - lastHapticAt < 28) return;
+      lastHapticAt = now;
+    }
+    navigator.vibrate(pattern);
+  } catch (_) {}
+}
+
+function refreshThemeColorCache() {
+  const cs = getComputedStyle(document.body);
+  themeColorCache = {
+    grid: cs.getPropertyValue('--board-grid').trim(),
+    dot: cs.getPropertyValue('--board-dot').trim(),
+    line: cs.getPropertyValue('--board-line').trim(),
+    draft: cs.getPropertyValue('--board-draft').trim(),
+    cross: cs.getPropertyValue('--board-cross').trim(),
+    clue: cs.getPropertyValue('--board-clue').trim(),
+    done: cs.getPropertyValue('--board-clue-done').trim(),
+    err: cs.getPropertyValue('--board-clue-err').trim(),
+    itemReveal: cs.getPropertyValue('--item-reveal-line').trim(),
+    itemRevealNode: cs.getPropertyValue('--item-reveal-node').trim(),
+    itemMine: cs.getPropertyValue('--item-mine-cross').trim(),
+    itemMineBg: cs.getPropertyValue('--item-mine-bg').trim()
+  };
+}
+
+function scheduleDrawBoard() {
+  if (drawRafId) return;
+  drawRafId = requestAnimationFrame(() => {
+    drawRafId = 0;
+    drawBoard();
+  });
+}
+
+function resizeCanvas(force = false) {
   if (!activeGame) return;
   const stage = document.getElementById('boardStage');
   if (!stage || stage.clientWidth < 40 || stage.clientHeight < 40) return;
 
-  const availW = Math.max(200, stage.clientWidth - 14);
-  const availH = Math.max(200, stage.clientHeight - 14);
+  const cs = getComputedStyle(stage);
+  const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const availW = Math.max(120, stage.clientWidth - padX - 4);
+  const availH = Math.max(120, stage.clientHeight - padY - 4);
+  const minAvail = Math.min(availW, availH);
 
-  const pad = Math.max(14, Math.min(22, Math.floor(Math.min(availW, availH) * 0.055)));
+  // Adaptive board margin: tighter on small screens to maximize playable cell size on 10x10 / 12x12
+  const pad = minAvail < 300
+    ? Math.max(10, Math.floor(minAvail * 0.042))
+    : Math.max(14, Math.min(22, Math.floor(minAvail * 0.052)));
+
   const cellW = Math.floor((availW - pad * 2) / activeGame.cols);
   const cellH = Math.floor((availH - pad * 2) / activeGame.rows);
-  const cellSize = Math.max(18, Math.min(cellW, cellH));
+  const cellSize = Math.max(14, Math.min(cellW, cellH));
 
   const width = cellSize * activeGame.cols + pad * 2;
   const height = cellSize * activeGame.rows + pad * 2;
-  const dpr = window.devicePixelRatio || 1;
+  // Cap DPR at 2.5 to keep mobile GPU rendering silky smooth
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+  if (!force && metrics.width === width && metrics.height === height && metrics.dpr === dpr && metrics.cellSize === cellSize && metrics.pad === pad) {
+    return;
+  }
 
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
 
-  metrics = { pad, cellSize, dpr };
+  metrics = { pad, cellSize, dpr, width, height };
+}
+
+function handleViewportBoardResize() {
+  if (activeGame && document.getElementById('view-arena').classList.contains('active')) {
+    resizeCanvas();
+    scheduleDrawBoard();
+  }
+  if (mpMatch) {
+    renderMultiplayerStandings();
+  }
 }
 
 if (typeof ResizeObserver !== 'undefined') {
@@ -4721,22 +5218,17 @@ if (typeof ResizeObserver !== 'undefined') {
       cancelAnimationFrame(resizeRaf);
       resizeRaf = requestAnimationFrame(() => {
         resizeCanvas();
-        drawBoard();
+        scheduleDrawBoard();
       });
     });
     boardResizeObserver.observe(boardStageEl);
   }
 }
 
-window.addEventListener('resize', () => {
-  if (activeGame && document.getElementById('view-arena').classList.contains('active')) {
-    resizeCanvas();
-    drawBoard();
-  }
-  if (mpMatch) {
-    renderMultiplayerStandings();
-  }
-});
+window.addEventListener('resize', handleViewportBoardResize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', handleViewportBoardResize);
+}
 
 function getCSSVar(name) {
   return getComputedStyle(document.body).getPropertyValue(name).trim();
@@ -4744,6 +5236,7 @@ function getCSSVar(name) {
 
 function drawBoard() {
   if (!activeGame) return;
+  if (!themeColorCache) refreshThemeColorCache();
   const { rows, cols, playerH, playerV, lockedH, lockedV, clues, draftSnapshot, radarBox, errorHighlight, solutionRevealed } = activeGame;
   const { pad, cellSize, dpr } = metrics;
   const analysis = analyzeBoardState();
@@ -4751,18 +5244,18 @@ function drawBoard() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
 
-  const cGrid = getCSSVar('--board-grid');
-  const cDot = getCSSVar('--board-dot');
-  const cLine = getCSSVar('--board-line');
-  const cDraft = getCSSVar('--board-draft');
-  const cCross = getCSSVar('--board-cross');
-  const cClue = getCSSVar('--board-clue');
-  const cDone = getCSSVar('--board-clue-done');
-  const cErr = getCSSVar('--board-clue-err');
-  const cItemReveal = getCSSVar('--item-reveal-line');
-  const cItemRevealNode = getCSSVar('--item-reveal-node');
-  const cItemMine = getCSSVar('--item-mine-cross');
-  const cItemMineBg = getCSSVar('--item-mine-bg');
+  const cGrid = themeColorCache.grid;
+  const cDot = themeColorCache.dot;
+  const cLine = themeColorCache.line;
+  const cDraft = themeColorCache.draft;
+  const cCross = themeColorCache.cross;
+  const cClue = themeColorCache.clue;
+  const cDone = themeColorCache.done;
+  const cErr = themeColorCache.err;
+  const cItemReveal = themeColorCache.itemReveal;
+  const cItemRevealNode = themeColorCache.itemRevealNode;
+  const cItemMine = themeColorCache.itemMine;
+  const cItemMineBg = themeColorCache.itemMineBg;
   const isNeon = saveData.unlocks.activeTheme === 'devils_plan_neon';
 
   // 1. Subtle background guide grid
@@ -4850,20 +5343,36 @@ function drawBoard() {
     ctx.strokeRect(pad + cMin * cellSize, pad + rMin * cellSize, (cMax - cMin + 1) * cellSize, (rMax - rMin + 1) * cellSize);
   }
 
-  // 3. Hover edge hint
+  // 3. Hover edge hint (tool-aware preview on desktop)
   if (hoverEdge && isEdgeInBounds(hoverEdge) && !isDragging && !solutionRevealed && !isEdgeLocked(hoverEdge)) {
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
-    ctx.lineWidth = Math.max(5, cellSize * 0.16);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    if (hoverEdge.type === 'h') {
-      ctx.moveTo(pad + hoverEdge.c * cellSize, pad + hoverEdge.r * cellSize);
-      ctx.lineTo(pad + (hoverEdge.c + 1) * cellSize, pad + hoverEdge.r * cellSize);
+    const x1 = pad + hoverEdge.c * cellSize;
+    const y1 = pad + hoverEdge.r * cellSize;
+    const x2 = hoverEdge.type === 'h' ? x1 + cellSize : x1;
+    const y2 = hoverEdge.type === 'v' ? y1 + cellSize : y1;
+    ctx.save();
+    if (toolMode === 'cross') {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const s = Math.max(4, cellSize * 0.12);
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.42)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(mx - s, my - s);
+      ctx.lineTo(mx + s, my + s);
+      ctx.moveTo(mx + s, my - s);
+      ctx.lineTo(mx - s, my + s);
+      ctx.stroke();
     } else {
-      ctx.moveTo(pad + hoverEdge.c * cellSize, pad + hoverEdge.r * cellSize);
-      ctx.lineTo(pad + hoverEdge.c * cellSize, pad + (hoverEdge.r + 1) * cellSize);
+      ctx.strokeStyle = isNeon ? 'rgba(0, 240, 255, 0.28)' : 'rgba(37, 99, 235, 0.22)';
+      ctx.lineWidth = Math.max(5, cellSize * 0.16);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
     }
-    ctx.stroke();
+    ctx.restore();
   }
 
   // 4. Clue Numbers
@@ -5007,9 +5516,17 @@ function drawBoard() {
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  if (analysis.isWin && !solutionRevealed) {
-    setTimeout(() => {
-      if (activeGame && !activeGame.solutionRevealed && analyzeBoardState().isWin) handlePuzzleVictory();
+  if (analysis.isWin && !solutionRevealed && !activeGame._victoryScheduled) {
+    activeGame._victoryScheduled = true;
+    clearTimeout(victoryCheckTimer);
+    victoryCheckTimer = setTimeout(() => {
+      victoryCheckTimer = null;
+      if (activeGame && !activeGame.solutionRevealed && analyzeBoardState().isWin) {
+        triggerHaptic([15, 40, 25]);
+        handlePuzzleVictory();
+      } else if (activeGame) {
+        activeGame._victoryScheduled = false;
+      }
     }, 100);
   }
 }
@@ -5102,10 +5619,15 @@ canvas.addEventListener('pointerdown', e => {
   if (!edge) return;
 
   if (isEdgeLocked(edge)) {
+    triggerHaptic(18);
     showToast('🔒 此為道具鎖定的確定標記，無法再更改！');
     return;
   }
 
+  if (e.pointerType === 'touch') {
+    e.preventDefault();
+    hoverEdge = null;
+  }
   canvas.setPointerCapture(e.pointerId);
   pushUndoSnapshot();
 
@@ -5119,11 +5641,12 @@ canvas.addEventListener('pointerdown', e => {
   }
 
   setEdgeValue(edge, dragTargetState);
+  triggerHaptic(8);
   isDragging = true;
   lastDraggedEdgeKey = `${edge.type}:${edge.r},${edge.c}`;
   updateMyMultiplayerProgress();
   checkTutorialStepAutoAdvance();
-  drawBoard();
+  scheduleDrawBoard();
 });
 
 canvas.addEventListener('pointermove', e => {
@@ -5136,7 +5659,7 @@ canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') {
       if (hoverEdge) {
         hoverEdge = null;
-        drawBoard();
+        scheduleDrawBoard();
       }
       return;
     }
@@ -5145,7 +5668,7 @@ canvas.addEventListener('pointermove', e => {
     const newKey = h ? `${h.type}:${h.r},${h.c}` : '';
     if (prevKey !== newKey) {
       hoverEdge = h;
-      drawBoard();
+      scheduleDrawBoard();
     }
     return;
   }
@@ -5158,9 +5681,10 @@ canvas.addEventListener('pointermove', e => {
   lastDraggedEdgeKey = key;
   if (getEdgeValue(edge) !== dragTargetState) {
     setEdgeValue(edge, dragTargetState);
+    triggerHaptic(6);
     updateMyMultiplayerProgress();
     checkTutorialStepAutoAdvance();
-    drawBoard();
+    scheduleDrawBoard();
   }
 });
 
@@ -5172,6 +5696,15 @@ canvas.addEventListener('pointerup', () => {
 canvas.addEventListener('pointercancel', () => {
   isDragging = false;
   lastDraggedEdgeKey = null;
+  hoverEdge = null;
+  scheduleDrawBoard();
+});
+
+canvas.addEventListener('pointerleave', () => {
+  if (!isDragging && hoverEdge) {
+    hoverEdge = null;
+    scheduleDrawBoard();
+  }
 });
 
 /**
@@ -5383,6 +5916,10 @@ function useInGameItem(key) {
       );
     }
   } else if (key === 'timeCapsule') {
+    if (activeGame.mode === 'tutorial') {
+      showToast('教學模式無時間限制，無需使用時間膠囊！');
+      return;
+    }
     if (activeGame.timeCapsuleUsed >= 2) {
       showToast('本局時間膠囊已達使用上限（2 次）！');
       return;
@@ -5482,6 +6019,7 @@ function applyTheme() {
   const t = saveData.unlocks.activeTheme;
   if (t === 'default_light') document.body.removeAttribute('data-theme');
   else document.body.setAttribute('data-theme', t);
+  refreshThemeColorCache();
 }
 
 function updateHeaderUI() {
@@ -5678,6 +6216,13 @@ function renderLobbyView() {
 }
 
 function renderShopView() {
+  const shopSection = document.getElementById('view-shop');
+  const featuresCard = document.getElementById('shopFeaturesCard');
+  const allFeaturesUnlocked = Object.values(saveData.unlocks.features).every(Boolean);
+  if (shopSection && featuresCard) {
+    if (allFeaturesUnlocked) shopSection.appendChild(featuresCard);
+    else shopSection.prepend(featuresCard);
+  }
   const draftUnlocked = saveData.unlocks.features.draftCheckpoint;
   document.getElementById('shopFeaturesGrid').innerHTML = `
     <div class="shop-card">
@@ -5729,15 +6274,25 @@ function renderShopView() {
 function renderStatsView() {
   document.getElementById('statsTableBody').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
     const st = saveData.stats[cfg.key];
-    const avgSec = st.cleared > 0 ? (st.totalRemainingSec / st.cleared).toFixed(1) + ' 秒' : '—';
-    const bestSec = st.cleared > 0 ? formatSeconds(st.bestRemainingSec) : '—';
+    const avgElapsed = st.cleared > 0
+      ? (st.totalElapsedSec > 0
+        ? Math.round(st.totalElapsedSec / st.cleared)
+        : Math.max(0, Math.round(cfg.baseTimeSec - (st.totalRemainingSec / st.cleared))))
+      : 0;
+    const bestElapsed = st.cleared > 0
+      ? (st.bestElapsedSec > 0
+        ? Math.round(st.bestElapsedSec)
+        : Math.max(0, Math.round(cfg.baseTimeSec - st.bestRemainingSec)))
+      : 0;
+    const avgStr = st.cleared > 0 ? `<strong>${formatSeconds(avgElapsed)}</strong> (${avgElapsed}s)` : '—';
+    const bestStr = st.cleared > 0 ? `<strong>${formatSeconds(bestElapsed)}</strong> (${bestElapsed}s)` : '—';
     const qualified = st.cleared >= 10;
     return `
       <tr>
         <td><strong>${cfg.name}</strong> (${cfg.rows}×${cfg.cols})</td>
         <td><strong>${formatCompactNumber(st.cleared)}</strong> 題</td>
-        <td>${avgSec}</td>
-        <td>${bestSec}</td>
+        <td>${avgStr}</td>
+        <td>${bestStr}</td>
         <td>
           ${qualified
             ? `<span style="color:var(--success); font-weight:700;">✅ 已具極速榜資格</span>`
@@ -5825,6 +6380,74 @@ async function bootstrapApp() {
     openNicknameModal();
   }
 }
+
+// Desktop Keyboard Shortcuts
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+
+  if (e.key === 'Escape') {
+    const activeModal = document.querySelector('.modal-backdrop.active');
+    if (activeModal && activeModal.id === 'timeCapsulePromptModal') {
+      return;
+    }
+    if (activeModal && activeModal.id) {
+      activeModal.classList.remove('active');
+      return;
+    }
+    const checkup = document.getElementById('checkupPanel');
+    if (checkup && checkup.classList.contains('active')) {
+      closeCheckupPanel();
+    }
+    return;
+  }
+
+  const inArena = document.getElementById('view-arena')?.classList.contains('active');
+  if (!inArena || !activeGame) return;
+
+  if (document.querySelector('.modal-backdrop.active')) return;
+
+  const isMod = e.ctrlKey || e.metaKey;
+  const k = e.key.toLowerCase();
+
+  if (isMod && k === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redoMove();
+    else undoMove();
+    return;
+  }
+  if (isMod && k === 'y') {
+    e.preventDefault();
+    redoMove();
+    return;
+  }
+  if (isMod || e.altKey) return;
+
+  if (e.code === 'Space' || k === 'x') {
+    e.preventDefault();
+    setToolMode(toolMode === 'line' ? 'cross' : 'line');
+    return;
+  }
+  if (k === '1') {
+    setToolMode('line');
+    return;
+  }
+  if (k === '2') {
+    setToolMode('cross');
+    return;
+  }
+  if (k === 'p') {
+    togglePause();
+    return;
+  }
+  if (k === 'd' && activeGame.mode !== 'multiplayer' && !activeGame.solutionRevealed && !activeGame.isPaused) {
+    handleDraftButton();
+    return;
+  }
+  if (k === 'b' && (activeGame.mode === 'solo' || activeGame.mode === 'tutorial') && !activeGame.solutionRevealed && !activeGame.isPaused) {
+    openBagModal();
+  }
+});
 
 bootstrapApp();
 </script>
