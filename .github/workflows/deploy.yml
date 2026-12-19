@@ -24,13 +24,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inject GitHub Secrets into index.html
+      - name: Inject GitHub Secrets into index.html and copy assets
         env:
           GAS_URL: ${{ secrets.GAS_WEB_APP_URL }}
           GAS_TOKEN: ${{ secrets.GAS_API_TOKEN }}
         run: |
           mkdir -p dist
           cp puzzles_bank.json dist/
+          for f in manifest.json sw.js icon.svg; do
+            if [ -f "$f" ]; then
+              cp "$f" dist/
+              echo "✅ 已複製 PWA 資源：$f"
+            else
+              echo "⚠️ 找不到選用 PWA 資源：$f（略過）"
+            fi
+          done
           python3 - << 'EOF'
           import os, sys
 
