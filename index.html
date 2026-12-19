@@ -1583,14 +1583,22 @@
     }
 
     /* ===== V2 MODERN UX, MOBILE GUARDS & JUICE ===== */
-    html, body {
+    html {
       width: 100%;
       max-width: 100%;
-      overflow-x: hidden;
-      overscroll-behavior: none;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+      background-color: var(--bg-app);
+    }
+    body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      overflow-y: visible;
       overscroll-behavior-x: none;
       overscroll-behavior-y: none;
-      touch-action: pan-y manipulation;
+      touch-action: manipulation;
+      -webkit-overflow-scrolling: touch;
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
