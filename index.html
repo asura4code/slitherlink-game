@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>【無限數迴】 圍籬笆 | Slitherlink Tactical Edition</title>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="點開即玩的邏輯解謎網頁遊戲｜每日同題挑戰、60秒閃電戰、好友幽靈對決與多人連線競速" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="數迴圍籬笆" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <style>
     :root {
       --bg-app: #f1f5f9;
@@ -1572,6 +1581,339 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* ===== V2 MODERN UX, MOBILE GUARDS & JUICE ===== */
+    html, body {
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    input, textarea, select, [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    .sticky-header {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    body.in-arena .arena-card {
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* New Gen Z Themes */
+    [data-theme="cyber_violet"] {
+      --bg-app: #0d0618;
+      --bg-card: #180c2e;
+      --bg-sub: #251347;
+      --text-main: #f5f3ff;
+      --text-muted: #a78bfa;
+      --border-color: #3b1f6e;
+      --primary: #d946ef;
+      --primary-hover: #c026d3;
+      --primary-soft: rgba(217, 70, 239, 0.2);
+      --accent: #facc15;
+      --star-filled: #facc15;
+      --star-empty: #6d28d9;
+      --success: #4ade80;
+      --danger: #fb7185;
+      --board-bg: #120824;
+      --board-dot: #c4b5fd;
+      --board-grid: #2e1854;
+      --board-line: #f0abfc;
+      --board-draft: #facc15;
+      --board-cross: #7c3aed;
+      --board-clue: #ede9fe;
+      --board-clue-done: #4ade80;
+      --board-clue-err: #fb7185;
+      --item-reveal-line: #34d399;
+      --item-reveal-node: #facc15;
+      --item-mine-cross: #fb7185;
+      --item-mine-bg: rgba(251, 113, 133, 0.16);
+      --shadow: 0 6px 24px rgba(139, 92, 246, 0.24);
+    }
+    [data-theme="matcha_latte"] {
+      --bg-app: #f3f0e6;
+      --bg-card: #fcfaf4;
+      --bg-sub: #eae5d5;
+      --text-main: #2d3a2c;
+      --text-muted: #687765;
+      --border-color: #d6ceb9;
+      --primary: #4f772d;
+      --primary-hover: #3b5a22;
+      --primary-soft: #dce8cf;
+      --accent: #d4a373;
+      --star-filled: #c98a3f;
+      --star-empty: #b7b19f;
+      --success: #386641;
+      --danger: #bc4749;
+      --board-bg: #fffdf8;
+      --board-dot: #4a5748;
+      --board-grid: #ddd6c5;
+      --board-line: #386641;
+      --board-draft: #b5651d;
+      --board-cross: #a7a08d;
+      --board-clue: #2d3a2c;
+      --board-clue-done: #588157;
+      --board-clue-err: #bc4749;
+      --item-reveal-line: #2a9d8f;
+      --item-reveal-node: #e9c46a;
+      --item-mine-cross: #bc4749;
+      --item-mine-bg: rgba(188, 71, 73, 0.12);
+      --shadow: 0 4px 16px rgba(45, 58, 44, 0.08);
+    }
+    [data-theme="retro_terminal"] {
+      --bg-app: #030a04;
+      --bg-card: #071409;
+      --bg-sub: #0d2411;
+      --text-main: #7dff8b;
+      --text-muted: #3d9e49;
+      --border-color: #194d21;
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-soft: rgba(34, 197, 94, 0.16);
+      --accent: #facc15;
+      --star-filled: #facc15;
+      --star-empty: #1e5c27;
+      --success: #4ade80;
+      --danger: #ff5c5c;
+      --board-bg: #040d05;
+      --board-dot: #4ade80;
+      --board-grid: #133b19;
+      --board-line: #86efac;
+      --board-draft: #facc15;
+      --board-cross: #2f7d3a;
+      --board-clue: #bbf7d0;
+      --board-clue-done: #4ade80;
+      --board-clue-err: #ff5c5c;
+      --item-reveal-line: #2dd4bf;
+      --item-reveal-node: #facc15;
+      --item-mine-cross: #ff5c5c;
+      --item-mine-bg: rgba(255, 92, 92, 0.16);
+      --shadow: 0 4px 20px rgba(34, 197, 94, 0.15);
+    }
+
+    /* Hero Quick-Start Card */
+    .hero-quick-card {
+      background: linear-gradient(135deg, var(--primary-soft), var(--bg-card) 58%);
+      border: 1.5px solid var(--primary);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .hero-level-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 190px;
+    }
+    .hero-lv-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.85rem;
+      padding: 5px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+    .hero-xp-box { flex: 1; min-width: 110px; }
+    .hero-xp-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .hero-xp-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border-color);
+      overflow: hidden;
+    }
+    .hero-xp-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.35s ease;
+    }
+    .hero-streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #d97706;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      white-space: nowrap;
+    }
+    [data-theme="devils_plan_neon"] .hero-streak-pill,
+    [data-theme="cyber_violet"] .hero-streak-pill,
+    [data-theme="retro_terminal"] .hero-streak-pill {
+      color: #fbbf24;
+    }
+    .hero-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 520px) {
+      .hero-actions-grid { grid-template-columns: 1fr; }
+    }
+    .hero-cta-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+    .hero-cta-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    .hero-cta-btn:active { transform: scale(0.98); }
+    .hero-cta-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .hero-cta-btn.blitz {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      border-color: #f59e0b;
+      color: #fff;
+    }
+    .hero-cta-title { font-size: 0.92rem; font-weight: 800; line-height: 1.2; }
+    .hero-cta-sub { font-size: 0.72rem; opacity: 0.88; font-weight: 600; }
+
+    /* PWA Install Banner */
+    .pwa-install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px dashed var(--primary);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+    }
+    .pwa-install-banner.show { display: flex; }
+
+    /* Juice: Combo floating badge, Ghost strip, Shake & Particle Canvas */
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .combo-badge {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 7;
+      pointer-events: none;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+      opacity: 0;
+      transform: scale(0.75) translateY(-6px);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .combo-badge.show {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+    .ghost-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(139, 92, 246, 0.14);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+    }
+    .ghost-banner.active { display: flex; }
+    .blitz-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(239, 68, 68, 0.18));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+    }
+    .blitz-banner.active { display: flex; }
+    @keyframes boardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      45% { transform: translateX(5px); }
+      70% { transform: translateX(-3px); }
+      85% { transform: translateX(3px); }
+    }
+    .board-shake {
+      animation: boardShake 0.28s ease;
+    }
+    .sound-toggle-pill {
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .btn-share {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-share:hover { opacity: 0.92; }
   </style>
 </head>
 <body>
@@ -1581,7 +1923,7 @@
   <header class="topbar">
     <div class="brand">
       <span>【無限數迴】 圍籬笆</span>
-      <span class="brand-badge">v1.0</span>
+      <span class="brand-badge">v2.0</span>
     </div>
     <div class="player-bar">
       <button class="pill nickname-pill" onclick="openNicknameModal()" title="點擊修改暱稱">
@@ -1599,6 +1941,7 @@
         </svg>
         <span id="uiCoins">0</span>
       </div>
+      <button class="pill sound-toggle-pill" id="btnSoundToggle" onclick="toggleSound()" title="開關音效">🔊</button>
       <!-- Cloud Indicator Light Only -->
       <button class="pill cloud-pill" id="btnCloudStatus" onclick="syncCloudLeaderboards(true)" title="雲端未連線">
         ☁️ <span class="status-dot offline" id="uiCloudDot"></span>
@@ -1624,6 +1967,46 @@
   <main class="container">
     <!-- VIEW 1: SOLO LOBBY -->
     <section id="view-lobby" class="view active">
+      <!-- PWA Install Banner -->
+      <div class="pwa-install-banner" id="pwaInstallBanner">
+        <span>📲 將《數迴・圍籬笆》加入主畫面，享受全螢幕秒開體驗！</span>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="btn-primary" style="padding:5px 10px; font-size:0.76rem;" onclick="triggerPwaInstall()">安裝</button>
+          <button class="btn-outline" style="padding:5px 8px; font-size:0.76rem;" onclick="dismissPwaBanner()">×</button>
+        </div>
+      </div>
+
+      <!-- Hero Quick-Start Card -->
+      <div class="hero-quick-card" id="heroQuickCard">
+        <div class="hero-top-row">
+          <div class="hero-level-wrap">
+            <span class="hero-lv-badge" id="heroLvBadge">Lv.1</span>
+            <div class="hero-xp-box">
+              <div class="hero-xp-label">
+                <span id="heroTitleText">圍籬新手</span>
+                <span id="heroXpText" style="color:var(--text-muted);">0 / 100 XP</span>
+              </div>
+              <div class="hero-xp-bar"><div class="hero-xp-fill" id="heroXpFill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <span class="hero-streak-pill" id="heroStreakPill">🔥 連勝 0 天</span>
+        </div>
+        <div class="hero-actions-grid">
+          <button class="hero-cta-btn primary" onclick="startQuickPlay()">
+            <span class="hero-cta-title">⚡ 秒開一局</span>
+            <span class="hero-cta-sub" id="heroQuickSub">自動挑選最適難度・免等待</span>
+          </button>
+          <button class="hero-cta-btn" onclick="switchView('daily')">
+            <span class="hero-cta-title">🗓 今日挑戰</span>
+            <span class="hero-cta-sub" id="heroDailySub">全服同題 3 連戰</span>
+          </button>
+          <button class="hero-cta-btn blitz" onclick="startBlitzMode()">
+            <span class="hero-cta-title">🔥 60s 閃電戰</span>
+            <span class="hero-cta-sub" id="heroBlitzSub">最高紀錄：0 題連破</span>
+          </button>
+        </div>
+      </div>
+
       <div class="card" id="tutorialCard">
         <div class="section-title">
           <span>🎓 新手任務（完成任務領取金幣）</span>
@@ -1645,7 +2028,10 @@
       <div class="card">
         <div class="section-title">
           <span>🗓 今日挑戰</span>
-          <span class="pill" id="dailyDateBadge" style="color:var(--primary); font-weight:700;">挑戰日期</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span class="hero-streak-pill" id="dailyStreakBadge">🔥 連勝 0 天</span>
+            <span class="pill" id="dailyDateBadge" style="color:var(--primary); font-weight:700;">挑戰日期</span>
+          </div>
         </div>
         <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 12px 0; line-height:1.55;">
           每日台灣時間 <code>00:00</code> 更新挑戰題目，共 3 題（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>），每位玩家每日擁有 <strong>1 次挑戰機會</strong>，完賽後成績將上傳至全服風雲榜（允許使用已解鎖的草稿試錯功能，無法使用道具與解答）。
@@ -1656,7 +2042,10 @@
             <div id="dailyStatusTitle" style="font-weight:800; font-size:0.96rem;">今日尚未參賽</div>
             <div id="dailyStatusSub" style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;">完成 3 題連戰即可獲得完賽獎勵 +1500 金幣並登錄全服日榜！</div>
           </div>
-          <button class="btn-primary" id="btnStartDaily" onclick="startDailyTournament()">🚀 開始挑戰</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-share" id="btnShareDaily" onclick="shareDailySummary()" style="display:none;">📋 分享今日戰績</button>
+            <button class="btn-primary" id="btnStartDaily" onclick="startDailyTournament()">🚀 開始挑戰</button>
+          </div>
         </div>
       </div>
 
@@ -1736,6 +2125,9 @@
             <button class="room-code-badge" id="mmRoomCodeBadge" onclick="copyRoomCode()" title="點擊複製 5 碼房間編號">
               房號：00000 📋
             </button>
+            <button class="btn-outline" style="padding:4px 9px; font-size:0.76rem;" onclick="copyRoomInviteLink()" title="複製可直接加入的邀請網址">
+              🔗 複製邀請連結
+            </button>
             <span class="pill" style="color:var(--primary); font-weight:700;" id="mmPlayerCountBadge">1 / 6 位選手</span>
           </div>
         </div>
@@ -1782,6 +2174,18 @@
         <!-- Unified 5-Star Difficulty Indicator Directly Above Board -->
         <div class="arena-diff-bar" id="arenaDiffBar"></div>
 
+        <!-- Ghost Challenge Opponent Strip -->
+        <div class="ghost-banner" id="ghostBanner">
+          <span id="ghostBannerText">👻 挑戰好友紀錄中</span>
+          <span id="ghostBannerDiff"></span>
+        </div>
+
+        <!-- 60s Blitz Mode Strip -->
+        <div class="blitz-banner" id="blitzBanner">
+          <span id="blitzBannerCleared">🔥 連破 0 題</span>
+          <span id="blitzBannerBest">最高紀錄：0 題</span>
+        </div>
+
         <!-- Tutorial Rule Hint -->
         <div class="tutorial-hint-strip" id="tutorialHintStrip"></div>
 
@@ -1815,6 +2219,8 @@
         <!-- Interactive Canvas Board -->
         <div class="board-stage" id="boardStage">
           <canvas id="gameCanvas"></canvas>
+          <canvas id="fxCanvas"></canvas>
+          <div class="combo-badge" id="comboBadge">🔥 2x 連擊！</div>
 
           <!-- Anti-Cheat Blur Overlay (Solo Only) -->
           <div class="pause-shield" id="pauseShield">
@@ -1952,8 +2358,9 @@
         </div>
 
         <div class="sub-tabs" id="lbTypeTabs">
-          <button class="sub-tab-btn active" onclick="selectLeaderboardType('speed', this)">⚡ 極速大師榜（滿 10 場平均花費時間）</button>
-          <button class="sub-tab-btn" onclick="selectLeaderboardType('cleared', this)">🏅 勤奮解謎榜（累計破關數）</button>
+          <button class="sub-tab-btn active" onclick="selectLeaderboardType('weekly', this)">📅 每週衝榜（每週一重置）</button>
+          <button class="sub-tab-btn" onclick="selectLeaderboardType('speed', this)">⚡ 極速大師榜（滿 10 場）</button>
+          <button class="sub-tab-btn" onclick="selectLeaderboardType('cleared', this)">🏅 勤奮解謎榜（總通關）</button>
         </div>
 
         <div style="overflow-x:auto;">
@@ -2122,8 +2529,9 @@
       <h2 id="resTitle" style="margin:0 0 6px 0;">圍籬閉合成功！</h2>
       <p id="resSubtitle" style="margin:0 0 14px 0; color:var(--text-muted); font-size:0.9rem;"></p>
       <div id="resBreakdown" style="background:var(--bg-sub); border:1px solid var(--border-color); border-radius:12px; padding:12px; text-align:left; font-size:0.86rem; line-height:1.65; margin-bottom:16px;"></div>
-      <div style="display:flex; gap:10px; justify-content:center;">
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
         <button class="btn-outline" onclick="closeResultAndLobby()">返回大廳</button>
+        <button class="btn-share" id="btnShareResult" onclick="shareLastResult()" style="display:none;">📋 分享戰績</button>
         <button class="btn-primary" id="btnNextChallenge" onclick="playNextSameMode()">再來一題 →</button>
       </div>
     </div>
@@ -2179,11 +2587,17 @@ const DEFAULT_SAVE = {
   playerUUID: generateUUID(),
   nickname: '',
   coins: 150,
+  xp: 0,
+  soundEnabled: true,
+  blitzBestCleared: 0,
+  analyticsLocal: {},
   tutorialCompleted: [],
   dailyTournament: {
     completedDate: '',
     lastScoreSec: 0,
-    lastElapsedSec: null
+    lastElapsedSec: null,
+    streak: 0,
+    bestStreak: 0
   },
   unlocks: {
     difficulties: ['beginner'],
@@ -2307,11 +2721,13 @@ function updateCloudBadgeUI(state = 'offline') {
  * ============================================================================
  */
 let cloudCache = {
+  weekKey: '',
   globalScores: [],
+  weeklyScores: [],
   dailyScores: []
 };
 let selectedLbDiff = 'beginner';
-let selectedLbType = 'speed';
+let selectedLbType = 'weekly';
 
 function getTaiwanDateKey() {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -2383,7 +2799,9 @@ async function syncCloudLeaderboards(showNotify = false) {
     const res = await fetch(reqUrl);
     const data = await res.json();
     if (data && data.status === 'ok') {
+      cloudCache.weekKey = data.weekKey || '';
       cloudCache.globalScores = data.globalScores || [];
+      cloudCache.weeklyScores = data.weeklyScores || [];
       cloudCache.dailyScores = data.dailyScores || [];
       updateCloudBadgeUI('online');
       renderCloudLeaderboardTable();
@@ -2401,7 +2819,18 @@ async function syncCloudLeaderboards(showNotify = false) {
   }
 }
 
-async function uploadSoloStatToCloud(diffKey) {
+const MIN_ELAPSED_SEC_BY_DIFF = {
+  beginner: 5,
+  normal: 12,
+  hard: 25,
+  master: 45
+};
+
+async function uploadSoloStatToCloud(diffKey, runElapsedSec = null) {
+  if (typeof runElapsedSec === 'number' && runElapsedSec < (MIN_ELAPSED_SEC_BY_DIFF[diffKey] || 5)) {
+    showToast('⚠️ 偵測到異常過關速度，本局不予計入雲端排行榜');
+    return;
+  }
   const st = saveData.stats[diffKey];
   const cfg = DIFFICULTY_CONFIG[diffKey];
   const avgSec = st.cleared > 0 ? Number((st.totalRemainingSec / st.cleared).toFixed(1)) : 0;
@@ -2424,7 +2853,8 @@ async function uploadSoloStatToCloud(diffKey) {
     bestRemainingSec: st.bestRemainingSec,
     totalElapsedSec: st.totalElapsedSec || 0,
     avgElapsedSec,
-    bestElapsedSec
+    bestElapsedSec,
+    runElapsedSec: typeof runElapsedSec === 'number' ? Math.round(runElapsedSec) : null
   });
 }
 
@@ -2456,9 +2886,11 @@ function renderCloudLeaderboardTable() {
     return Math.max(0, Math.round(baseLimitSec - Number(r.bestRemainingSec || 0)));
   };
 
-  const list = cloudCache.globalScores.filter(r => r.difficulty === selectedLbDiff);
+  const isWeekly = selectedLbType === 'weekly';
+  const baseList = isWeekly ? (cloudCache.weeklyScores || []) : (cloudCache.globalScores || []);
+  const list = baseList.filter(r => r.difficulty === selectedLbDiff);
   const myLocal = saveData.stats[selectedLbDiff];
-  if (myLocal && myLocal.cleared > 0 && !list.some(r => r.playerUUID === saveData.playerUUID)) {
+  if (!isWeekly && myLocal && myLocal.cleared > 0 && !list.some(r => r.playerUUID === saveData.playerUUID)) {
     const myAvgRem = Number((myLocal.totalRemainingSec / myLocal.cleared).toFixed(1));
     list.push({
       playerUUID: saveData.playerUUID,
@@ -2485,9 +2917,10 @@ function renderCloudLeaderboardTable() {
   }
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted); text-align:center; padding:16px;">
-      ${selectedLbType === 'speed' ? '此難度尚無滿 10 場入榜的全服玩家' : '目前尚無全服戰績紀錄'}
-    </td></tr>`;
+    const emptyMsg = selectedLbType === 'speed'
+      ? '此難度尚無滿 10 場入榜的全服玩家'
+      : (selectedLbType === 'weekly' ? '本週此難度尚無衝榜紀錄，快搶下本週第一！' : '目前尚無全服戰績紀錄');
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted); text-align:center; padding:16px;">${emptyMsg}</td></tr>`;
     return;
   }
 
@@ -2530,14 +2963,25 @@ function renderDailyTournamentView() {
     ? Math.round(saveData.dailyTournament.lastElapsedSec)
     : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
 
+  const streakEl = document.getElementById('dailyStreakBadge');
+  const curStreak = Number(saveData.dailyTournament.streak || 0);
+  const bestStreak = Number(saveData.dailyTournament.bestStreak || 0);
+  if (streakEl) {
+    streakEl.textContent = bestStreak > curStreak ? `🔥 連勝 ${curStreak} 天（最佳 ${bestStreak}）` : `🔥 連勝 ${curStreak} 天`;
+  }
+  const shareDailyBtn = document.getElementById('btnShareDaily');
+  if (shareDailyBtn) {
+    shareDailyBtn.style.display = playedToday ? 'inline-block' : 'none';
+  }
+
   if (playedToday) {
     titleEl.textContent = `✅ 您已完成今日錦標賽！累計花費時間：${formatSeconds(myDailyElapsed)}`;
-    subEl.textContent = '每日限正式挑戰 1 次，明日台灣時間 00:00 將發布全新題組！';
+    subEl.textContent = `距離明日題目更新還剩 ${getMidnightCountdownText()}（台灣時間 00:00 重置）`;
     btn.disabled = true;
     btn.textContent = '今日已完賽';
   } else {
     titleEl.textContent = '🔥 今日挑戰開放中（3 題連戰）';
-    subEl.textContent = '連續完成入門 → 普通 → 困難三道題目，立即獲得 +1500 金幣並登錄全服日榜！';
+    subEl.textContent = `連續完成入門 → 普通 → 困難三題，領 +1500 金幣與 XP！（更新倒數 ${getMidnightCountdownText()}）`;
     btn.disabled = false;
     btn.textContent = '🚀 開始挑戰';
   }
@@ -2643,10 +3087,28 @@ async function advanceDailyTournamentStage(remSec) {
   const dateKey = dailySession.dateKey;
   const rewardCoins = 1500 + Math.floor(totalSec * 0.1);
 
+  const prevDate = saveData.dailyTournament.completedDate;
+  const yesterdayKey = getTaiwanDateKeyOffset(-1);
+  if (prevDate === yesterdayKey) {
+    saveData.dailyTournament.streak = Number(saveData.dailyTournament.streak || 0) + 1;
+  } else if (prevDate !== dateKey) {
+    saveData.dailyTournament.streak = 1;
+  }
+  if (saveData.dailyTournament.streak > Number(saveData.dailyTournament.bestStreak || 0)) {
+    saveData.dailyTournament.bestStreak = saveData.dailyTournament.streak;
+  }
   saveData.dailyTournament.completedDate = dateKey;
   saveData.dailyTournament.lastScoreSec = totalSec;
   saveData.dailyTournament.lastElapsedSec = totalElapsedSec;
   saveData.coins += rewardCoins;
+  addPlayerXp(120 + Math.min(80, saveData.dailyTournament.streak * 10));
+  trackEvent('daily_win', { dateKey, elapsedSec: totalElapsedSec, streak: saveData.dailyTournament.streak });
+  lastSharePayload = {
+    type: 'daily',
+    dateKey,
+    elapsedSec: totalElapsedSec,
+    streak: saveData.dailyTournament.streak
+  };
   persistSave();
 
   await postToGas({
@@ -2664,9 +3126,14 @@ async function advanceDailyTournamentStage(remSec) {
   document.getElementById('resSubtitle').textContent = `賽程日期：${dateKey}・成績已同步至全服日榜`;
   document.getElementById('resBreakdown').innerHTML = `
     <div>• 三題累計花費時間：<strong>${formatSeconds(totalElapsedSec)} (${totalElapsedSec}s)</strong></div>
-    <div>• 錦標賽完賽獎勵：<strong>+${formatCompactNumber(rewardCoins)} 金幣</strong></div>
+    <div>• 每日連勝紀錄：<strong>🔥 連續 ${saveData.dailyTournament.streak} 天</strong>（最佳 ${saveData.dailyTournament.bestStreak} 天）</div>
+    <div>• 錦標賽完賽獎勵：<strong>+${formatCompactNumber(rewardCoins)} 金幣</strong> &nbsp;|&nbsp; <strong>+${120 + Math.min(80, saveData.dailyTournament.streak * 10)} XP</strong></div>
     <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
   `;
+  const shareBtn = document.getElementById('btnShareResult');
+  if (shareBtn) shareBtn.style.display = 'inline-block';
+  playSfx('win');
+  burstConfetti(48);
 
   const nextBtn = document.getElementById('btnNextChallenge');
   nextBtn.style.display = 'inline-block';
@@ -3188,7 +3655,9 @@ function buildPuzzleInstance(diffKey, customRng = null, options = {}) {
     bifurcationDepth: evalRes.bifurcationDepth,
     baseRewardCoins: evalRes.baseRewardCoins,
     coinMultiplier: evalRes.coinMultiplier,
-    totalSolEdges
+    totalSolEdges,
+    rot,
+    flipH
   };
 }
 
@@ -3493,7 +3962,18 @@ function startLobbyPolling() {
 function copyRoomCode() {
   if (!mmRoom) return;
   navigator.clipboard?.writeText(mmRoom.roomCode);
+  trackEvent('copy_room_code', { roomCode: mmRoom.roomCode });
   showToast(`📋 已複製 5 碼房間編號：${mmRoom.roomCode}`);
+}
+
+function copyRoomInviteLink() {
+  if (!mmRoom) return;
+  const baseUrl = window.location.origin + window.location.pathname;
+  const inviteUrl = `${baseUrl}?room=${encodeURIComponent(mmRoom.roomCode)}`;
+  const msg = `來跟我玩一場《數迴・圍籬笆》！點連結直接進房（房號 ${mmRoom.roomCode}）：\n${inviteUrl}`;
+  navigator.clipboard?.writeText(msg).catch(() => {});
+  trackEvent('share_click', { type: 'room_invite', roomCode: mmRoom.roomCode });
+  showToast(`🔗 已複製房間邀請連結！快貼到 LINE / Discord 吧`);
 }
 
 async function leaveMultiplayerRoom() {
@@ -4191,6 +4671,9 @@ function startDifficultyGame(diffKey) {
   initGameSession({
     mode: 'standard',
     diffKey,
+    puzzleId: pz.puzzleId || '',
+    rot: pz.rot ?? 0,
+    flipH: pz.flipH ? 1 : 0,
     title: `${cfg.name} ${pz.rows}×${pz.cols}`,
     tutorialHint: '',
     rows: pz.rows,
@@ -4285,6 +4768,15 @@ function initGameSession(cfg) {
   const isMp = cfg.mode === 'multiplayer';
   const isDaily = cfg.mode === 'daily';
   const isTutorial = cfg.mode === 'tutorial';
+  const isBlitz = cfg.mode === 'blitz';
+  resetComboState();
+  activeGame.maxCombo = 0;
+  activeGame.completedCluesSet = new Set();
+  updateGhostBanner();
+  updateBlitzBanner();
+  if (!isTutorial && !isBlitz) {
+    trackEvent('game_start', { mode: cfg.mode, diff: cfg.diffKey, star: cfg.starRating || 0 });
+  }
   document.getElementById('tabArena').style.display = 'inline-block';
   document.getElementById('arenaTitle').textContent = cfg.title;
   renderArenaDifficultyBar(cfg);
@@ -4295,12 +4787,12 @@ function initGameSession(cfg) {
   document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
 
-  document.getElementById('btnPause').style.display = (isMp || isDaily || isTutorial) ? 'none' : 'inline-block';
+  document.getElementById('btnPause').style.display = (isMp || isDaily || isTutorial || isBlitz) ? 'none' : 'inline-block';
   document.getElementById('timerBox').style.display = isTutorial ? 'none' : 'inline-flex';
   document.getElementById('soloControlDeck').style.display = isMp ? 'none' : 'flex';
   document.getElementById('mpControlDeck').style.display = isMp ? 'flex' : 'none';
-  document.getElementById('btnBag').style.display = isDaily ? 'none' : 'flex';
-  document.getElementById('btnRevealSol').style.display = isDaily ? 'none' : 'flex';
+  document.getElementById('btnBag').style.display = (isDaily || isBlitz) ? 'none' : 'flex';
+  document.getElementById('btnRevealSol').style.display = (isDaily || isBlitz) ? 'none' : 'flex';
 
   const actionRow = document.getElementById('soloActionRow');
   actionRow.classList.toggle('solo-6', !isDaily);
@@ -4578,6 +5070,23 @@ function tickTimer() {
     return;
   }
 
+  if (activeGame.mode === 'blitz') {
+    if (activeGame.timeLeftSec > 0) {
+      activeGame.timeLeftSec--;
+      activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
+      if (activeGame.timeLeftSec <= 10 && activeGame.timeLeftSec > 0) {
+        playSfx('tick');
+      }
+      if (activeGame.timeLeftSec === 0) {
+        updateTimerUI();
+        finishBlitzMode();
+        return;
+      }
+    }
+    updateTimerUI();
+    return;
+  }
+
   if (activeGame.mode === 'daily') {
     if (activeGame.timeLeftSec > 0) {
       activeGame.timeLeftSec--;
@@ -4612,6 +5121,7 @@ function tickTimer() {
     }
   }
   updateTimerUI();
+  updateGhostBanner();
 
   const now = Date.now();
   if (activeGame.radarBox && now > activeGame.radarBox.expiresAt) {
@@ -4977,6 +5487,11 @@ function handlePuzzleVictory() {
     return;
   }
 
+  if (activeGame.mode === 'blitz') {
+    advanceBlitzStage();
+    return;
+  }
+
   clearInterval(timerInterval);
   const g = activeGame;
   let breakdownHtml = '';
@@ -5024,9 +5539,12 @@ function handlePuzzleVictory() {
     const mult = typeof g.coinMultiplier === 'number' ? g.coinMultiplier : cfg.coinMultiplier;
     const speedBonus = Math.floor(remSec * mult);
     const noItemBonus = g.usedItemsCount === 0 ? Math.round((basePay + speedBonus) * 0.2) : 0;
-    earnedCoins = basePay + speedBonus + noItemBonus;
+    const comboBonus = Math.min(80, (g.maxCombo || 0) >= 3 ? (g.maxCombo * 5) : 0);
+    earnedCoins = basePay + speedBonus + noItemBonus + comboBonus;
+    const earnedXp = ({ beginner: 25, normal: 45, hard: 80, master: 130 }[g.diffKey] || 25) + (g.usedItemsCount === 0 ? 10 : 0);
 
     saveData.coins += earnedCoins;
+    addPlayerXp(earnedXp);
     const elapsedSec = Math.max(0, typeof g.elapsedSec === 'number' ? g.elapsedSec : (g.finalTimeSec - remSec));
     const st = saveData.stats[g.diffKey];
     st.cleared += 1;
@@ -5035,7 +5553,29 @@ function handlePuzzleVictory() {
     st.totalElapsedSec = (st.totalElapsedSec || 0) + elapsedSec;
     if (!st.bestElapsedSec || elapsedSec < st.bestElapsedSec) st.bestElapsedSec = elapsedSec;
 
-    uploadSoloStatToCloud(g.diffKey);
+    uploadSoloStatToCloud(g.diffKey, elapsedSec);
+    trackEvent('game_win', { mode: 'standard', diff: g.diffKey, elapsedSec, maxCombo: g.maxCombo || 0 });
+
+    const beatGhostText = (activeGhostChallenge && activeGhostChallenge.targetSec > 0)
+      ? (elapsedSec < activeGhostChallenge.targetSec
+        ? `<div style="color:var(--success); font-weight:800; margin-top:6px;">👻 擊敗好友 ${escapeHtml(activeGhostChallenge.name)}！（快了 ${formatSeconds(activeGhostChallenge.targetSec - elapsedSec)}）</div>`
+        : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">👻 好友 ${escapeHtml(activeGhostChallenge.name)} 紀錄為 ${formatSeconds(activeGhostChallenge.targetSec)}，再試一次就能超越！</div>`)
+      : '';
+    lastSharePayload = {
+      type: 'solo',
+      diffKey: g.diffKey,
+      diffName: cfg.name,
+      rows: g.rows,
+      cols: g.cols,
+      puzzleId: g.puzzleId || '',
+      rot: g.rot ?? 0,
+      flipH: g.flipH ? 1 : 0,
+      elapsedSec,
+      maxCombo: g.maxCombo || 0,
+      starText: g.starText || ''
+    };
+    const shareBtn = document.getElementById('btnShareResult');
+    if (shareBtn) shareBtn.style.display = 'inline-block';
 
     let unlockMsg = '';
     const nextMap = { beginner: 'normal', normal: 'hard', hard: 'master' };
@@ -5060,12 +5600,21 @@ function handlePuzzleVictory() {
       <div>• 通關獎勵：<strong>+${formatCompactNumber(basePay)} 金幣</strong></div>
       <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${formatCompactNumber(speedBonus)} 金幣</strong></div>
       <div>• 無道具加成 (+20%)：<strong>+${formatCompactNumber(noItemBonus)} 金幣</strong></div>
+      ${comboBonus > 0 ? `<div>• 連擊加成 (${g.maxCombo}x Combo)：<strong>+${comboBonus} 金幣</strong></div>` : ''}
+      <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong></div>
       <hr style="border:none; border-top:1px solid var(--border-color); margin:6px 0;" />
       <div style="font-size:1rem; color:var(--accent);">• 本局總計獲得：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
+      ${beatGhostText}
       ${unlockMsg}
     `;
   }
 
+  if (g.mode === 'tutorial') {
+    const shareBtn = document.getElementById('btnShareResult');
+    if (shareBtn) shareBtn.style.display = 'none';
+  }
+  playSfx('win');
+  burstConfetti(38);
   persistSave();
   document.getElementById('resBreakdown').innerHTML = breakdownHtml;
   document.getElementById('resultModal').classList.add('active');
@@ -5083,7 +5632,11 @@ function playNextSameMode() {
     const nextTut = TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
     if (nextTut) startTutorial(nextTut.id);
     else exitToLobby('lobby');
+  } else if (activeGame.mode === 'blitz') {
+    startBlitzMode();
   } else {
+    activeGhostChallenge = null;
+    trackEvent('game_retry', { diff: activeGame.diffKey });
     startDifficultyGame(activeGame.diffKey);
   }
 }
@@ -5103,6 +5656,11 @@ function exitToLobby(targetView = 'lobby') {
   activeGame = null;
   mpMatch = null;
   dailySession = null;
+  blitzSession = null;
+  activeGhostChallenge = null;
+  resetComboState();
+  updateGhostBanner();
+  updateBlitzBanner();
   document.getElementById('tabArena').style.display = 'none';
   document.getElementById('mpStandingsBar').classList.remove('active');
   document.getElementById('solutionBanner').classList.remove('active');
@@ -5642,6 +6200,8 @@ canvas.addEventListener('pointerdown', e => {
 
   setEdgeValue(edge, dragTargetState);
   triggerHaptic(8);
+  playSfx(dragTargetState === 1 ? 'draw' : (dragTargetState === 2 ? 'cross' : 'erase'));
+  checkJuiceClueEvents();
   isDragging = true;
   lastDraggedEdgeKey = `${edge.type}:${edge.r},${edge.c}`;
   updateMyMultiplayerProgress();
@@ -5682,6 +6242,8 @@ canvas.addEventListener('pointermove', e => {
   if (getEdgeValue(edge) !== dragTargetState) {
     setEdgeValue(edge, dragTargetState);
     triggerHaptic(6);
+    playSfx(dragTargetState === 1 ? 'draw' : (dragTargetState === 2 ? 'cross' : 'erase'));
+    checkJuiceClueEvents();
     updateMyMultiplayerProgress();
     checkTutorialStepAutoAdvance();
     scheduleDrawBoard();
@@ -5723,7 +6285,10 @@ const SHOP_ITEMS = [
 const SHOP_THEMES = [
   { key: 'default_light', name: '極簡白晝（預設）', price: 0, desc: '清爽高對比棋盤配色，適合長時間專注推演。' },
   { key: 'devils_plan_neon', name: '暗黑霓虹', price: 0, desc: '深邃黑曜底色搭配青藍發光電子圍籬與專屬光暈特效。' },
-  { key: 'pink_bubble', name: '粉紅泡泡', price: 0, desc: '夢幻草莓牛奶粉嫩背景搭配莓果深紅高對比線條與數字。' }
+  { key: 'pink_bubble', name: '粉紅泡泡', price: 0, desc: '夢幻草莓牛奶粉嫩背景搭配莓果深紅高對比線條與數字。' },
+  { key: 'cyber_violet', name: '賽博紫夜 ✨', price: 0, desc: 'Z 世代電競紫黑底色搭配螢光洋紅電子線，夜晚解題超有感。' },
+  { key: 'matcha_latte', name: '抹茶拿鐵 🍵', price: 0, desc: '溫潤燕麥奶底色與森綠線條，低飽和護眼日系文青風。' },
+  { key: 'retro_terminal', name: '復古終端 👾', price: 0, desc: '經典 CRT 綠磷黑底終端機配色，極客感拉滿。' }
 ];
 
 function updateBagButtonUI() {
@@ -6027,6 +6592,12 @@ function updateHeaderUI() {
   const uiCoinsEl = document.getElementById('uiCoins');
   uiCoinsEl.textContent = formatCompactNumber(saveData.coins);
   uiCoinsEl.title = `${saveData.coins.toLocaleString()} 金幣`;
+  const soundBtn = document.getElementById('btnSoundToggle');
+  if (soundBtn) {
+    soundBtn.textContent = saveData.soundEnabled !== false ? '🔊' : '🔇';
+    soundBtn.title = saveData.soundEnabled !== false ? '音效已開啟（點擊靜音）' : '已靜音（點擊開啟音效）';
+  }
+  updateHeroQuickCardUI();
 }
 
 function switchView(viewName) {
@@ -6376,9 +6947,688 @@ async function bootstrapApp() {
   } else {
     updateCloudBadgeUI('offline');
   }
+  // 零摩擦進場：不強制彈出暱稱視窗，自動指派友善預設暱稱，點擊頂部膠囊隨時可改
   if (!saveData.nickname) {
-    openNicknameModal();
+    const randNum = Math.floor(1000 + Math.random() * 9000);
+    saveData.nickname = `圍籬玩家#${randNum}`;
+    persistSave();
   }
+  updateHeroQuickCardUI();
+  trackEvent('first_load', { hasGas: Boolean(getGasUrl()) });
+  registerPwaServiceWorker();
+  handleUrlDeepLinks();
+  setInterval(() => {
+    const dailyView = document.getElementById('view-daily');
+    if (dailyView && dailyView.classList.contains('active')) {
+      renderDailyTournamentView();
+    }
+  }, 1000);
+}
+
+/**
+ * ============================================================================
+ * 11. V2 MODERN FEATURES: AUDIO, PARTICLES, COMBO, BLITZ, XP, SHARE, GHOST, PWA, ANALYTICS
+ * ============================================================================
+ */
+let audioCtx = null;
+let comboCount = 0;
+let lastClueDoneAt = 0;
+let comboHideTimer = null;
+let blitzSession = null;
+let activeGhostChallenge = null;
+let lastSharePayload = null;
+let deferredInstallPrompt = null;
+let fxParticles = [];
+let fxRafId = 0;
+
+function ensureAudioCtx() {
+  if (saveData.soundEnabled === false) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function toggleSound() {
+  saveData.soundEnabled = saveData.soundEnabled === false ? true : false;
+  persistSave();
+  if (saveData.soundEnabled) {
+    playSfx('click');
+    showToast('🔊 已開啟音效');
+  } else {
+    showToast('🔇 已靜音');
+  }
+}
+
+function playSfx(type) {
+  const ctxAudio = ensureAudioCtx();
+  if (!ctxAudio) return;
+  const now = ctxAudio.currentTime;
+  const playTone = (freq, dur, wave = 'sine', gainVal = 0.08, delay = 0) => {
+    const osc = ctxAudio.createOscillator();
+    const g = ctxAudio.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now + delay);
+    g.gain.setValueAtTime(0.0001, now + delay);
+    g.gain.exponentialRampToValueAtTime(gainVal, now + delay + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+    osc.connect(g);
+    g.connect(ctxAudio.destination);
+    osc.start(now + delay);
+    osc.stop(now + delay + dur + 0.02);
+  };
+
+  if (type === 'draw') {
+    const pitch = 320 + Math.min(180, comboCount * 18);
+    playTone(pitch, 0.065, 'triangle', 0.06);
+  } else if (type === 'cross') {
+    playTone(220, 0.045, 'sine', 0.035);
+  } else if (type === 'erase') {
+    playTone(190, 0.055, 'sine', 0.03);
+  } else if (type === 'click') {
+    playTone(520, 0.04, 'triangle', 0.04);
+  } else if (type === 'tick') {
+    playTone(880, 0.05, 'sine', 0.04);
+  } else if (type === 'clueDone') {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+    const f = scale[Math.min(scale.length - 1, Math.max(0, comboCount - 1))];
+    playTone(f, 0.14, 'sine', 0.075);
+    playTone(f * 1.5, 0.18, 'sine', 0.04, 0.035);
+  } else if (type === 'clueErr') {
+    playTone(165, 0.12, 'sawtooth', 0.045);
+    triggerBoardShake();
+  } else if (type === 'win') {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      playTone(f, 0.28, 'triangle', 0.08, idx * 0.07);
+    });
+  }
+}
+
+function triggerBoardShake() {
+  const stage = document.getElementById('boardStage');
+  if (!stage) return;
+  stage.classList.remove('board-shake');
+  void stage.offsetWidth;
+  stage.classList.add('board-shake');
+}
+
+function getTaiwanDateKeyOffset(offsetDays = 0) {
+  const target = new Date(Date.now() + offsetDays * 86400000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(target);
+  const y = parts.find(p => p.type === 'year').value;
+  const m = parts.find(p => p.type === 'month').value;
+  const d = parts.find(p => p.type === 'day').value;
+  return `${y}-${m}-${d}`;
+}
+
+function getMidnightCountdownText() {
+  const nowParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Taipei',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(new Date());
+  const hh = Number(nowParts.find(p => p.type === 'hour').value) || 0;
+  const mm = Number(nowParts.find(p => p.type === 'minute').value) || 0;
+  const ss = Number(nowParts.find(p => p.type === 'second').value) || 0;
+  const left = Math.max(0, 86400 - (hh * 3600 + mm * 60 + ss));
+  const h = String(Math.floor(left / 3600)).padStart(2, '0');
+  const m = String(Math.floor((left % 3600) / 60)).padStart(2, '0');
+  const s = String(left % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+// Level & XP Progression
+const LEVEL_TITLES = [
+  { minLv: 1, title: '圍籬新手' },
+  { minLv: 3, title: '線段學徒' },
+  { minLv: 6, title: '閉環獵手' },
+  { minLv: 10, title: '邏輯駭客' },
+  { minLv: 15, title: '數迴達人' },
+  { minLv: 22, title: '迴路宗師' }
+];
+
+function computeLevelInfo(xpVal = 0) {
+  let lv = 1;
+  let rem = Math.max(0, Math.floor(xpVal));
+  let req = 100;
+  while (rem >= req) {
+    rem -= req;
+    lv++;
+    req = Math.round(100 + (lv - 1) * 35);
+  }
+  let title = LEVEL_TITLES[0].title;
+  for (const t of LEVEL_TITLES) {
+    if (lv >= t.minLv) title = t.title;
+  }
+  return { lv, title, curXp: rem, nextXp: req, pct: Math.min(100, Math.round((rem / req) * 100)) };
+}
+
+function addPlayerXp(amount) {
+  const prevLv = computeLevelInfo(saveData.xp || 0).lv;
+  saveData.xp = (saveData.xp || 0) + Math.max(0, Math.floor(amount));
+  const newInfo = computeLevelInfo(saveData.xp);
+  if (newInfo.lv > prevLv) {
+    showToast(`🎊 升級啦！Lv.${newInfo.lv}「${newInfo.title}」`);
+    burstConfetti(32);
+  }
+  updateHeroQuickCardUI();
+}
+
+function updateHeroQuickCardUI() {
+  const info = computeLevelInfo(saveData.xp || 0);
+  const lvEl = document.getElementById('heroLvBadge');
+  const titleEl = document.getElementById('heroTitleText');
+  const xpEl = document.getElementById('heroXpText');
+  const fillEl = document.getElementById('heroXpFill');
+  const streakEl = document.getElementById('heroStreakPill');
+  const dailySub = document.getElementById('heroDailySub');
+  const blitzSub = document.getElementById('heroBlitzSub');
+  const quickSub = document.getElementById('heroQuickSub');
+
+  if (lvEl) lvEl.textContent = `Lv.${info.lv}`;
+  if (titleEl) titleEl.textContent = info.title;
+  if (xpEl) xpEl.textContent = `${info.curXp} / ${info.nextXp} XP`;
+  if (fillEl) fillEl.style.width = `${info.pct}%`;
+  const streak = Number(saveData.dailyTournament?.streak || 0);
+  if (streakEl) streakEl.textContent = `🔥 連勝 ${streak} 天`;
+  if (dailySub) {
+    const playedToday = saveData.dailyTournament?.completedDate === getTaiwanDateKey();
+    dailySub.textContent = playedToday ? '今日已完賽・點擊看榜' : '全服同題 3 連戰・領 +1500 金幣';
+  }
+  if (blitzSub) {
+    blitzSub.textContent = `最高紀錄：${Number(saveData.blitzBestCleared || 0)} 題連破`;
+  }
+  if (quickSub) {
+    const unlocked = saveData.unlocks?.difficulties || ['beginner'];
+    const topDiff = unlocked[unlocked.length - 1] || 'beginner';
+    const name = DIFFICULTY_CONFIG[topDiff]?.name || '入門';
+    quickSub.textContent = `直接開玩「${name}」・免等待`;
+  }
+}
+
+// Combo & Clue Spark FX
+function resetComboState() {
+  comboCount = 0;
+  lastClueDoneAt = 0;
+  const badge = document.getElementById('comboBadge');
+  if (badge) badge.classList.remove('show');
+  clearTimeout(comboHideTimer);
+}
+
+function showComboBadge(count) {
+  const badge = document.getElementById('comboBadge');
+  if (!badge) return;
+  badge.textContent = `🔥 ${count}x 連擊！`;
+  badge.classList.add('show');
+  clearTimeout(comboHideTimer);
+  comboHideTimer = setTimeout(() => badge.classList.remove('show'), 1800);
+}
+
+function checkJuiceClueEvents() {
+  if (!activeGame || !activeGame.clues) return;
+  const g = activeGame;
+  if (!g.completedCluesSet) g.completedCluesSet = new Set();
+  const rows = g.rows, cols = g.cols;
+  let newlyCompleted = [];
+  let hasNewErr = false;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const clue = g.clues[r][c];
+      if (clue < 0) continue;
+      const cnt = (g.playerH[r][c] === 1 ? 1 : 0)
+        + (g.playerH[r + 1][c] === 1 ? 1 : 0)
+        + (g.playerV[r][c] === 1 ? 1 : 0)
+        + (g.playerV[r][c + 1] === 1 ? 1 : 0);
+      const key = `${r},${c}`;
+      if (cnt === clue && !g.completedCluesSet.has(key)) {
+        g.completedCluesSet.add(key);
+        newlyCompleted.push({ r, c });
+      } else if (cnt !== clue && g.completedCluesSet.has(key)) {
+        g.completedCluesSet.delete(key);
+      }
+      if (cnt > clue) {
+        const errKey = `err:${r},${c}`;
+        if (!g.completedCluesSet.has(errKey)) {
+          g.completedCluesSet.add(errKey);
+          hasNewErr = true;
+        }
+      } else {
+        g.completedCluesSet.delete(`err:${r},${c}`);
+      }
+    }
+  }
+
+  if (newlyCompleted.length > 0) {
+    const now = Date.now();
+    if (now - lastClueDoneAt <= 6000) comboCount += newlyCompleted.length;
+    else comboCount = newlyCompleted.length;
+    lastClueDoneAt = now;
+    if (comboCount > (g.maxCombo || 0)) g.maxCombo = comboCount;
+    playSfx('clueDone');
+    if (comboCount >= 2) showComboBadge(comboCount);
+    newlyCompleted.forEach(pos => {
+      const cx = metrics.pad + (pos.c + 0.5) * metrics.cellSize;
+      const cy = metrics.pad + (pos.r + 0.5) * metrics.cellSize;
+      spawnSparks(cx, cy, 8);
+    });
+  } else if (hasNewErr) {
+    comboCount = 0;
+    playSfx('clueErr');
+  }
+}
+
+function syncFxCanvasSize() {
+  const fx = document.getElementById('fxCanvas');
+  if (!fx) return null;
+  const stage = document.getElementById('boardStage');
+  const w = stage ? stage.clientWidth : fx.clientWidth;
+  const h = stage ? stage.clientHeight : fx.clientHeight;
+  if (fx.width !== w || fx.height !== h) {
+    fx.width = w;
+    fx.height = h;
+  }
+  return fx;
+}
+
+function spawnSparks(x, y, count = 10) {
+  const fx = syncFxCanvasSize();
+  if (!fx) return;
+  const colors = ['#10b981', '#38bdf8', '#fbbf24', '#f472b6'];
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const speed = 1.6 + Math.random() * 2.4;
+    fxParticles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.6,
+      life: 1,
+      decay: 0.04 + Math.random() * 0.025,
+      size: 2.5 + Math.random() * 2.5,
+      color: colors[i % colors.length],
+      shape: 'circle'
+    });
+  }
+  startFxLoop();
+}
+
+function burstConfetti(count = 36) {
+  const fx = syncFxCanvasSize();
+  if (!fx) return;
+  const colors = ['#06b6d4', '#fbbf24', '#10b981', '#f472b6', '#a855f7', '#3b82f6'];
+  const w = fx.width || 320;
+  for (let i = 0; i < count; i++) {
+    fxParticles.push({
+      x: w * (0.2 + Math.random() * 0.6),
+      y: 24 + Math.random() * 30,
+      vx: (Math.random() - 0.5) * 6,
+      vy: -2.2 - Math.random() * 3.5,
+      gravity: 0.14,
+      life: 1,
+      decay: 0.012 + Math.random() * 0.008,
+      size: 5 + Math.random() * 4,
+      color: colors[i % colors.length],
+      shape: 'rect',
+      rot: Math.random() * Math.PI
+    });
+  }
+  startFxLoop();
+}
+
+function startFxLoop() {
+  if (fxRafId) return;
+  const step = () => {
+    const fx = syncFxCanvasSize();
+    if (!fx) { fxRafId = 0; return; }
+    const fctx = fx.getContext('2d');
+    fctx.clearRect(0, 0, fx.width, fx.height);
+    fxParticles = fxParticles.filter(p => p.life > 0.02);
+    for (const p of fxParticles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.gravity) p.vy += p.gravity;
+      p.life -= p.decay;
+      fctx.save();
+      fctx.globalAlpha = Math.max(0, p.life);
+      fctx.fillStyle = p.color;
+      if (p.shape === 'rect') {
+        p.rot += 0.12;
+        fctx.translate(p.x, p.y);
+        fctx.rotate(p.rot);
+        fctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      } else {
+        fctx.beginPath();
+        fctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fctx.fill();
+      }
+      fctx.restore();
+    }
+    if (fxParticles.length > 0) {
+      fxRafId = requestAnimationFrame(step);
+    } else {
+      fxRafId = 0;
+    }
+  };
+  fxRafId = requestAnimationFrame(step);
+}
+
+// Quick Play & 60s Blitz Mode
+function startQuickPlay() {
+  const unlocked = saveData.unlocks?.difficulties || ['beginner'];
+  const pick = unlocked[unlocked.length - 1] || 'beginner';
+  playSfx('click');
+  trackEvent('mode_select', { mode: 'quick_play', diff: pick });
+  startDifficultyGame(pick);
+}
+
+function startBlitzMode() {
+  playSfx('click');
+  activeGhostChallenge = null;
+  blitzSession = { cleared: 0, totalElapsedSec: 0 };
+  trackEvent('mode_select', { mode: 'blitz' });
+  launchBlitzPuzzle(60);
+}
+
+function launchBlitzPuzzle(timeLeftSec) {
+  const pz = buildPuzzleInstance('beginner');
+  initGameSession({
+    mode: 'blitz',
+    diffKey: 'beginner',
+    title: `🔥 60s 閃電戰｜第 ${blitzSession.cleared + 1} 題`,
+    tutorialHint: '',
+    rows: pz.rows,
+    cols: pz.cols,
+    solutionH: pz.solutionH,
+    solutionV: pz.solutionV,
+    clues: pz.clues,
+    finalTimeSec: timeLeftSec,
+    starRating: pz.starRating,
+    starText: pz.starText,
+    difficultyScore: pz.difficultyScore,
+    clueDensity: pz.clueDensity,
+    bifurcationDepth: pz.bifurcationDepth,
+    baseRewardCoins: 20,
+    coinMultiplier: 0
+  });
+}
+
+function advanceBlitzStage() {
+  if (!blitzSession || !activeGame) return;
+  blitzSession.cleared += 1;
+  blitzSession.totalElapsedSec += (activeGame.elapsedSec || 0);
+  const newTimeLeft = Math.min(90, (activeGame.timeLeftSec || 0) + 8);
+  playSfx('clueDone');
+  burstConfetti(18);
+  showToast(`⚡ 第 ${blitzSession.cleared} 題破關！時間 +8 秒`);
+  launchBlitzPuzzle(newTimeLeft);
+}
+
+function finishBlitzMode() {
+  if (!blitzSession) return;
+  clearInterval(timerInterval);
+  const cleared = blitzSession.cleared;
+  const isNewBest = cleared > Number(saveData.blitzBestCleared || 0);
+  if (isNewBest) saveData.blitzBestCleared = cleared;
+  const earnedCoins = cleared * 25 + (isNewBest && cleared > 0 ? 100 : 0);
+  const earnedXp = 15 + cleared * 20;
+  saveData.coins += earnedCoins;
+  addPlayerXp(earnedXp);
+  trackEvent('blitz_end', { cleared, isNewBest });
+  lastSharePayload = {
+    type: 'blitz',
+    cleared,
+    best: saveData.blitzBestCleared
+  };
+  persistSave();
+  playSfx('win');
+  if (cleared > 0) burstConfetti(42);
+
+  document.getElementById('resEmoji').textContent = cleared >= 3 ? '🔥' : '⚡';
+  document.getElementById('resTitle').textContent = '60s 閃電戰結算！';
+  document.getElementById('resSubtitle').textContent = isNewBest && cleared > 0
+    ? '🎊 刷新個人最高紀錄！'
+    : `目前最高紀錄：${saveData.blitzBestCleared} 題連破`;
+  document.getElementById('resBreakdown').innerHTML = `
+    <div>• 本局連破題數：<strong>${cleared} 題</strong></div>
+    <div>• 閃電戰金幣獎勵：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
+    <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong>（就算 0 題也有保底累積！）</div>
+  `;
+  const shareBtn = document.getElementById('btnShareResult');
+  if (shareBtn) shareBtn.style.display = 'inline-block';
+  const nextBtn = document.getElementById('btnNextChallenge');
+  nextBtn.style.display = 'inline-block';
+  nextBtn.textContent = '🔥 再戰一局 →';
+  nextBtn.onclick = () => {
+    document.getElementById('resultModal').classList.remove('active');
+    startBlitzMode();
+  };
+  document.getElementById('resultModal').classList.add('active');
+}
+
+function updateBlitzBanner() {
+  const bar = document.getElementById('blitzBanner');
+  if (!bar) return;
+  if (activeGame && activeGame.mode === 'blitz' && blitzSession) {
+    bar.classList.add('active');
+    document.getElementById('blitzBannerCleared').textContent = `🔥 連破 ${blitzSession.cleared} 題（每破 +8 秒）`;
+    document.getElementById('blitzBannerBest').textContent = `最高：${saveData.blitzBestCleared || 0} 題`;
+  } else {
+    bar.classList.remove('active');
+  }
+}
+
+// Ghost Challenge Banner & Deep Links
+function updateGhostBanner() {
+  const bar = document.getElementById('ghostBanner');
+  if (!bar) return;
+  if (activeGhostChallenge && activeGame && activeGame.mode === 'standard') {
+    bar.classList.add('active');
+    const diff = (activeGhostChallenge.targetSec || 0) - (activeGame.elapsedSec || 0);
+    document.getElementById('ghostBannerText').textContent = `👻 挑戰「${activeGhostChallenge.name}」紀錄：${formatSeconds(activeGhostChallenge.targetSec)}`;
+    document.getElementById('ghostBannerDiff').textContent = diff >= 0 ? `剩 ${formatSeconds(diff)} 超越` : `落後 ${formatSeconds(-diff)}`;
+  } else {
+    bar.classList.remove('active');
+  }
+}
+
+function startGhostChallenge(diffKey, puzzleId, rot, flipH, targetSec, challengerName) {
+  const pool = ACTIVE_PUZZLE_BANK[diffKey] || [];
+  const found = pool.find(item => String(item.puzzleId) === String(puzzleId));
+  if (!found) {
+    showToast('找不到指定挑戰題目，已為您隨機開啟同難度！');
+    startDifficultyGame(diffKey);
+    return;
+  }
+  const hEdges = found.solution.hEdges.map(s => s.split('').map(Number));
+  const vEdges = found.solution.vEdges.map(s => s.split('').map(Number));
+  const clues = found.clues.map(r => [...r]);
+  const transformed = transformBoard(found.rows, found.cols, hEdges, vEdges, clues, Number(rot) || 0, Boolean(Number(flipH)));
+  const evalRes = resolvePuzzleEval(transformed.rows, transformed.cols, found.metrics || {}, diffKey);
+  const cfg = DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.beginner;
+
+  activeGhostChallenge = {
+    name: String(challengerName || '好友').slice(0, 12),
+    targetSec: Math.max(1, Number(targetSec) || 60)
+  };
+  trackEvent('mode_select', { mode: 'ghost_challenge', diff: diffKey });
+
+  initGameSession({
+    mode: 'standard',
+    diffKey,
+    puzzleId: found.puzzleId,
+    rot: Number(rot) || 0,
+    flipH: Boolean(Number(flipH)),
+    title: `👻 ${cfg.name} ${transformed.rows}×${transformed.cols}`,
+    tutorialHint: '',
+    rows: transformed.rows,
+    cols: transformed.cols,
+    solutionH: transformed.hEdges,
+    solutionV: transformed.vEdges,
+    clues: transformed.clues,
+    finalTimeSec: evalRes.timeLimitSec,
+    starRating: evalRes.starRating,
+    starText: evalRes.starText,
+    difficultyScore: evalRes.difficultyScore,
+    clueDensity: evalRes.clueDensity,
+    bifurcationDepth: evalRes.bifurcationDepth,
+    baseRewardCoins: evalRes.baseRewardCoins,
+    coinMultiplier: evalRes.coinMultiplier
+  });
+}
+
+function handleUrlDeepLinks() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    const room = params.get('room');
+    const chDiff = params.get('challenge');
+    if (room && /^\d{5}$/.test(room)) {
+      switchView('multiplayer');
+      const input = document.getElementById('joinRoomCodeInput');
+      if (input) input.value = room;
+      showToast(`已帶入房號 ${room}，點擊「加入」即可進房！`);
+    } else if (mode === 'daily') {
+      switchView('daily');
+    } else if (mode === 'blitz') {
+      startBlitzMode();
+    } else if (chDiff && DIFFICULTY_CONFIG[chDiff] && params.get('id')) {
+      startGhostChallenge(
+        chDiff,
+        params.get('id'),
+        params.get('rot') || 0,
+        params.get('flip') || 0,
+        params.get('ghost') || 60,
+        params.get('name') || '好友'
+      );
+    }
+  } catch (_) {}
+}
+
+// Spoiler-Free Emoji Share Card
+function buildShareText(payload) {
+  const baseUrl = window.location.origin + window.location.pathname;
+  const nick = saveData.nickname || '圍籬玩家';
+  if (!payload) return '';
+  if (payload.type === 'daily') {
+    const shareUrl = `${baseUrl}?mode=daily`;
+    return [
+      `🧩 數迴・圍籬笆｜每日挑戰 ${payload.dateKey}`,
+      `⏱️ 完賽耗時：${formatSeconds(payload.elapsedSec)}`,
+      `🔥 連續通關：${payload.streak} 天`,
+      `🟩🟨🟦 三題全破・零劇透`,
+      `來挑戰今天的同題 👉 ${shareUrl}`
+    ].join('\n');
+  }
+  if (payload.type === 'blitz') {
+    const shareUrl = `${baseUrl}?mode=blitz`;
+    return [
+      `⚡ 數迴・圍籬笆｜60s 閃電戰`,
+      `🔥 本局連破：${payload.cleared} 題（最高 ${payload.best} 題）`,
+      `一分鐘看你能破幾題 👉 ${shareUrl}`
+    ].join('\n');
+  }
+  const shareUrl = `${baseUrl}?challenge=${encodeURIComponent(payload.diffKey)}&id=${encodeURIComponent(payload.puzzleId)}&rot=${payload.rot}&flip=${payload.flipH}&ghost=${payload.elapsedSec}&name=${encodeURIComponent(nick)}`;
+  return [
+    `🏆 數迴・圍籬笆｜${payload.diffName} ${payload.rows}×${payload.cols} ${payload.starText}`,
+    `⏱️ 我的紀錄：${formatSeconds(payload.elapsedSec)}（最高 ${payload.maxCombo}x 連擊）`,
+    `敢來挑戰這張「完全同一題」嗎？👻`,
+    `👉 ${shareUrl}`
+  ].join('\n');
+}
+
+function shareTextNow(text, eventMeta = {}) {
+  trackEvent('share_click', eventMeta);
+  if (navigator.share) {
+    navigator.share({ text }).catch(() => {
+      navigator.clipboard?.writeText(text).catch(() => {});
+      showToast('📋 戰績卡已複製到剪貼簿！快貼到 Threads / IG / LINE 吧');
+    });
+    return;
+  }
+  navigator.clipboard?.writeText(text)
+    .then(() => showToast('📋 戰績卡已複製到剪貼簿！快貼到 Threads / IG / LINE 吧'))
+    .catch(() => showToast('複製失敗，請手動選取分享'));
+}
+
+function shareLastResult() {
+  if (!lastSharePayload) return;
+  shareTextNow(buildShareText(lastSharePayload), { type: lastSharePayload.type });
+}
+
+function shareDailySummary() {
+  const dateKey = getTaiwanDateKey();
+  const dailyBaseTotalSec = DIFFICULTY_CONFIG.beginner.baseTimeSec + DIFFICULTY_CONFIG.normal.baseTimeSec + DIFFICULTY_CONFIG.hard.baseTimeSec;
+  const elapsedSec = (typeof saveData.dailyTournament.lastElapsedSec === 'number' && saveData.dailyTournament.lastElapsedSec >= 0)
+    ? Math.round(saveData.dailyTournament.lastElapsedSec)
+    : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
+  shareTextNow(buildShareText({
+    type: 'daily',
+    dateKey,
+    elapsedSec,
+    streak: Number(saveData.dailyTournament.streak || 1)
+  }), { type: 'daily_view' });
+}
+
+// Lightweight Funnel Analytics
+function trackEvent(eventName, meta = {}) {
+  try {
+    if (!saveData.analyticsLocal) saveData.analyticsLocal = {};
+    saveData.analyticsLocal[eventName] = (saveData.analyticsLocal[eventName] || 0) + 1;
+    if (getGasUrl()) {
+      postToGas({
+        action: 'logEvent',
+        playerUUID: saveData.playerUUID,
+        eventName,
+        meta
+      }, true).catch(() => {});
+    }
+  } catch (_) {}
+}
+
+// PWA Registration & Install Prompt
+function registerPwaServiceWorker() {
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (localStorage.getItem('slitherlink_pwa_dismissed') === '1') return;
+  const banner = document.getElementById('pwaInstallBanner');
+  if (banner) banner.classList.add('show');
+});
+
+function triggerPwaInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(choice => {
+    if (choice && choice.outcome === 'accepted') {
+      trackEvent('pwa_install', { accepted: true });
+    }
+    deferredInstallPrompt = null;
+    const banner = document.getElementById('pwaInstallBanner');
+    if (banner) banner.classList.remove('show');
+  }).catch(() => {});
+}
+
+function dismissPwaBanner() {
+  localStorage.setItem('slitherlink_pwa_dismissed', '1');
+  const banner = document.getElementById('pwaInstallBanner');
+  if (banner) banner.classList.remove('show');
 }
 
 // Desktop Keyboard Shortcuts

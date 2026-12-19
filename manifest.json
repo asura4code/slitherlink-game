@@ -1,0 +1,21 @@
+{
+  "name": "【無限數迴】 圍籬笆",
+  "short_name": "數迴圍籬笆",
+  "description": "點開即玩的邏輯解謎網頁遊戲｜每日同題挑戰、60秒閃電戰、好友幽靈對決與多人連線競速",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070b14",
+  "theme_color": "#2563eb",
+  "lang": "zh-Hant",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
