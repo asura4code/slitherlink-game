@@ -1584,12 +1584,91 @@
 
     /* ===== V2 MODERN UX, MOBILE GUARDS & JUICE ===== */
     html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
       overscroll-behavior: none;
+      overscroll-behavior-x: none;
       overscroll-behavior-y: none;
-      touch-action: manipulation;
+      touch-action: pan-y manipulation;
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
+      background-color: var(--bg-app);
+    }
+    .sticky-header,
+    .topbar,
+    .nav-tabs,
+    .container,
+    .view,
+    .card,
+    .hero-quick-card {
+      max-width: 100%;
+      min-width: 0;
+    }
+    .sticky-header,
+    .topbar {
+      width: 100%;
+      overflow-x: clip;
+    }
+    .brand {
+      min-width: 0;
+      flex-shrink: 1;
+    }
+    .player-bar {
+      min-width: 0;
+      flex-shrink: 1;
+    }
+    #uiNickname {
+      display: inline-block;
+      max-width: 78px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
+    }
+    @media (max-width: 520px) {
+      .topbar {
+        padding: 6px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .brand {
+        font-size: 0.84rem;
+        letter-spacing: 0;
+      }
+      .player-bar {
+        gap: 4px;
+      }
+      .pill {
+        padding: 3px 6px;
+        font-size: 0.72rem;
+        gap: 3px;
+      }
+      .sound-toggle-pill {
+        padding: 3px 6px;
+        font-size: 0.78rem;
+      }
+      #uiNickname {
+        max-width: 58px;
+      }
+    }
+    @media (max-width: 380px) {
+      .topbar {
+        flex-wrap: wrap;
+        row-gap: 5px;
+      }
+      .brand {
+        width: 100%;
+        font-size: 0.88rem;
+      }
+      .player-bar {
+        width: 100%;
+        justify-content: flex-end;
+      }
+      #uiNickname {
+        max-width: 96px;
+      }
     }
     input, textarea, select, [contenteditable="true"] {
       -webkit-user-select: text;
@@ -1898,9 +1977,10 @@
       animation: boardShake 0.28s ease;
     }
     .sound-toggle-pill {
-      padding: 5px 9px;
+      padding: 4px 8px;
       cursor: pointer;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
+      line-height: 1;
     }
     .btn-share {
       background: linear-gradient(135deg, #10b981, #06b6d4);
