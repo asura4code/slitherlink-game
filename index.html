@@ -1899,21 +1899,6 @@
     .hero-cta-title { font-size: 0.92rem; font-weight: 800; line-height: 1.2; }
     .hero-cta-sub { font-size: 0.72rem; opacity: 0.88; font-weight: 600; }
 
-    /* PWA Install Banner */
-    .pwa-install-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--bg-card);
-      border: 1px dashed var(--primary);
-      border-radius: 12px;
-      padding: 9px 12px;
-      margin-bottom: 12px;
-      font-size: 0.8rem;
-    }
-    .pwa-install-banner.show { display: flex; }
-
     /* Juice: Combo floating badge, Ghost strip, Shake & Particle Canvas */
     #fxCanvas {
       position: absolute;
@@ -2055,15 +2040,6 @@
   <main class="container">
     <!-- VIEW 1: SOLO LOBBY -->
     <section id="view-lobby" class="view active">
-      <!-- PWA Install Banner -->
-      <div class="pwa-install-banner" id="pwaInstallBanner">
-        <span>📲 將《數迴・圍籬笆》加入主畫面，享受全螢幕秒開體驗！</span>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button class="btn-primary" style="padding:5px 10px; font-size:0.76rem;" onclick="triggerPwaInstall()">安裝</button>
-          <button class="btn-outline" style="padding:5px 8px; font-size:0.76rem;" onclick="dismissPwaBanner()">×</button>
-        </div>
-      </div>
-
       <!-- Hero Quick-Start Card -->
       <div class="hero-quick-card" id="heroQuickCard">
         <div class="hero-top-row">
@@ -5627,8 +5603,7 @@ function handlePuzzleVictory() {
     const mult = typeof g.coinMultiplier === 'number' ? g.coinMultiplier : cfg.coinMultiplier;
     const speedBonus = Math.floor(remSec * mult);
     const noItemBonus = g.usedItemsCount === 0 ? Math.round((basePay + speedBonus) * 0.2) : 0;
-    const comboBonus = Math.min(80, (g.maxCombo || 0) >= 3 ? (g.maxCombo * 5) : 0);
-    earnedCoins = basePay + speedBonus + noItemBonus + comboBonus;
+    earnedCoins = basePay + speedBonus + noItemBonus;
     const earnedXp = ({ beginner: 25, normal: 45, hard: 80, master: 130 }[g.diffKey] || 25) + (g.usedItemsCount === 0 ? 10 : 0);
 
     saveData.coins += earnedCoins;
@@ -5642,7 +5617,7 @@ function handlePuzzleVictory() {
     if (!st.bestElapsedSec || elapsedSec < st.bestElapsedSec) st.bestElapsedSec = elapsedSec;
 
     uploadSoloStatToCloud(g.diffKey, elapsedSec);
-    trackEvent('game_win', { mode: 'standard', diff: g.diffKey, elapsedSec, maxCombo: g.maxCombo || 0 });
+    trackEvent('game_win', { mode: 'standard', diff: g.diffKey, elapsedSec });
 
     const beatGhostText = (activeGhostChallenge && activeGhostChallenge.targetSec > 0)
       ? (elapsedSec < activeGhostChallenge.targetSec
@@ -5688,7 +5663,6 @@ function handlePuzzleVictory() {
       <div>• 通關獎勵：<strong>+${formatCompactNumber(basePay)} 金幣</strong></div>
       <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${formatCompactNumber(speedBonus)} 金幣</strong></div>
       <div>• 無道具加成 (+20%)：<strong>+${formatCompactNumber(noItemBonus)} 金幣</strong></div>
-      ${comboBonus > 0 ? `<div>• 連擊加成 (${g.maxCombo}x Combo)：<strong>+${comboBonus} 金幣</strong></div>` : ''}
       <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong></div>
       <hr style="border:none; border-top:1px solid var(--border-color); margin:6px 0;" />
       <div style="font-size:1rem; color:var(--accent);">• 本局總計獲得：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
@@ -6289,7 +6263,6 @@ canvas.addEventListener('pointerdown', e => {
   setEdgeValue(edge, dragTargetState);
   triggerHaptic(8);
   playSfx(dragTargetState === 1 ? 'draw' : (dragTargetState === 2 ? 'cross' : 'erase'));
-  checkJuiceClueEvents();
   isDragging = true;
   lastDraggedEdgeKey = `${edge.type}:${edge.r},${edge.c}`;
   updateMyMultiplayerProgress();
@@ -6331,7 +6304,6 @@ canvas.addEventListener('pointermove', e => {
     setEdgeValue(edge, dragTargetState);
     triggerHaptic(6);
     playSfx(dragTargetState === 1 ? 'draw' : (dragTargetState === 2 ? 'cross' : 'erase'));
-    checkJuiceClueEvents();
     updateMyMultiplayerProgress();
     checkTutorialStepAutoAdvance();
     scheduleDrawBoard();
@@ -7065,7 +7037,6 @@ let comboHideTimer = null;
 let blitzSession = null;
 let activeGhostChallenge = null;
 let lastSharePayload = null;
-let deferredInstallPrompt = null;
 let fxParticles = [];
 let fxRafId = 0;
 
@@ -7112,8 +7083,7 @@ function playSfx(type) {
   };
 
   if (type === 'draw') {
-    const pitch = 320 + Math.min(180, comboCount * 18);
-    playTone(pitch, 0.065, 'triangle', 0.06);
+    playTone(340, 0.065, 'triangle', 0.06);
   } else if (type === 'cross') {
     playTone(220, 0.045, 'sine', 0.035);
   } else if (type === 'erase') {
@@ -7122,14 +7092,13 @@ function playSfx(type) {
     playTone(520, 0.04, 'triangle', 0.04);
   } else if (type === 'tick') {
     playTone(880, 0.05, 'sine', 0.04);
-  } else if (type === 'clueDone') {
-    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
-    const f = scale[Math.min(scale.length - 1, Math.max(0, comboCount - 1))];
-    playTone(f, 0.14, 'sine', 0.075);
-    playTone(f * 1.5, 0.18, 'sine', 0.04, 0.035);
-  } else if (type === 'clueErr') {
-    playTone(165, 0.12, 'sawtooth', 0.045);
-    triggerBoardShake();
+  } else if (type === 'blitzCombo') {
+    const streak = blitzSession ? blitzSession.cleared : 1;
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+    const f = scale[Math.min(scale.length - 1, Math.max(0, streak - 1))];
+    playTone(f, 0.16, 'triangle', 0.085);
+    playTone(f * 1.25, 0.2, 'sine', 0.055, 0.05);
+    playTone(f * 1.5, 0.24, 'sine', 0.05, 0.1);
   } else if (type === 'win') {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
       playTone(f, 0.28, 'triangle', 0.08, idx * 0.07);
@@ -7246,7 +7215,7 @@ function updateHeroQuickCardUI() {
   }
 }
 
-// Combo & Clue Spark FX
+// 60s 閃電戰連破徽章與特效控制
 function resetComboState() {
   comboCount = 0;
   lastClueDoneAt = 0;
@@ -7255,67 +7224,23 @@ function resetComboState() {
   clearTimeout(comboHideTimer);
 }
 
-function showComboBadge(count) {
+function showBlitzComboBadge(streakCount, bonusSec) {
   const badge = document.getElementById('comboBadge');
   if (!badge) return;
-  badge.textContent = `🔥 ${count}x 連擊！`;
+  badge.textContent = `🔥 連破 ${streakCount} 題！+${bonusSec} 秒`;
+  badge.classList.remove('show');
+  void badge.offsetWidth;
   badge.classList.add('show');
   clearTimeout(comboHideTimer);
-  comboHideTimer = setTimeout(() => badge.classList.remove('show'), 1800);
+  comboHideTimer = setTimeout(() => badge.classList.remove('show'), 2200);
 }
 
-function checkJuiceClueEvents() {
-  if (!activeGame || !activeGame.clues) return;
-  const g = activeGame;
-  if (!g.completedCluesSet) g.completedCluesSet = new Set();
-  const rows = g.rows, cols = g.cols;
-  let newlyCompleted = [];
-  let hasNewErr = false;
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const clue = g.clues[r][c];
-      if (clue < 0) continue;
-      const cnt = (g.playerH[r][c] === 1 ? 1 : 0)
-        + (g.playerH[r + 1][c] === 1 ? 1 : 0)
-        + (g.playerV[r][c] === 1 ? 1 : 0)
-        + (g.playerV[r][c + 1] === 1 ? 1 : 0);
-      const key = `${r},${c}`;
-      if (cnt === clue && !g.completedCluesSet.has(key)) {
-        g.completedCluesSet.add(key);
-        newlyCompleted.push({ r, c });
-      } else if (cnt !== clue && g.completedCluesSet.has(key)) {
-        g.completedCluesSet.delete(key);
-      }
-      if (cnt > clue) {
-        const errKey = `err:${r},${c}`;
-        if (!g.completedCluesSet.has(errKey)) {
-          g.completedCluesSet.add(errKey);
-          hasNewErr = true;
-        }
-      } else {
-        g.completedCluesSet.delete(`err:${r},${c}`);
-      }
-    }
-  }
-
-  if (newlyCompleted.length > 0) {
-    const now = Date.now();
-    if (now - lastClueDoneAt <= 6000) comboCount += newlyCompleted.length;
-    else comboCount = newlyCompleted.length;
-    lastClueDoneAt = now;
-    if (comboCount > (g.maxCombo || 0)) g.maxCombo = comboCount;
-    playSfx('clueDone');
-    if (comboCount >= 2) showComboBadge(comboCount);
-    newlyCompleted.forEach(pos => {
-      const cx = metrics.pad + (pos.c + 0.5) * metrics.cellSize;
-      const cy = metrics.pad + (pos.r + 0.5) * metrics.cellSize;
-      spawnSparks(cx, cy, 8);
-    });
-  } else if (hasNewErr) {
-    comboCount = 0;
-    playSfx('clueErr');
-  }
+// 依該題星等與難度分動態計算閃電戰破題加秒數（最少 15 秒，最多 60 秒）
+function computeBlitzBonusSeconds(pz) {
+  const star = Math.max(1, Math.min(5, Number(pz?.starRating) || 1));
+  const baseByStar = 15 + (star - 1) * 11.25;
+  const scoreAdj = Math.max(0, Math.min(5, Math.round(((Number(pz?.difficultyScore) || 10) - (star * 9)) * 0.4)));
+  return Math.max(15, Math.min(60, Math.round(baseByStar + scoreAdj)));
 }
 
 function syncFxCanvasSize() {
@@ -7456,11 +7381,18 @@ function advanceBlitzStage() {
   if (!blitzSession || !activeGame) return;
   blitzSession.cleared += 1;
   blitzSession.totalElapsedSec += (activeGame.elapsedSec || 0);
-  const newTimeLeft = Math.min(90, (activeGame.timeLeftSec || 0) + 8);
-  playSfx('clueDone');
-  burstConfetti(18);
-  showToast(`⚡ 第 ${blitzSession.cleared} 題破關！時間 +8 秒`);
+  const bonusSec = computeBlitzBonusSeconds(activeGame);
+  const newTimeLeft = Math.min(180, (activeGame.timeLeftSec || 0) + bonusSec);
+  playSfx('blitzCombo');
+  const cx = (metrics.width || 240) / 2;
+  const cy = (metrics.height || 240) / 2;
   launchBlitzPuzzle(newTimeLeft);
+  requestAnimationFrame(() => {
+    showBlitzComboBadge(blitzSession.cleared, bonusSec);
+    spawnSparks(cx, cy, Math.min(24, 12 + blitzSession.cleared * 2));
+    burstConfetti(Math.min(56, 22 + blitzSession.cleared * 5));
+  });
+  showToast(`⚡ 第 ${blitzSession.cleared} 題破關（${activeGame.starText || ''}）！時間 +${bonusSec} 秒`);
 }
 
 function finishBlitzMode() {
@@ -7510,7 +7442,8 @@ function updateBlitzBanner() {
   if (!bar) return;
   if (activeGame && activeGame.mode === 'blitz' && blitzSession) {
     bar.classList.add('active');
-    document.getElementById('blitzBannerCleared').textContent = `🔥 連破 ${blitzSession.cleared} 題（每破 +8 秒）`;
+    const bonusSec = computeBlitzBonusSeconds(activeGame);
+    document.getElementById('blitzBannerCleared').textContent = `🔥 連破 ${blitzSession.cleared} 題（本題破關 +${bonusSec} 秒）`;
     document.getElementById('blitzBannerBest').textContent = `最高：${saveData.blitzBestCleared || 0} 題`;
   } else {
     bar.classList.remove('active');
@@ -7630,7 +7563,7 @@ function buildShareText(payload) {
   const shareUrl = `${baseUrl}?challenge=${encodeURIComponent(payload.diffKey)}&id=${encodeURIComponent(payload.puzzleId)}&rot=${payload.rot}&flip=${payload.flipH}&ghost=${payload.elapsedSec}&name=${encodeURIComponent(nick)}`;
   return [
     `🏆 數迴・圍籬笆｜${payload.diffName} ${payload.rows}×${payload.cols} ${payload.starText}`,
-    `⏱️ 我的紀錄：${formatSeconds(payload.elapsedSec)}（最高 ${payload.maxCombo}x 連擊）`,
+    `⏱️ 我的紀錄：${formatSeconds(payload.elapsedSec)}`,
     `敢來挑戰這張「完全同一題」嗎？👻`,
     `👉 ${shareUrl}`
   ].join('\n');
@@ -7685,38 +7618,11 @@ function trackEvent(eventName, meta = {}) {
   } catch (_) {}
 }
 
-// PWA Registration & Install Prompt
+// PWA Service Worker Registration (無強制安裝橫幅)
 function registerPwaServiceWorker() {
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
-}
-
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  if (localStorage.getItem('slitherlink_pwa_dismissed') === '1') return;
-  const banner = document.getElementById('pwaInstallBanner');
-  if (banner) banner.classList.add('show');
-});
-
-function triggerPwaInstall() {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  deferredInstallPrompt.userChoice.then(choice => {
-    if (choice && choice.outcome === 'accepted') {
-      trackEvent('pwa_install', { accepted: true });
-    }
-    deferredInstallPrompt = null;
-    const banner = document.getElementById('pwaInstallBanner');
-    if (banner) banner.classList.remove('show');
-  }).catch(() => {});
-}
-
-function dismissPwaBanner() {
-  localStorage.setItem('slitherlink_pwa_dismissed', '1');
-  const banner = document.getElementById('pwaInstallBanner');
-  if (banner) banner.classList.remove('show');
 }
 
 // Desktop Keyboard Shortcuts
