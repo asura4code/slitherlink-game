@@ -1796,8 +1796,90 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
+      flex-wrap: nowrap;
+      margin-bottom: 0;
+    }
+    .btn-titles-view {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      font-weight: 700;
+    }
+    .btn-titles-view:hover:not(:disabled) {
+      background: var(--primary-soft);
+    }
+    .diff-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .btn-blitz-card {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff;
+      padding: 10px 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .btn-blitz-card:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+    .title-tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 14px 0;
+      max-height: 56vh;
+      overflow-y: auto;
+    }
+    .title-tier-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+    }
+    .title-tier-row.unlocked {
+      border-color: var(--success);
+    }
+    .title-tier-row.current {
+      background: var(--primary-soft);
+      border: 1.5px solid var(--primary);
+    }
+    .title-tier-lv {
+      font-size: 0.8rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .title-tier-row.current .title-tier-lv {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    @media (max-width: 420px) {
+      .diff-actions-row {
+        grid-template-columns: 1fr;
+      }
+      .hero-top-row {
+        gap: 8px;
+      }
+      .btn-titles-view {
+        padding: 5px 8px;
+        font-size: 0.74rem;
+      }
     }
     .hero-level-wrap {
       display: flex;
@@ -2040,12 +2122,12 @@
   <main class="container">
     <!-- VIEW 1: SOLO LOBBY -->
     <section id="view-lobby" class="view active">
-      <!-- Hero Quick-Start Card -->
+      <!-- Player Level & XP Bar -->
       <div class="hero-quick-card" id="heroQuickCard">
         <div class="hero-top-row">
-          <div class="hero-level-wrap">
+          <div class="hero-level-wrap" style="min-width:0;">
             <span class="hero-lv-badge" id="heroLvBadge">Lv.1</span>
-            <div class="hero-xp-box">
+            <div class="hero-xp-box" style="min-width:0;">
               <div class="hero-xp-label">
                 <span id="heroTitleText">圍籬新手</span>
                 <span id="heroXpText" style="color:var(--text-muted);">0 / 100 XP</span>
@@ -2053,21 +2135,7 @@
               <div class="hero-xp-bar"><div class="hero-xp-fill" id="heroXpFill" style="width:0%"></div></div>
             </div>
           </div>
-          <span class="hero-streak-pill" id="heroStreakPill">🔥 連勝 0 天</span>
-        </div>
-        <div class="hero-actions-grid">
-          <button class="hero-cta-btn primary" onclick="startQuickPlay()">
-            <span class="hero-cta-title">⚡ 秒開一局</span>
-            <span class="hero-cta-sub" id="heroQuickSub">自動挑選最適難度・免等待</span>
-          </button>
-          <button class="hero-cta-btn" onclick="switchView('daily')">
-            <span class="hero-cta-title">🗓 今日挑戰</span>
-            <span class="hero-cta-sub" id="heroDailySub">全服同題 3 連戰</span>
-          </button>
-          <button class="hero-cta-btn blitz" onclick="startBlitzMode()">
-            <span class="hero-cta-title">🔥 60s 閃電戰</span>
-            <span class="hero-cta-sub" id="heroBlitzSub">最高紀錄：0 題連破</span>
-          </button>
+          <button class="btn-titles-view" onclick="openTitlesModal()" title="查看各等級稱號">🏅 稱號</button>
         </div>
       </div>
 
@@ -2093,7 +2161,6 @@
         <div class="section-title">
           <span>🗓 今日挑戰</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-            <span class="hero-streak-pill" id="dailyStreakBadge">🔥 連勝 0 天</span>
             <span class="pill" id="dailyDateBadge" style="color:var(--primary); font-weight:700;">挑戰日期</span>
           </div>
         </div>
@@ -2399,6 +2466,7 @@
                 <th>累計破關數</th>
                 <th>平均花費時間</th>
                 <th>單局最佳花費時間</th>
+                <th>閃電戰最高連破</th>
                 <th>極速榜狀態</th>
               </tr>
             </thead>
@@ -2425,11 +2493,12 @@
           <button class="sub-tab-btn active" onclick="selectLeaderboardType('weekly', this)">📅 每週衝榜（每週一重置）</button>
           <button class="sub-tab-btn" onclick="selectLeaderboardType('speed', this)">⚡ 極速大師榜（滿 10 場）</button>
           <button class="sub-tab-btn" onclick="selectLeaderboardType('cleared', this)">🏅 勤奮解謎榜（總通關）</button>
+          <button class="sub-tab-btn" onclick="selectLeaderboardType('blitz', this)">🔥 閃電戰連破榜</button>
         </div>
 
         <div style="overflow-x:auto;">
           <table class="stats-table">
-            <thead>
+            <thead id="cloudLeaderboardHead">
               <tr>
                 <th>全服排名</th>
                 <th>玩家暱稱</th>
@@ -2617,6 +2686,19 @@
     </div>
   </div>
 
+  <!-- Level Titles Modal -->
+  <div class="modal-backdrop" id="titlesModal" onclick="if(event.target===this) closeModal('titlesModal')">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 style="margin:0; font-size:1.1rem;">🏅 等級稱號一覽</h3>
+        <button class="win-ctrl-btn" onclick="closeModal('titlesModal')" title="關閉">×</button>
+      </div>
+      <p id="titlesModalSummary" style="font-size:0.84rem; color:var(--text-muted); margin:8px 0 0 0;"></p>
+      <div class="title-tier-list" id="titlesListContainer"></div>
+      <button class="btn-primary" style="width:100%;" onclick="closeModal('titlesModal')">關閉</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
 <script>
@@ -2654,6 +2736,12 @@ const DEFAULT_SAVE = {
   xp: 0,
   soundEnabled: true,
   blitzBestCleared: 0,
+  blitzBestByDiff: {
+    beginner: 0,
+    normal: 0,
+    hard: 0,
+    master: 0
+  },
   analyticsLocal: {},
   tutorialCompleted: [],
   dailyTournament: {
@@ -2710,6 +2798,12 @@ function loadSave() {
         themes: migratedThemes,
         activeTheme: migratedActiveTheme,
         features: { ...DEFAULT_SAVE.unlocks.features, ...(parsed.unlocks?.features || {}) }
+      },
+      blitzBestByDiff: {
+        beginner: Number(parsed.blitzBestByDiff?.beginner ?? parsed.blitzBestCleared ?? 0) || 0,
+        normal: Number(parsed.blitzBestByDiff?.normal ?? 0) || 0,
+        hard: Number(parsed.blitzBestByDiff?.hard ?? 0) || 0,
+        master: Number(parsed.blitzBestByDiff?.master ?? 0) || 0
       },
       inventory: { ...DEFAULT_SAVE.inventory, ...(parsed.inventory || {}) },
       stats: {
@@ -2788,7 +2882,8 @@ let cloudCache = {
   weekKey: '',
   globalScores: [],
   weeklyScores: [],
-  dailyScores: []
+  dailyScores: [],
+  blitzScores: []
 };
 let selectedLbDiff = 'beginner';
 let selectedLbType = 'weekly';
@@ -2867,6 +2962,7 @@ async function syncCloudLeaderboards(showNotify = false) {
       cloudCache.globalScores = data.globalScores || [];
       cloudCache.weeklyScores = data.weeklyScores || [];
       cloudCache.dailyScores = data.dailyScores || [];
+      cloudCache.blitzScores = data.blitzScores || [];
       updateCloudBadgeUI('online');
       renderCloudLeaderboardTable();
       renderDailyTournamentView();
@@ -2889,6 +2985,17 @@ const MIN_ELAPSED_SEC_BY_DIFF = {
   hard: 25,
   master: 45
 };
+
+async function uploadBlitzStatToCloud(diffKey, bestCleared) {
+  if (!getGasUrl() || bestCleared <= 0) return;
+  await postToGas({
+    action: 'submitBlitzScore',
+    playerUUID: saveData.playerUUID,
+    nickname: saveData.nickname || '圍籬挑戰者',
+    difficulty: diffKey,
+    bestCleared: Number(bestCleared) || 0
+  }, true);
+}
 
 async function uploadSoloStatToCloud(diffKey, runElapsedSec = null) {
   if (typeof runElapsedSec === 'number' && runElapsedSec < (MIN_ELAPSED_SEC_BY_DIFF[diffKey] || 5)) {
@@ -2938,7 +3045,69 @@ function selectLeaderboardType(typeKey, btn) {
 
 function renderCloudLeaderboardTable() {
   const tbody = document.getElementById('cloudLeaderboardBody');
+  const thead = document.getElementById('cloudLeaderboardHead');
   if (!tbody) return;
+
+  if (selectedLbType === 'blitz') {
+    if (thead) {
+      thead.innerHTML = `
+        <tr>
+          <th>全服排名</th>
+          <th>玩家暱稱</th>
+          <th>閃電戰最高連破</th>
+          <th>起始秒數</th>
+        </tr>
+      `;
+    }
+    const bCfg = getBlitzConfig(selectedLbDiff);
+    const list = (cloudCache.blitzScores || []).filter(r => r.difficulty === selectedLbDiff).map(r => ({ ...r }));
+    const myBest = Number(saveData.blitzBestByDiff?.[selectedLbDiff] || 0);
+    if (myBest > 0) {
+      const existing = list.find(r => r.playerUUID === saveData.playerUUID);
+      if (existing) {
+        existing.bestCleared = Math.max(Number(existing.bestCleared || 0), myBest);
+        existing.nickname = saveData.nickname || existing.nickname;
+      } else {
+        list.push({
+          playerUUID: saveData.playerUUID,
+          nickname: saveData.nickname || '圍籬挑戰者',
+          difficulty: selectedLbDiff,
+          bestCleared: myBest
+        });
+      }
+    }
+    list.sort((a, b) => Number(b.bestCleared || 0) - Number(a.bestCleared || 0));
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:16px;">此難度尚無閃電戰連破紀錄，快來搶下第一！</td></tr>`;
+      return;
+    }
+    const medals = ['🥇', '🥈', '🥉'];
+    tbody.innerHTML = list.slice(0, 30).map((row, idx) => {
+      const isMe = row.playerUUID === saveData.playerUUID;
+      const rankStr = idx < 3 ? medals[idx] : `#${idx + 1}`;
+      return `
+        <tr style="${isMe ? 'background:var(--primary-soft); font-weight:700;' : ''}">
+          <td>${rankStr}</td>
+          <td>${escapeHtml(row.nickname)} ${isMe ? '(你)' : ''}</td>
+          <td><strong>🔥 ${formatCompactNumber(row.bestCleared || 0)}</strong> 題連破</td>
+          <td>${bCfg.startSec} 秒</td>
+        </tr>
+      `;
+    }).join('');
+    return;
+  }
+
+  if (thead) {
+    thead.innerHTML = `
+      <tr>
+        <th>全服排名</th>
+        <th>玩家暱稱</th>
+        <th>累計破關數</th>
+        <th>平均花費時間</th>
+        <th>單局最佳花費時間</th>
+      </tr>
+    `;
+  }
 
   const baseLimitSec = DIFFICULTY_CONFIG[selectedLbDiff]?.baseTimeSec || 240;
   const resolveRowAvgElapsed = (r) => {
@@ -3027,12 +3196,7 @@ function renderDailyTournamentView() {
     ? Math.round(saveData.dailyTournament.lastElapsedSec)
     : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
 
-  const streakEl = document.getElementById('dailyStreakBadge');
-  const curStreak = Number(saveData.dailyTournament.streak || 0);
-  const bestStreak = Number(saveData.dailyTournament.bestStreak || 0);
-  if (streakEl) {
-    streakEl.textContent = bestStreak > curStreak ? `🔥 連勝 ${curStreak} 天（最佳 ${bestStreak}）` : `🔥 連勝 ${curStreak} 天`;
-  }
+  // 每日連勝顯示已移除
   const shareDailyBtn = document.getElementById('btnShareDaily');
   if (shareDailyBtn) {
     shareDailyBtn.style.display = playedToday ? 'inline-block' : 'none';
@@ -3190,7 +3354,6 @@ async function advanceDailyTournamentStage(remSec) {
   document.getElementById('resSubtitle').textContent = `賽程日期：${dateKey}・成績已同步至全服日榜`;
   document.getElementById('resBreakdown').innerHTML = `
     <div>• 三題累計花費時間：<strong>${formatSeconds(totalElapsedSec)} (${totalElapsedSec}s)</strong></div>
-    <div>• 每日連勝紀錄：<strong>🔥 連續 ${saveData.dailyTournament.streak} 天</strong>（最佳 ${saveData.dailyTournament.bestStreak} 天）</div>
     <div>• 錦標賽完賽獎勵：<strong>+${formatCompactNumber(rewardCoins)} 金幣</strong> &nbsp;|&nbsp; <strong>+${120 + Math.min(80, saveData.dailyTournament.streak * 10)} XP</strong></div>
     <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
   `;
@@ -5695,7 +5858,7 @@ function playNextSameMode() {
     if (nextTut) startTutorial(nextTut.id);
     else exitToLobby('lobby');
   } else if (activeGame.mode === 'blitz') {
-    startBlitzMode();
+    startBlitzMode(activeGame.diffKey || 'beginner');
   } else {
     activeGhostChallenge = null;
     trackEvent('game_retry', { diff: activeGame.diffKey });
@@ -6821,10 +6984,14 @@ function renderLobbyView() {
             <div>⏱ 遊戲時間：<strong>${rangeInfo.timeRange}</strong></div>
             <div>${COIN_SVG} 通關獎勵：<strong>${rangeInfo.coinRange}</strong> + 速度加成</div>
             <div>🏅 累計通關：<strong>${formatCompactNumber(st.cleared)} 題</strong></div>
+            <div>⚡ 閃電戰最高：<strong>${formatCompactNumber(saveData.blitzBestByDiff?.[cfg.key] || 0)} 題連破</strong></div>
           </div>
         </div>
         ${unlocked
-          ? `<button class="btn-primary" onclick="startDifficultyGame('${cfg.key}')">▶ 開始挑戰</button>`
+          ? `<div class="diff-actions-row">
+              <button class="btn-primary" onclick="startDifficultyGame('${cfg.key}')">▶ 開始挑戰</button>
+              <button class="btn-blitz-card" onclick="startBlitzMode('${cfg.key}')">🔥 ${getBlitzConfig(cfg.key).startSec}s 閃電戰</button>
+            </div>`
           : `<div style="display:flex; flex-direction:column; gap:8px;">
               <div class="unlock-req-box">
                 <div class="unlock-req-row ${reqMet ? 'met' : ''}">
@@ -6924,6 +7091,7 @@ function renderStatsView() {
         <td><strong>${formatCompactNumber(st.cleared)}</strong> 題</td>
         <td>${avgStr}</td>
         <td>${bestStr}</td>
+        <td><strong>🔥 ${formatCompactNumber(saveData.blitzBestByDiff?.[cfg.key] || 0)}</strong> 題</td>
         <td>
           ${qualified
             ? `<span style="color:var(--success); font-weight:700;">✅ 已具極速榜資格</span>`
@@ -7148,13 +7316,49 @@ function getMidnightCountdownText() {
 
 // Level & XP Progression
 const LEVEL_TITLES = [
-  { minLv: 1, title: '圍籬新手' },
-  { minLv: 3, title: '線段學徒' },
-  { minLv: 6, title: '閉環獵手' },
-  { minLv: 10, title: '邏輯駭客' },
-  { minLv: 15, title: '數迴達人' },
-  { minLv: 22, title: '迴路宗師' }
+  { minLv: 1, icon: '🌱', title: '圍籬新手', desc: '踏出畫線解謎的第一步' },
+  { minLv: 3, icon: '✏️', title: '線段學徒', desc: '熟練掌握 0 與 3 的基本定式' },
+  { minLv: 6, icon: '🔍', title: '閉環獵手', desc: '能敏銳避開局部小圈陷阱' },
+  { minLv: 10, icon: '⚡', title: '邏輯駭客', desc: '跨區域連鎖推演得心應手' },
+  { minLv: 15, icon: '🧠', title: '數迴達人', desc: '面對高難度盤面依然從容' },
+  { minLv: 22, icon: '👑', title: '迴路宗師', desc: '洞察全局拓撲的頂尖棋手' },
+  { minLv: 30, icon: '🌌', title: '拓撲大師', desc: '幾乎所有定式皆已融會貫通' },
+  { minLv: 40, icon: '🏆', title: '無限傳說', desc: '數迴・圍籬笆的殿堂級存在' }
 ];
+
+function openTitlesModal() {
+  const info = computeLevelInfo(saveData.xp || 0);
+  const summaryEl = document.getElementById('titlesModalSummary');
+  const listEl = document.getElementById('titlesListContainer');
+  if (summaryEl) {
+    summaryEl.textContent = `目前等級：Lv.${info.lv}「${info.title}」（${info.curXp} / ${info.nextXp} XP）`;
+  }
+  if (listEl) {
+    listEl.innerHTML = LEVEL_TITLES.map((tier, idx) => {
+      const nextTier = LEVEL_TITLES[idx + 1];
+      const unlocked = info.lv >= tier.minLv;
+      const isCurrent = unlocked && (!nextTier || info.lv < nextTier.minLv);
+      const statusHtml = isCurrent
+        ? `<span style="color:var(--primary); font-weight:800; font-size:0.78rem;">✨ 目前稱號</span>`
+        : (unlocked
+          ? `<span style="color:var(--success); font-weight:700; font-size:0.78rem;">✅ 已解鎖</span>`
+          : `<span style="color:var(--text-muted); font-size:0.76rem;">🔒 差 ${tier.minLv - info.lv} 級</span>`);
+      return `
+        <div class="title-tier-row ${isCurrent ? 'current' : (unlocked ? 'unlocked' : '')}">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+            <span class="title-tier-lv">Lv.${tier.minLv}+</span>
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:0.9rem;">${tier.icon} ${tier.title}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${tier.desc}</div>
+            </div>
+          </div>
+          <div style="flex-shrink:0;">${statusHtml}</div>
+        </div>
+      `;
+    }).join('');
+  }
+  document.getElementById('titlesModal').classList.add('active');
+}
 
 function computeLevelInfo(xpVal = 0) {
   let lv = 1;
@@ -7189,30 +7393,11 @@ function updateHeroQuickCardUI() {
   const titleEl = document.getElementById('heroTitleText');
   const xpEl = document.getElementById('heroXpText');
   const fillEl = document.getElementById('heroXpFill');
-  const streakEl = document.getElementById('heroStreakPill');
-  const dailySub = document.getElementById('heroDailySub');
-  const blitzSub = document.getElementById('heroBlitzSub');
-  const quickSub = document.getElementById('heroQuickSub');
 
   if (lvEl) lvEl.textContent = `Lv.${info.lv}`;
   if (titleEl) titleEl.textContent = info.title;
   if (xpEl) xpEl.textContent = `${info.curXp} / ${info.nextXp} XP`;
   if (fillEl) fillEl.style.width = `${info.pct}%`;
-  const streak = Number(saveData.dailyTournament?.streak || 0);
-  if (streakEl) streakEl.textContent = `🔥 連勝 ${streak} 天`;
-  if (dailySub) {
-    const playedToday = saveData.dailyTournament?.completedDate === getTaiwanDateKey();
-    dailySub.textContent = playedToday ? '今日已完賽・點擊看榜' : '全服同題 3 連戰・領 +1500 金幣';
-  }
-  if (blitzSub) {
-    blitzSub.textContent = `最高紀錄：${Number(saveData.blitzBestCleared || 0)} 題連破`;
-  }
-  if (quickSub) {
-    const unlocked = saveData.unlocks?.difficulties || ['beginner'];
-    const topDiff = unlocked[unlocked.length - 1] || 'beginner';
-    const name = DIFFICULTY_CONFIG[topDiff]?.name || '入門';
-    quickSub.textContent = `直接開玩「${name}」・免等待`;
-  }
 }
 
 // 60s 閃電戰連破徽章與特效控制
@@ -7235,12 +7420,27 @@ function showBlitzComboBadge(streakCount, bonusSec) {
   comboHideTimer = setTimeout(() => badge.classList.remove('show'), 2200);
 }
 
-// 依該題星等與難度分動態計算閃電戰破題加秒數（最少 15 秒，最多 60 秒）
-function computeBlitzBonusSeconds(pz) {
+// 依盤面大小設定閃電戰起始秒數、累積上限與破題加秒範圍
+const BLITZ_CONFIG = {
+  beginner: { startSec: 60, maxCapSec: 120, bonusMin: 8, bonusMax: 30, coinPerClear: 25, xpPerClear: 20 },
+  normal:   { startSec: 120, maxCapSec: 180, bonusMin: 15, bonusMax: 60, coinPerClear: 45, xpPerClear: 35 },
+  hard:     { startSec: 240, maxCapSec: 300, bonusMin: 30, bonusMax: 120, coinPerClear: 85, xpPerClear: 60 },
+  master:   { startSec: 480, maxCapSec: 600, bonusMin: 60, bonusMax: 240, coinPerClear: 140, xpPerClear: 100 }
+};
+
+function getBlitzConfig(diffKey = 'beginner') {
+  return BLITZ_CONFIG[diffKey] || BLITZ_CONFIG.beginner;
+}
+
+// 依該題盤面大小、星等與難度分動態計算閃電戰破題加秒數
+function computeBlitzBonusSeconds(pz, diffKey = null) {
+  const dk = diffKey || pz?.diffKey || 'beginner';
+  const bCfg = getBlitzConfig(dk);
   const star = Math.max(1, Math.min(5, Number(pz?.starRating) || 1));
-  const baseByStar = 15 + (star - 1) * 11.25;
+  const step = (bCfg.bonusMax - bCfg.bonusMin) / 4;
+  const baseByStar = bCfg.bonusMin + (star - 1) * step;
   const scoreAdj = Math.max(0, Math.min(5, Math.round(((Number(pz?.difficultyScore) || 10) - (star * 9)) * 0.4)));
-  return Math.max(15, Math.min(60, Math.round(baseByStar + scoreAdj)));
+  return Math.max(bCfg.bonusMin, Math.min(bCfg.bonusMax, Math.round(baseByStar + scoreAdj)));
 }
 
 function syncFxCanvasSize() {
@@ -7346,20 +7546,29 @@ function startQuickPlay() {
   startDifficultyGame(pick);
 }
 
-function startBlitzMode() {
+function startBlitzMode(diffKey = 'beginner') {
+  const validDiff = DIFFICULTY_CONFIG[diffKey] ? diffKey : 'beginner';
+  if (!saveData.unlocks.difficulties.includes(validDiff)) {
+    showToast('此難度尚未解鎖！');
+    return;
+  }
+  const bCfg = getBlitzConfig(validDiff);
   playSfx('click');
   activeGhostChallenge = null;
-  blitzSession = { cleared: 0, totalElapsedSec: 0 };
-  trackEvent('mode_select', { mode: 'blitz' });
-  launchBlitzPuzzle(60);
+  blitzSession = { diffKey: validDiff, cleared: 0, totalElapsedSec: 0 };
+  trackEvent('mode_select', { mode: 'blitz', diff: validDiff });
+  launchBlitzPuzzle(bCfg.startSec, validDiff);
 }
 
-function launchBlitzPuzzle(timeLeftSec) {
-  const pz = buildPuzzleInstance('beginner');
+function launchBlitzPuzzle(timeLeftSec, diffKey = null) {
+  const dk = diffKey || blitzSession?.diffKey || 'beginner';
+  const cfg = DIFFICULTY_CONFIG[dk] || DIFFICULTY_CONFIG.beginner;
+  const bCfg = getBlitzConfig(dk);
+  const pz = buildPuzzleInstance(dk);
   initGameSession({
     mode: 'blitz',
-    diffKey: 'beginner',
-    title: `🔥 60s 閃電戰｜第 ${blitzSession.cleared + 1} 題`,
+    diffKey: dk,
+    title: `🔥 ${bCfg.startSec}s 閃電戰｜${cfg.name} ${pz.rows}×${pz.cols}・第 ${blitzSession.cleared + 1} 題`,
     tutorialHint: '',
     rows: pz.rows,
     cols: pz.cols,
@@ -7372,21 +7581,23 @@ function launchBlitzPuzzle(timeLeftSec) {
     difficultyScore: pz.difficultyScore,
     clueDensity: pz.clueDensity,
     bifurcationDepth: pz.bifurcationDepth,
-    baseRewardCoins: 20,
+    baseRewardCoins: bCfg.coinPerClear,
     coinMultiplier: 0
   });
 }
 
 function advanceBlitzStage() {
   if (!blitzSession || !activeGame) return;
+  const dk = blitzSession.diffKey || 'beginner';
+  const bCfg = getBlitzConfig(dk);
   blitzSession.cleared += 1;
   blitzSession.totalElapsedSec += (activeGame.elapsedSec || 0);
-  const bonusSec = computeBlitzBonusSeconds(activeGame);
-  const newTimeLeft = Math.min(180, (activeGame.timeLeftSec || 0) + bonusSec);
+  const bonusSec = computeBlitzBonusSeconds(activeGame, dk);
+  const newTimeLeft = Math.min(bCfg.maxCapSec, (activeGame.timeLeftSec || 0) + bonusSec);
   playSfx('blitzCombo');
   const cx = (metrics.width || 240) / 2;
   const cy = (metrics.height || 240) / 2;
-  launchBlitzPuzzle(newTimeLeft);
+  launchBlitzPuzzle(newTimeLeft, dk);
   requestAnimationFrame(() => {
     showBlitzComboBadge(blitzSession.cleared, bonusSec);
     spawnSparks(cx, cy, Math.min(24, 12 + blitzSession.cleared * 2));
@@ -7398,29 +7609,47 @@ function advanceBlitzStage() {
 function finishBlitzMode() {
   if (!blitzSession) return;
   clearInterval(timerInterval);
+  const dk = blitzSession.diffKey || 'beginner';
+  const cfg = DIFFICULTY_CONFIG[dk] || DIFFICULTY_CONFIG.beginner;
+  const bCfg = getBlitzConfig(dk);
   const cleared = blitzSession.cleared;
-  const isNewBest = cleared > Number(saveData.blitzBestCleared || 0);
-  if (isNewBest) saveData.blitzBestCleared = cleared;
-  const earnedCoins = cleared * 25 + (isNewBest && cleared > 0 ? 100 : 0);
-  const earnedXp = 15 + cleared * 20;
+  if (!saveData.blitzBestByDiff) {
+    saveData.blitzBestByDiff = { beginner: 0, normal: 0, hard: 0, master: 0 };
+  }
+  const prevBest = Number(saveData.blitzBestByDiff[dk] || 0);
+  const isNewBest = cleared > prevBest;
+  if (isNewBest) {
+    saveData.blitzBestByDiff[dk] = cleared;
+    if (dk === 'beginner') saveData.blitzBestCleared = cleared;
+    uploadBlitzStatToCloud(dk, cleared);
+  }
+  const curBest = Number(saveData.blitzBestByDiff[dk] || 0);
+  const earnedCoins = cleared * bCfg.coinPerClear + (isNewBest && cleared > 0 ? Math.round(bCfg.coinPerClear * 4) : 0);
+  const earnedXp = 15 + cleared * bCfg.xpPerClear;
   saveData.coins += earnedCoins;
   addPlayerXp(earnedXp);
-  trackEvent('blitz_end', { cleared, isNewBest });
+  trackEvent('blitz_end', { diff: dk, cleared, isNewBest });
   lastSharePayload = {
     type: 'blitz',
+    diffKey: dk,
+    diffName: cfg.name,
+    rows: cfg.rows,
+    cols: cfg.cols,
+    startSec: bCfg.startSec,
     cleared,
-    best: saveData.blitzBestCleared
+    best: curBest
   };
   persistSave();
   playSfx('win');
   if (cleared > 0) burstConfetti(42);
 
   document.getElementById('resEmoji').textContent = cleared >= 3 ? '🔥' : '⚡';
-  document.getElementById('resTitle').textContent = '60s 閃電戰結算！';
+  document.getElementById('resTitle').textContent = `${cfg.name} ${bCfg.startSec}s 閃電戰結算！`;
   document.getElementById('resSubtitle').textContent = isNewBest && cleared > 0
-    ? '🎊 刷新個人最高紀錄！'
-    : `目前最高紀錄：${saveData.blitzBestCleared} 題連破`;
+    ? `🎊 刷新 ${cfg.name} 盤面最高紀錄！`
+    : `${cfg.name} 最高紀錄：${curBest} 題連破`;
   document.getElementById('resBreakdown').innerHTML = `
+    <div>• 盤面與起始秒數：<strong>${cfg.name} ${cfg.rows}×${cfg.cols}（${bCfg.startSec}s）</strong></div>
     <div>• 本局連破題數：<strong>${cleared} 題</strong></div>
     <div>• 閃電戰金幣獎勵：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
     <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong>（就算 0 題也有保底累積！）</div>
@@ -7429,10 +7658,10 @@ function finishBlitzMode() {
   if (shareBtn) shareBtn.style.display = 'inline-block';
   const nextBtn = document.getElementById('btnNextChallenge');
   nextBtn.style.display = 'inline-block';
-  nextBtn.textContent = '🔥 再戰一局 →';
+  nextBtn.textContent = `🔥 再戰 ${cfg.name} ${bCfg.startSec}s →`;
   nextBtn.onclick = () => {
     document.getElementById('resultModal').classList.remove('active');
-    startBlitzMode();
+    startBlitzMode(dk);
   };
   document.getElementById('resultModal').classList.add('active');
 }
@@ -7441,10 +7670,12 @@ function updateBlitzBanner() {
   const bar = document.getElementById('blitzBanner');
   if (!bar) return;
   if (activeGame && activeGame.mode === 'blitz' && blitzSession) {
+    const dk = blitzSession.diffKey || 'beginner';
     bar.classList.add('active');
-    const bonusSec = computeBlitzBonusSeconds(activeGame);
+    const bonusSec = computeBlitzBonusSeconds(activeGame, dk);
+    const best = Number(saveData.blitzBestByDiff?.[dk] || 0);
     document.getElementById('blitzBannerCleared').textContent = `🔥 連破 ${blitzSession.cleared} 題（本題破關 +${bonusSec} 秒）`;
-    document.getElementById('blitzBannerBest').textContent = `最高：${saveData.blitzBestCleared || 0} 題`;
+    document.getElementById('blitzBannerBest').textContent = `最高：${best} 題`;
   } else {
     bar.classList.remove('active');
   }
@@ -7523,7 +7754,7 @@ function handleUrlDeepLinks() {
     } else if (mode === 'daily') {
       switchView('daily');
     } else if (mode === 'blitz') {
-      startBlitzMode();
+      startBlitzMode(params.get('diff') || 'beginner');
     } else if (chDiff && DIFFICULTY_CONFIG[chDiff] && params.get('id')) {
       startGhostChallenge(
         chDiff,
@@ -7547,17 +7778,19 @@ function buildShareText(payload) {
     return [
       `🧩 數迴・圍籬笆｜每日挑戰 ${payload.dateKey}`,
       `⏱️ 完賽耗時：${formatSeconds(payload.elapsedSec)}`,
-      `🔥 連續通關：${payload.streak} 天`,
       `🟩🟨🟦 三題全破・零劇透`,
       `來挑戰今天的同題 👉 ${shareUrl}`
     ].join('\n');
   }
   if (payload.type === 'blitz') {
-    const shareUrl = `${baseUrl}?mode=blitz`;
+    const dk = payload.diffKey || 'beginner';
+    const dName = payload.diffName || '入門';
+    const sSec = payload.startSec || 60;
+    const shareUrl = `${baseUrl}?mode=blitz&diff=${encodeURIComponent(dk)}`;
     return [
-      `⚡ 數迴・圍籬笆｜60s 閃電戰`,
+      `⚡ 數迴・圍籬笆｜${dName} ${sSec}s 閃電戰`,
       `🔥 本局連破：${payload.cleared} 題（最高 ${payload.best} 題）`,
-      `一分鐘看你能破幾題 👉 ${shareUrl}`
+      `來挑戰你的極限連破 👉 ${shareUrl}`
     ].join('\n');
   }
   const shareUrl = `${baseUrl}?challenge=${encodeURIComponent(payload.diffKey)}&id=${encodeURIComponent(payload.puzzleId)}&rot=${payload.rot}&flip=${payload.flipH}&ghost=${payload.elapsedSec}&name=${encodeURIComponent(nick)}`;
