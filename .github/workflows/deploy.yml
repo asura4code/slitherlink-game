@@ -30,7 +30,15 @@ jobs:
           GAS_TOKEN: ${{ secrets.GAS_API_TOKEN }}
         run: |
           mkdir -p dist
-          cp puzzles_bank.json dist/
+          for d in css js puzzles; do
+            if [ -d "$d" ]; then
+              cp -r "$d" dist/
+              echo "✅ 已複製靜態資源目錄：$d/"
+            else
+              echo "❌ 錯誤：找不到必要目錄 $d/！"
+              exit 1
+            fi
+          done
           for f in manifest.json sw.js icon.svg; do
             if [ -f "$f" ]; then
               cp "$f" dist/

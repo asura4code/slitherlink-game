@@ -1,10 +1,19 @@
-const CACHE_NAME = 'slitherlink-tactical-v2';
+const CACHE_NAME = 'slitherlink-tactical-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  './puzzles_bank.json'
+  './css/tokens.css',
+  './css/layout.css',
+  './css/arena.css',
+  './js/api.js',
+  './js/audio-fx.js',
+  './js/engine.js',
+  './js/canvas.js',
+  './js/multiplayer.js',
+  './js/ui.js',
+  './puzzles/beginner.json'
 ];
 
 self.addEventListener('install', event => {
