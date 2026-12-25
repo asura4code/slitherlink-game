@@ -132,7 +132,7 @@ function drawBoard() {
   const cItemRevealNode = themeColorCache.itemRevealNode;
   const cItemMine = themeColorCache.itemMine;
   const cItemMineBg = themeColorCache.itemMineBg;
-  const isNeon = saveData.unlocks.activeTheme === 'devils_plan_neon';
+  const isNeon = saveData.unlocks.activeTheme === 'devils_plan_neon' || saveData.unlocks.activeTheme === 'retro_terminal';
 
   // 1. Subtle background guide grid
   ctx.strokeStyle = cGrid;
@@ -240,7 +240,7 @@ function drawBoard() {
       ctx.lineTo(mx - s, my + s);
       ctx.stroke();
     } else {
-      ctx.strokeStyle = isNeon ? 'rgba(0, 240, 255, 0.28)' : 'rgba(37, 99, 235, 0.22)';
+      ctx.strokeStyle = isNeon ? 'rgba(0, 212, 230, 0.28)' : 'rgba(45, 91, 255, 0.22)';
       ctx.lineWidth = Math.max(5, cellSize * 0.16);
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -254,7 +254,7 @@ function drawBoard() {
   // 4. Clue Numbers
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `800 ${Math.floor(cellSize * 0.48)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.font = `700 ${Math.floor(cellSize * 0.5)}px "Space Grotesk", "Plus Jakarta Sans", -apple-system, sans-serif`;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const val = clues[r][c];

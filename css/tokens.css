@@ -1,188 +1,224 @@
-/* Design tokens, themes, and base element resets */
+/* Design tokens, 5 curated themes, typography & base resets */
 
 :root {
-  --bg-app: #f1f5f9;
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", "Noto Sans TC", sans-serif;
+  --font-num: "Space Grotesk", "Plus Jakarta Sans", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-sheet: 22px;
+
+  /* Theme 1: 極簡潮墨 (Default Light) */
+  --bg-app: #f4f2ec;
   --bg-card: #ffffff;
-  --bg-sub: #f8fafc;
-  --text-main: #0f172a;
-  --text-muted: #64748b;
-  --border-color: #e2e8f0;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #dbeafe;
-  --accent: #f59e0b;
-  --star-filled: #f59e0b;
-  --star-empty: #94a3b8;
-  --success: #10b981;
-  --danger: #ef4444;
-  --board-bg: #ffffff;
-  --board-dot: #334155;
-  --board-grid: #cbd5e1;
-  --board-line: #2563eb;
+  --bg-sub: #ebe8df;
+  --bg-elevated: #fcfbf8;
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(22, 25, 34, 0.08);
+  --text-main: #161922;
+  --text-muted: #5c6373;
+  --border-color: rgba(22, 25, 34, 0.11);
+  --primary: #2d5bff;
+  --primary-hover: #1f48e0;
+  --primary-soft: rgba(45, 91, 255, 0.11);
+  --accent: #e8900c;
+  --accent-soft: rgba(232, 144, 12, 0.14);
+  --star-filled: #e8900c;
+  --star-empty: #b5bcc9;
+  --success: #0f9d6e;
+  --success-soft: rgba(15, 157, 110, 0.13);
+  --danger: #df3b4d;
+  --danger-soft: rgba(223, 59, 77, 0.12);
+  --board-bg: #fffefb;
+  --board-dot: #1f2430;
+  --board-grid: #d7d2c6;
+  --board-line: #2d5bff;
   --board-draft: #d97706;
-  --board-cross: #94a3b8;
-  --board-clue: #1e293b;
-  --board-clue-done: #10b981;
-  --board-clue-err: #ef4444;
-  --item-reveal-line: #059669;
-  --item-reveal-node: #fbbf24;
-  --item-mine-cross: #e11d48;
-  --item-mine-bg: rgba(225, 29, 72, 0.14);
-  --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --board-cross: #8c93a3;
+  --board-clue: #161922;
+  --board-clue-done: #0f9d6e;
+  --board-clue-err: #df3b4d;
+  --item-reveal-line: #0a8a60;
+  --item-reveal-node: #e8900c;
+  --item-mine-cross: #d92d4a;
+  --item-mine-bg: rgba(217, 45, 74, 0.12);
+  --shadow: 0 2px 10px rgba(22, 25, 34, 0.05), 0 1px 2px rgba(22, 25, 34, 0.04);
+  --shadow-lg: 0 16px 40px rgba(22, 25, 34, 0.14);
+  --meta-theme: #f4f2ec;
+  --backdrop-bg: rgba(15, 20, 32, 0.48);
+  --coin-text: #b86c05;
 }
 
+/* Theme 2: 深海霓虹 (Dark Ocean Cyan — Zero Purple) */
 [data-theme="devils_plan_neon"] {
-  --bg-app: #070b14;
-  --bg-card: #0f172a;
-  --bg-sub: #1e293b;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --border-color: #1e293b;
-  --primary: #06b6d4;
-  --primary-hover: #0891b2;
-  --primary-soft: rgba(6, 182, 212, 0.16);
-  --accent: #fbbf24;
-  --star-filled: #fbbf24;
-  --star-empty: #64748b;
-  --success: #34d399;
-  --danger: #f87171;
-  --board-bg: #0b1120;
-  --board-dot: #64748b;
-  --board-grid: #1e293b;
-  --board-line: #00f0ff;
-  --board-draft: #fbbf24;
-  --board-cross: #475569;
-  --board-clue: #e2e8f0;
-  --board-clue-done: #34d399;
-  --board-clue-err: #fb7185;
-  --item-reveal-line: #00ff9d;
-  --item-reveal-node: #fde047;
-  --item-mine-cross: #ff4d6d;
-  --item-mine-bg: rgba(255, 77, 109, 0.22);
-  --shadow: 0 8px 28px rgba(0, 240, 255, 0.12);
+  --bg-app: #060d18;
+  --bg-card: #0c1829;
+  --bg-sub: #13233a;
+  --bg-elevated: #172a45;
+  --glass-bg: rgba(10, 21, 37, 0.8);
+  --glass-border: rgba(148, 210, 232, 0.14);
+  --text-main: #f0f6fc;
+  --text-muted: #8aa4be;
+  --border-color: rgba(148, 210, 232, 0.14);
+  --primary: #00d4e6;
+  --primary-hover: #00b8c9;
+  --primary-soft: rgba(0, 212, 230, 0.14);
+  --accent: #f5b731;
+  --accent-soft: rgba(245, 183, 49, 0.15);
+  --star-filled: #f5b731;
+  --star-empty: #3e556e;
+  --success: #2dd4a0;
+  --success-soft: rgba(45, 212, 160, 0.14);
+  --danger: #ff6b7a;
+  --danger-soft: rgba(255, 107, 122, 0.14);
+  --board-bg: #081120;
+  --board-dot: #6b88a6;
+  --board-grid: #162840;
+  --board-line: #00e5ff;
+  --board-draft: #f5b731;
+  --board-cross: #4c6882;
+  --board-clue: #e6f0fa;
+  --board-clue-done: #2dd4a0;
+  --board-clue-err: #ff6b7a;
+  --item-reveal-line: #2ef2b4;
+  --item-reveal-node: #f5b731;
+  --item-mine-cross: #ff5c72;
+  --item-mine-bg: rgba(255, 92, 114, 0.2);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.32), 0 1px 0 rgba(148, 210, 232, 0.05) inset;
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.58);
+  --meta-theme: #060d18;
+  --backdrop-bg: rgba(2, 6, 14, 0.7);
+  --coin-text: #f5b731;
 }
 
-[data-theme="pink_bubble"] {
-  --bg-app: #fadce9;
-  --bg-card: #fff7fa;
-  --bg-sub: #fce7f2;
-  --text-main: #4a0e2e;
-  --text-muted: #883961;
-  --border-color: #f4b8d4;
-  --primary: #db2777;
-  --primary-hover: #be185d;
-  --primary-soft: rgba(219, 39, 119, 0.14);
-  --accent: #f59e0b;
-  --star-filled: #d97706;
-  --star-empty: #b36b8e;
-  --success: #059669;
-  --danger: #dc2626;
-  --board-bg: #fff9fc;
-  --board-dot: #500724;
-  --board-grid: #f3bfd7;
-  --board-line: #be185d;
-  --board-draft: #d97706;
-  --board-cross: #9d5c7c;
-  --board-clue: #3b0722;
-  --board-clue-done: #059669;
-  --board-clue-err: #dc2626;
-  --item-reveal-line: #059669;
-  --item-reveal-node: #f59e0b;
-  --item-mine-cross: #e11d48;
-  --item-mine-bg: rgba(225, 29, 72, 0.14);
-  --shadow: 0 4px 16px rgba(190, 24, 93, 0.12);
-}
-
-/* New Gen Z Themes */
-[data-theme="cyber_violet"] {
-  --bg-app: #0d0618;
-  --bg-card: #180c2e;
-  --bg-sub: #251347;
-  --text-main: #f5f3ff;
-  --text-muted: #a78bfa;
-  --border-color: #3b1f6e;
-  --primary: #d946ef;
-  --primary-hover: #c026d3;
-  --primary-soft: rgba(217, 70, 239, 0.2);
-  --accent: #facc15;
-  --star-filled: #facc15;
-  --star-empty: #6d28d9;
-  --success: #4ade80;
-  --danger: #fb7185;
-  --board-bg: #120824;
-  --board-dot: #c4b5fd;
-  --board-grid: #2e1854;
-  --board-line: #f0abfc;
-  --board-draft: #facc15;
-  --board-cross: #7c3aed;
-  --board-clue: #ede9fe;
-  --board-clue-done: #4ade80;
-  --board-clue-err: #fb7185;
-  --item-reveal-line: #34d399;
-  --item-reveal-node: #facc15;
-  --item-mine-cross: #fb7185;
-  --item-mine-bg: rgba(251, 113, 133, 0.16);
-  --shadow: 0 6px 24px rgba(139, 92, 246, 0.24);
-}
+/* Theme 3: 抹茶奶油 (Japanese Oat & Forest Green) */
 [data-theme="matcha_latte"] {
-  --bg-app: #f3f0e6;
-  --bg-card: #fcfaf4;
-  --bg-sub: #eae5d5;
-  --text-main: #2d3a2c;
-  --text-muted: #687765;
-  --border-color: #d6ceb9;
-  --primary: #4f772d;
-  --primary-hover: #3b5a22;
-  --primary-soft: #dce8cf;
-  --accent: #d4a373;
-  --star-filled: #c98a3f;
-  --star-empty: #b7b19f;
-  --success: #386641;
-  --danger: #bc4749;
-  --board-bg: #fffdf8;
-  --board-dot: #4a5748;
-  --board-grid: #ddd6c5;
-  --board-line: #386641;
-  --board-draft: #b5651d;
-  --board-cross: #a7a08d;
-  --board-clue: #2d3a2c;
-  --board-clue-done: #588157;
-  --board-clue-err: #bc4749;
-  --item-reveal-line: #2a9d8f;
-  --item-reveal-node: #e9c46a;
-  --item-mine-cross: #bc4749;
-  --item-mine-bg: rgba(188, 71, 73, 0.12);
-  --shadow: 0 4px 16px rgba(45, 58, 44, 0.08);
+  --bg-app: #f2efe4;
+  --bg-card: #fbf9f2;
+  --bg-sub: #e8e2d0;
+  --bg-elevated: #fffdf8;
+  --glass-bg: rgba(251, 249, 242, 0.82);
+  --glass-border: rgba(36, 51, 38, 0.09);
+  --text-main: #243326;
+  --text-muted: #5d6e5f;
+  --border-color: rgba(36, 51, 38, 0.13);
+  --primary: #467330;
+  --primary-hover: #365c24;
+  --primary-soft: rgba(70, 115, 48, 0.13);
+  --accent: #c7893b;
+  --accent-soft: rgba(199, 137, 59, 0.15);
+  --star-filled: #c7893b;
+  --star-empty: #b5ae9a;
+  --success: #2f7a53;
+  --success-soft: rgba(47, 122, 83, 0.13);
+  --danger: #bf4342;
+  --danger-soft: rgba(191, 67, 66, 0.12);
+  --board-bg: #fffdf7;
+  --board-dot: #3a4a3c;
+  --board-grid: #d7cfbc;
+  --board-line: #36642e;
+  --board-draft: #b86f23;
+  --board-cross: #999380;
+  --board-clue: #243326;
+  --board-clue-done: #467330;
+  --board-clue-err: #bf4342;
+  --item-reveal-line: #238a7c;
+  --item-reveal-node: #d8a346;
+  --item-mine-cross: #bf4342;
+  --item-mine-bg: rgba(191, 67, 66, 0.12);
+  --shadow: 0 2px 12px rgba(36, 51, 38, 0.06), 0 1px 2px rgba(36, 51, 38, 0.04);
+  --shadow-lg: 0 16px 40px rgba(36, 51, 38, 0.16);
+  --meta-theme: #f2efe4;
+  --backdrop-bg: rgba(24, 34, 25, 0.45);
+  --coin-text: #9e671e;
 }
+
+/* Theme 4: 莓果氣泡 (Low-Saturation Cream Pink & Raspberry) */
+[data-theme="pink_bubble"] {
+  --bg-app: #f8ebf0;
+  --bg-card: #fff9fb;
+  --bg-sub: #f2dce5;
+  --bg-elevated: #ffffff;
+  --glass-bg: rgba(255, 249, 251, 0.82);
+  --glass-border: rgba(59, 21, 37, 0.09);
+  --text-main: #3b1525;
+  --text-muted: #7d485d;
+  --border-color: rgba(125, 72, 93, 0.18);
+  --primary: #d6336c;
+  --primary-hover: #b82558;
+  --primary-soft: rgba(214, 51, 108, 0.12);
+  --accent: #de8e1b;
+  --accent-soft: rgba(222, 142, 27, 0.14);
+  --star-filled: #d9820b;
+  --star-empty: #c498aa;
+  --success: #0d8c68;
+  --success-soft: rgba(13, 140, 104, 0.13);
+  --danger: #d12e47;
+  --danger-soft: rgba(209, 46, 71, 0.12);
+  --board-bg: #fffbfd;
+  --board-dot: #4e1a2f;
+  --board-grid: #e8ccd7;
+  --board-line: #c2255c;
+  --board-draft: #cf7a12;
+  --board-cross: #a16f82;
+  --board-clue: #3b1525;
+  --board-clue-done: #0d8c68;
+  --board-clue-err: #d12e47;
+  --item-reveal-line: #0d8c68;
+  --item-reveal-node: #de8e1b;
+  --item-mine-cross: #d12e47;
+  --item-mine-bg: rgba(209, 46, 71, 0.12);
+  --shadow: 0 2px 12px rgba(130, 32, 68, 0.07), 0 1px 2px rgba(130, 32, 68, 0.04);
+  --shadow-lg: 0 16px 40px rgba(84, 18, 42, 0.16);
+  --meta-theme: #f8ebf0;
+  --backdrop-bg: rgba(45, 14, 28, 0.45);
+  --coin-text: #ab6407;
+}
+
+/* Theme 5: 像素終端 (CRT Dark Green & Phosphor) */
 [data-theme="retro_terminal"] {
-  --bg-app: #030a04;
-  --bg-card: #071409;
-  --bg-sub: #0d2411;
-  --text-main: #7dff8b;
-  --text-muted: #3d9e49;
-  --border-color: #194d21;
+  --bg-app: #040b06;
+  --bg-card: #09160c;
+  --bg-sub: #0f2414;
+  --bg-elevated: #142f1b;
+  --glass-bg: rgba(7, 19, 10, 0.84);
+  --glass-border: rgba(34, 197, 94, 0.22);
+  --text-main: #86ff96;
+  --text-muted: #4ca85c;
+  --border-color: rgba(34, 197, 94, 0.24);
   --primary: #22c55e;
-  --primary-hover: #16a34a;
+  --primary-hover: #18a54c;
   --primary-soft: rgba(34, 197, 94, 0.16);
-  --accent: #facc15;
-  --star-filled: #facc15;
-  --star-empty: #1e5c27;
+  --accent: #f5c542;
+  --accent-soft: rgba(245, 197, 66, 0.15);
+  --star-filled: #f5c542;
+  --star-empty: #245730;
   --success: #4ade80;
-  --danger: #ff5c5c;
-  --board-bg: #040d05;
+  --success-soft: rgba(74, 222, 128, 0.14);
+  --danger: #ff6161;
+  --danger-soft: rgba(255, 97, 97, 0.15);
+  --board-bg: #050f08;
   --board-dot: #4ade80;
-  --board-grid: #133b19;
-  --board-line: #86efac;
-  --board-draft: #facc15;
-  --board-cross: #2f7d3a;
-  --board-clue: #bbf7d0;
+  --board-grid: #153d1e;
+  --board-line: #86ff96;
+  --board-draft: #f5c542;
+  --board-cross: #388046;
+  --board-clue: #c6ffd0;
   --board-clue-done: #4ade80;
-  --board-clue-err: #ff5c5c;
+  --board-clue-err: #ff6161;
   --item-reveal-line: #2dd4bf;
-  --item-reveal-node: #facc15;
-  --item-mine-cross: #ff5c5c;
-  --item-mine-bg: rgba(255, 92, 92, 0.16);
-  --shadow: 0 4px 20px rgba(34, 197, 94, 0.15);
+  --item-reveal-node: #f5c542;
+  --item-mine-cross: #ff6161;
+  --item-mine-bg: rgba(255, 97, 97, 0.16);
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(34, 197, 94, 0.08) inset;
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+  --meta-theme: #040b06;
+  --backdrop-bg: rgba(2, 8, 3, 0.75);
+  --coin-text: #f5c542;
 }
 
 * {
@@ -191,75 +227,6 @@
   touch-action: manipulation;
 }
 
-html, body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", sans-serif;
-  background: var(--bg-app);
-  color: var(--text-main);
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  transition: background 0.25s, color 0.25s;
-  overscroll-behavior: none;
-}
-
-body.in-arena {
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-}
-
-button {
-  font-family: inherit;
-  color: var(--text-main);
-  cursor: pointer;
-  border: none;
-  border-radius: 10px;
-  font-weight: 600;
-  transition: all 0.15s ease;
-  user-select: none;
-  -webkit-user-select: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-button:active {
-  transform: scale(0.97);
-}
-
-button:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-  transform: none;
-}
-
-select {
-  font-family: inherit;
-  background: var(--bg-card);
-  color: var(--text-main);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 6px 8px;
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-/* Unified Golden Coin SVG Icon */
-.coin-svg {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-  vertical-align: -2px;
-  display: inline-block;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
-}
-
-/* V2 mobile guards & base input selection rules */
-
-/* ===== V2 MODERN UX, MOBILE GUARDS & JUICE ===== */
 html {
   width: 100%;
   max-width: 100%;
@@ -267,6 +234,22 @@ html {
   overscroll-behavior-x: none;
   background-color: var(--bg-app);
 }
+
+html, body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg-app);
+  color: var(--text-main);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  transition: background-color 0.25s ease, color 0.25s ease;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 body {
   width: 100%;
   max-width: 100%;
@@ -282,8 +265,73 @@ body {
   background-color: var(--bg-app);
 }
 
+body.in-arena {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+button {
+  font-family: inherit;
+  color: var(--text-main);
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  font-weight: 600;
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+  transform: none;
+}
+
+select {
+  font-family: inherit;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 input, textarea, select, [contenteditable="true"] {
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;
+}
+
+/* Unified Linear SVG Icon */
+.ui-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+}
+
+/* Unified Golden Coin SVG Icon */
+.coin-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  vertical-align: -2px;
+  display: inline-block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14));
+}
+
+.tabular-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
 }

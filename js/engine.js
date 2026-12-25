@@ -781,7 +781,7 @@ async function advanceDailyTournamentStage(remSec) {
   });
 
   dailySession = null;
-  document.getElementById('resEmoji').textContent = '📅';
+  document.getElementById('resEmoji').innerHTML = uiIcon('calendar', 32);
   document.getElementById('resTitle').textContent = '每日錦標賽完賽！';
   document.getElementById('resSubtitle').textContent = `賽程日期：${dateKey}・成績已同步至全服日榜`;
   document.getElementById('resBreakdown').innerHTML = `
@@ -928,7 +928,7 @@ function initGameSession(cfg) {
   if (!isTutorial && !isBlitz) {
     trackEvent('game_start', { mode: cfg.mode, diff: cfg.diffKey, star: cfg.starRating || 0 });
   }
-  document.getElementById('tabArena').style.display = 'inline-block';
+  const _tabArenaShow = document.getElementById('tabArena'); if (_tabArenaShow) _tabArenaShow.style.display = 'inline-flex';
   document.getElementById('arenaTitle').textContent = cfg.title;
   renderArenaDifficultyBar(cfg);
 
@@ -938,7 +938,7 @@ function initGameSession(cfg) {
   document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
 
-  document.getElementById('btnPause').style.display = (isMp || isDaily || isTutorial || isBlitz) ? 'none' : 'inline-block';
+  const _bp = document.getElementById('btnPause'); if (_bp) { _bp.style.display = (isMp || isDaily || isTutorial || isBlitz) ? 'none' : 'inline-flex'; _bp.innerHTML = `${uiIcon('pause', 14)} 暫停`; }
   document.getElementById('timerBox').style.display = isTutorial ? 'none' : 'inline-flex';
   document.getElementById('soloControlDeck').style.display = isMp ? 'none' : 'flex';
   document.getElementById('mpControlDeck').style.display = isMp ? 'flex' : 'none';
@@ -953,7 +953,7 @@ function initGameSession(cfg) {
   setSoloControlsDisabled(false);
 
   if (isMp && mpMatch) {
-    document.getElementById('btnMpHint').textContent = `🚨 提示(${mpMatch.hintsRemaining})`;
+    document.getElementById('btnMpHint').innerHTML = `${uiIcon('alert', 14)} 提示(${mpMatch.hintsRemaining})`;
     renderMultiplayerStandings();
   } else {
     document.getElementById('mpStandingsBar').classList.remove('active');
@@ -1141,7 +1141,7 @@ function declineTimeCapsulePrompt() {
   const cfg = DIFFICULTY_CONFIG[g.diffKey];
   const titleLabel = g.mode === 'tutorial' ? g.tutorialObj?.title || '教學關卡' : `${cfg?.name || ''}謎題`;
 
-  document.getElementById('resEmoji').textContent = '⌛';
+  document.getElementById('resEmoji').innerHTML = uiIcon('hourglass', 32);
   document.getElementById('resTitle').textContent = '時間到，遊戲結束';
   document.getElementById('resSubtitle').textContent = `${titleLabel}未於限時內完成`;
   document.getElementById('resBreakdown').innerHTML = `
@@ -1250,10 +1250,10 @@ function togglePause() {
   const btn = document.getElementById('btnPause');
   if (activeGame.isPaused) {
     shield.classList.add('active');
-    btn.textContent = '▶ 繼續';
+    btn.innerHTML = `${uiIcon('play', 14)} 繼續`;
   } else {
     shield.classList.remove('active');
-    btn.textContent = '⏸ 暫停';
+    btn.innerHTML = `${uiIcon('pause', 14)} 暫停`;
   }
 }
 
@@ -1495,7 +1495,7 @@ function handlePuzzleVictory() {
   const nextBtn = document.getElementById('btnNextChallenge');
   nextBtn.style.display = 'inline-block';
   nextBtn.onclick = playNextSameMode;
-  document.getElementById('resEmoji').textContent = '🎉';
+  document.getElementById('resEmoji').innerHTML = uiIcon('sparkles', 32);
 
   if (g.mode === 'tutorial') {
     const isFirstTime = !saveData.tutorialCompleted.includes(g.tutorialObj.id);
@@ -1655,7 +1655,7 @@ function exitToLobby(targetView = 'lobby') {
   resetComboState();
   updateGhostBanner();
   updateBlitzBanner();
-  document.getElementById('tabArena').style.display = 'none';
+  const _tabArenaHide = document.getElementById('tabArena'); if (_tabArenaHide) _tabArenaHide.style.display = 'none';
   document.getElementById('mpStandingsBar').classList.remove('active');
   document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
@@ -1702,20 +1702,54 @@ function setEdgeValue(edge, val) {
  * ============================================================================
  */
 const SHOP_ITEMS = [
-  { key: 'revealEdge', name: '確定邊定位', price: 80, desc: '在玩家尚未標註的空白處填入 1 條確定實線（翡翠金標記）。' },
-  { key: 'markThreeX', name: '排雷標記 (X×3)', price: 60, desc: '在玩家尚未標註的空白處標記 3 條確定排除邊（珊瑚紅徽）。' },
-  { key: 'logicRadar', name: '邏輯雷達', price: 100, desc: '框出盤面上一個 3×3 區域，提示此處存在必然推理步驟。' },
-  { key: 'boardCheckup', name: '盤面體檢', price: 120, desc: '完整掃描盤面錯誤並顯示可縮放體檢報告（持續標紅直到關閉）。' },
-  { key: 'timeCapsule', name: '時間膠囊 (+60s)', price: 90, desc: '單機模式專用，立即增加 60 秒剩餘時間（每局限用 2 次）。' }
+  { key: 'revealEdge', iconName: 'sparkles', name: '確定邊定位', price: 80, desc: '在玩家尚未標註的空白處填入 1 條確定實線（翡翠金標記）。' },
+  { key: 'markThreeX', iconName: 'cross-mark', name: '排雷標記 (X×3)', price: 60, desc: '在玩家尚未標註的空白處標記 3 條確定排除邊（珊瑚紅徽）。' },
+  { key: 'logicRadar', iconName: 'radar', name: '邏輯雷達', price: 100, desc: '框出盤面上一個 3×3 區域，提示此處存在必然推理步驟。' },
+  { key: 'boardCheckup', iconName: 'stethoscope', name: '盤面體檢', price: 120, desc: '完整掃描盤面錯誤並顯示可縮放體檢報告（持續標紅直到關閉）。' },
+  { key: 'timeCapsule', iconName: 'hourglass', name: '時間膠囊 (+60s)', price: 90, desc: '單機模式專用，立即增加 60 秒剩餘時間（每局限用 2 次）。' }
 ];
 
 const SHOP_THEMES = [
-  { key: 'default_light', name: '極簡白晝（預設）', price: 0, desc: '清爽高對比棋盤配色，適合長時間專注推演。' },
-  { key: 'devils_plan_neon', name: '暗黑霓虹', price: 0, desc: '深邃黑曜底色搭配青藍發光電子圍籬與專屬光暈特效。' },
-  { key: 'pink_bubble', name: '粉紅泡泡', price: 0, desc: '夢幻草莓牛奶粉嫩背景搭配莓果深紅高對比線條與數字。' },
-  { key: 'cyber_violet', name: '賽博紫夜 ✨', price: 0, desc: 'Z 世代電競紫黑底色搭配螢光洋紅電子線，夜晚解題超有感。' },
-  { key: 'matcha_latte', name: '抹茶拿鐵 🍵', price: 0, desc: '溫潤燕麥奶底色與森綠線條，低飽和護眼日系文青風。' },
-  { key: 'retro_terminal', name: '復古終端 👾', price: 0, desc: '經典 CRT 綠磷黑底終端機配色，極客感拉滿。' }
+  {
+    key: 'default_light',
+    name: '極簡潮墨',
+    tag: '預設亮色',
+    price: 0,
+    desc: '暖紙灰底與俐落靛藍線條，清爽高對比且適合長時間專注推演。',
+    swatches: ['#f4f2ec', '#ffffff', '#2d5bff', '#e8900c']
+  },
+  {
+    key: 'devils_plan_neon',
+    name: '深海霓虹',
+    tag: '護眼暗色',
+    price: 0,
+    desc: '深午夜海藍底色搭配青藍發光電子圍籬，夜間解題沉浸感十足。',
+    swatches: ['#060d18', '#0c1829', '#00e5ff', '#f5b731']
+  },
+  {
+    key: 'matcha_latte',
+    name: '抹茶奶油',
+    tag: '日系文青',
+    price: 0,
+    desc: '溫潤燕麥奶底色與森林抹茶綠線條，低飽和柔和護眼。',
+    swatches: ['#f2efe4', '#fbf9f2', '#467330', '#c7893b']
+  },
+  {
+    key: 'pink_bubble',
+    name: '莓果氣泡',
+    tag: '奶霜粉系',
+    price: 0,
+    desc: '低飽和奶霜粉底搭配覆盆子紅高對比圍籬，輕快俏皮不刺眼。',
+    swatches: ['#f8ebf0', '#fff9fb', '#d6336c', '#de8e1b']
+  },
+  {
+    key: 'retro_terminal',
+    name: '像素終端',
+    tag: '極客復古',
+    price: 0,
+    desc: '經典 CRT 暗綠黑底搭配磷光綠圍籬與琥珀警示，懷舊感拉滿。',
+    swatches: ['#040b06', '#09160c', '#22c55e', '#f5c542']
+  }
 ];
 
 function useInGameItem(key) {
@@ -2070,7 +2104,7 @@ function finishBlitzMode() {
   playSfx('win');
   if (cleared > 0) burstConfetti(42);
 
-  document.getElementById('resEmoji').textContent = cleared >= 3 ? '🔥' : '⚡';
+  document.getElementById('resEmoji').innerHTML = uiIcon(cleared >= 3 ? 'flame' : 'bolt', 32);
   document.getElementById('resTitle').textContent = `${cfg.name} ${bCfg.startSec}s 閃電戰結算！`;
   document.getElementById('resSubtitle').textContent = isNewBest && cleared > 0
     ? `🎊 刷新 ${cfg.name} 盤面最高紀錄！`

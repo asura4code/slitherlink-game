@@ -108,7 +108,7 @@ function renderCustomStageBuilder() {
   if (!grid || !prizeEl) return;
 
   const pool = computeStagesPrizePool(customDraftStages);
-  prizeEl.innerHTML = `🏆 房間獎金池：${COIN_SVG} ${formatCompactNumber(pool)} 金幣`;
+  prizeEl.innerHTML = `${uiIcon('trophy', 14)} 獎金池：${COIN_SVG} ${formatCompactNumber(pool)}`;
 
   grid.innerHTML = customDraftStages.map((st, idx) => `
     <div class="stage-picker-item">
@@ -179,7 +179,7 @@ async function createCustomMultiplayerRoom() {
   };
 
   document.getElementById('matchmakingCard').style.display = 'block';
-  document.getElementById('mmRoomTitle').textContent = `🏟️ 自訂 ${stages.length} 題賽・對戰準備室`;
+  document.getElementById('mmRoomTitle').innerHTML = `${uiIcon('swords', 16)} 自訂 ${stages.length} 題賽・準備室`;
   renderMatchmakingSlots();
 
   const res = await postToGas({
@@ -224,7 +224,7 @@ async function joinRoomByCode() {
   });
 
   btn.disabled = false;
-  btn.textContent = '🚪 加入';
+  btn.innerHTML = `${uiIcon('door', 15)} 加入`;
 
   if (!res || res.status !== 'ok') {
     const errMap = {
@@ -250,7 +250,7 @@ async function joinRoomByCode() {
 
   input.value = '';
   document.getElementById('matchmakingCard').style.display = 'block';
-  document.getElementById('mmRoomTitle').textContent = `🏟️ 自訂 ${stages.length} 題賽・對戰準備室`;
+  document.getElementById('mmRoomTitle').innerHTML = `${uiIcon('swords', 16)} 自訂 ${stages.length} 題賽・準備室`;
   renderMatchmakingSlots();
   showToast(`🎉 成功加入房間 ${room.roomCode}！`);
   startLobbyPolling();
@@ -384,7 +384,7 @@ function removeBotFromSlot(slotIdx) {
 function renderMatchmakingSlots() {
   if (!mmRoom) return;
   const activeCount = mmRoom.slots.filter(Boolean).length;
-  document.getElementById('mmRoomCodeBadge').textContent = `房號：${mmRoom.roomCode} 📋`;
+  document.getElementById('mmRoomCodeBadge').innerHTML = `房號：<span class="tabular-num">${mmRoom.roomCode}</span> ${uiIcon('copy', 14)}`;
   document.getElementById('mmPlayerCountBadge').textContent = `${activeCount} / ${MAX_ROOM_PLAYERS} 位選手`;
 
   const pool = computeStagesPrizePool(mmRoom.stages);
@@ -393,17 +393,17 @@ function renderMatchmakingSlots() {
       const cfg = DIFFICULTY_CONFIG[st.diffKey];
       return `<span class="stage-chip">第${i + 1}題：${cfg.name} (${cfg.rows}×${cfg.cols})・${formatStarFilterLabel(st.star)}</span>`;
     }).join('') +
-    `<span class="stage-chip" style="color:#d97706;">🏆 獎金池 ${formatCompactNumber(pool)}</span>`;
+    `<span class="stage-chip" style="color:var(--coin-text);">${uiIcon('trophy', 13)} 獎金池 <span class="tabular-num">${formatCompactNumber(pool)}</span></span>`;
 
   const launchBtn = document.getElementById('btnLaunchMpMatch');
   if (mmRoom.isHost) {
     launchBtn.disabled = activeCount < 2;
     launchBtn.textContent = activeCount < 2
       ? '請等待玩家加入或新增 AI'
-      : `⚔️ 開始對戰（${activeCount} 人同場）`;
+      : `${uiIcon('swords', 15)} 開始對戰（${activeCount} 人同場）`;
   } else {
     launchBtn.disabled = true;
-    launchBtn.textContent = '⏳ 等待房主開始對戰...';
+    launchBtn.innerHTML = `${uiIcon('clock', 15)} 等待房主開始對戰...`;
   }
 
   document.getElementById('mmSlotsGrid').innerHTML = mmRoom.slots.map((s, idx) => {
@@ -413,7 +413,7 @@ function renderMatchmakingSlots() {
       return `
         <div class="slot-card ${isMe ? 'filled' : 'human-guest'}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:0.9rem;">👤 ${escapeHtml(s.name)}</strong>
+            <strong style="font-size:0.9rem; display:inline-flex; align-items:center; gap:5px;">${uiIcon('user', 14)} ${escapeHtml(s.name)}</strong>
             <span class="${isMe ? 'bot-badge' : 'human-badge'}">
               ${isRoomHost ? (isMe ? '房主（你）' : '房主') : (isMe ? '玩家（你）' : '線上玩家')}
             </span>
@@ -426,9 +426,9 @@ function renderMatchmakingSlots() {
       return `
         <div class="slot-card filled">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:0.9rem;">🤖 ${escapeHtml(s.rawName || s.name)}</strong>
+            <strong style="font-size:0.9rem; display:inline-flex; align-items:center; gap:5px;">${uiIcon('bot', 14)} ${escapeHtml(s.rawName || s.name)}</strong>
             ${mmRoom.isHost
-              ? `<button class="btn-outline" style="padding:2px 7px; font-size:0.74rem; color:var(--danger);" onclick="removeBotFromSlot(${idx})">✕ 移除</button>`
+              ? `<button class="btn-outline" style="padding:2px 7px; font-size:0.74rem; color:var(--danger);" onclick="removeBotFromSlot(${idx})">${uiIcon('close', 12)} 移除</button>`
               : `<span class="bot-badge">AI 陪玩</span>`}
           </div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -456,7 +456,7 @@ function renderMatchmakingSlots() {
               <option value="hard">困難 AI</option>
               <option value="master">大師 AI</option>
             </select>
-            <button class="btn-primary" style="padding:6px 9px; font-size:0.78rem;" onclick="addBotToSlot(${idx})">+ 新增 AI</button>
+            <button class="btn-primary" style="padding:6px 9px; font-size:0.78rem;" onclick="addBotToSlot(${idx})">${uiIcon('plus', 13)} 新增 AI</button>
           </div>
         </div>
       `;
@@ -788,7 +788,7 @@ function useMultiplayerEmergencyHint() {
 
   mpMatch.hintsRemaining--;
   activeGame.timeLeftSec = Math.max(0, activeGame.timeLeftSec - 30);
-  document.getElementById('btnMpHint').textContent = `🚨 提示(${mpMatch.hintsRemaining})`;
+  document.getElementById('btnMpHint').innerHTML = `${uiIcon('alert', 14)} 提示(${mpMatch.hintsRemaining})`;
   updateTimerUI();
   updateMyMultiplayerProgress();
   drawBoard();
@@ -915,7 +915,7 @@ function finalizeMultiplayerMatch() {
     `;
   }).join('');
 
-  document.getElementById('resEmoji').textContent = myRank === 1 ? '🏆' : '🎖️';
+  document.getElementById('resEmoji').innerHTML = uiIcon(myRank === 1 ? 'crown' : 'medal', 32);
   document.getElementById('resTitle').textContent = `自訂 ${mpMatch.puzzles.length} 題賽・第 ${myRank} 名！`;
   document.getElementById('resSubtitle').textContent = myPrize > 0
     ? `恭喜獲得獎金池分紅 +${formatCompactNumber(myPrize)} 金幣！`
