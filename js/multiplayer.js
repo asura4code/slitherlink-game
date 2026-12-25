@@ -12,11 +12,70 @@ const STAGE_PRIZE_WEIGHT = {
   master: 450
 };
 
+const MP_PRESETS = [
+  {
+    key: 'sprint1',
+    name: '極速 1 題',
+    badge: '約 1 分鐘',
+    desc: '入門 5×5 單局快打',
+    icon: 'bolt',
+    stages: [{ diffKey: 'beginner', star: 'any' }]
+  },
+  {
+    key: 'classic3',
+    name: '經典 3 題',
+    badge: '人氣推薦',
+    desc: '入門 → 普通 → 困難',
+    icon: 'swords',
+    stages: [
+      { diffKey: 'beginner', star: 'any' },
+      { diffKey: 'normal', star: 'any' },
+      { diffKey: 'hard', star: 'any' }
+    ]
+  },
+  {
+    key: 'endurance5',
+    name: '耐力 5 題',
+    badge: '高額獎金',
+    desc: '5 關遞進耐力長跑',
+    icon: 'flame',
+    stages: [
+      { diffKey: 'beginner', star: 'any' },
+      { diffKey: 'beginner', star: 'any' },
+      { diffKey: 'normal', star: 'any' },
+      { diffKey: 'normal', star: 'any' },
+      { diffKey: 'hard', star: 'any' }
+    ]
+  }
+];
+
+let activeMpPresetKey = 'classic3';
+let mpAdvancedOpen = false;
+
 let customDraftStages = [
   { diffKey: 'beginner', star: 'any' },
   { diffKey: 'normal', star: 'any' },
   { diffKey: 'hard', star: 'any' }
 ];
+
+function selectMultiplayerPreset(presetKey) {
+  const preset = MP_PRESETS.find(p => p.key === presetKey);
+  if (!preset) return;
+  activeMpPresetKey = preset.key;
+  customDraftStages = preset.stages.map(s => ({ ...s }));
+  const countSel = document.getElementById('customStageCountSelect');
+  if (countSel) countSel.value = String(customDraftStages.length);
+  if (typeof playSfx === 'function') playSfx('click');
+  renderCustomStageBuilder();
+}
+
+function toggleMpAdvancedOptions() {
+  mpAdvancedOpen = !mpAdvancedOpen;
+  const box = document.getElementById('mpAdvancedOptionsBox');
+  const btn = document.getElementById('btnToggleMpAdvanced');
+  if (box) box.classList.toggle('collapsed', !mpAdvancedOpen);
+  if (btn) btn.setAttribute('aria-expanded', String(mpAdvancedOpen));
+}
 
 function computeStagesPrizePool(stages) {
   return stages.reduce((sum, st) => {
@@ -85,12 +144,14 @@ function onCustomStageCountChange(valStr) {
   if (customDraftStages.length > count) {
     customDraftStages = customDraftStages.slice(0, count);
   }
+  activeMpPresetKey = 'custom';
   renderCustomStageBuilder();
 }
 
 function onCustomStageDiffChange(idx, diffKey) {
   if (idx >= 0 && idx < customDraftStages.length) {
     customDraftStages[idx].diffKey = diffKey;
+    activeMpPresetKey = 'custom';
     renderCustomStageBuilder();
   }
 }
@@ -98,6 +159,7 @@ function onCustomStageDiffChange(idx, diffKey) {
 function onCustomStageStarChange(idx, starVal) {
   if (idx >= 0 && idx < customDraftStages.length) {
     customDraftStages[idx].star = starVal === 'any' ? 'any' : Number(starVal);
+    activeMpPresetKey = 'custom';
     renderCustomStageBuilder();
   }
 }
@@ -105,10 +167,50 @@ function onCustomStageStarChange(idx, starVal) {
 function renderCustomStageBuilder() {
   const grid = document.getElementById('customStageSelectorsGrid');
   const prizeEl = document.getElementById('customPrizePreview');
+  const presetGrid = document.getElementById('mpPresetGrid');
+  const summaryEl = document.getElementById('mpSelectedPresetSummary');
+  const createLabel = document.getElementById('btnCreateMpRoomLabel');
+  const advBox = document.getElementById('mpAdvancedOptionsBox');
+  const advBtn = document.getElementById('btnToggleMpAdvanced');
   if (!grid || !prizeEl) return;
 
   const pool = computeStagesPrizePool(customDraftStages);
   prizeEl.innerHTML = `${uiIcon('trophy', 14)} 獎金池：${COIN_SVG} ${formatCompactNumber(pool)}`;
+
+  if (presetGrid) {
+    presetGrid.innerHTML = MP_PRESETS.map(p => {
+      const active = activeMpPresetKey === p.key;
+      const pPool = computeStagesPrizePool(p.stages);
+      return `
+        <button type="button" class="mp-preset-card ${active ? 'active' : ''}" onclick="selectMultiplayerPreset('${p.key}')">
+          <div class="mp-preset-top">
+            <span class="mp-preset-icon">${uiIcon(p.icon, 16)}</span>
+            <span class="mp-preset-badge">${escapeHtml(p.badge)}</span>
+          </div>
+          <div class="mp-preset-name">${escapeHtml(p.name)}</div>
+          <div class="mp-preset-desc">${escapeHtml(p.desc)}</div>
+          <div class="mp-preset-prize tabular-num">${COIN_SVG} 獎金 ${formatCompactNumber(pPool)}</div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  if (summaryEl) {
+    summaryEl.innerHTML = customDraftStages.map((st, idx) => {
+      const cfg = DIFFICULTY_CONFIG[st.diffKey] || DIFFICULTY_CONFIG.beginner;
+      return `<span class="stage-chip">第${idx + 1}題 ${cfg.name} ${cfg.rows}×${cfg.cols}</span>`;
+    }).join('') + `<span class="stage-chip" style="color:var(--coin-text);">${uiIcon('trophy', 12)} <span class="tabular-num">${formatCompactNumber(pool)}</span></span>`;
+  }
+
+  if (createLabel) {
+    const presetObj = MP_PRESETS.find(p => p.key === activeMpPresetKey);
+    createLabel.textContent = presetObj
+      ? `建立${presetObj.name}房間`
+      : `建立自訂 ${customDraftStages.length} 題房間`;
+  }
+
+  if (advBox) advBox.classList.toggle('collapsed', !mpAdvancedOpen);
+  if (advBtn) advBtn.setAttribute('aria-expanded', String(mpAdvancedOpen));
 
   grid.innerHTML = customDraftStages.map((st, idx) => `
     <div class="stage-picker-item">
@@ -398,7 +500,7 @@ function renderMatchmakingSlots() {
   const launchBtn = document.getElementById('btnLaunchMpMatch');
   if (mmRoom.isHost) {
     launchBtn.disabled = activeCount < 2;
-    launchBtn.textContent = activeCount < 2
+    launchBtn.innerHTML = activeCount < 2
       ? '請等待玩家加入或新增 AI'
       : `${uiIcon('swords', 15)} 開始對戰（${activeCount} 人同場）`;
   } else {
@@ -543,7 +645,80 @@ async function beginMultiplayerMatchFromRoom(roomObj) {
   };
 
   startMultiplayerProgressSync();
-  launchMultiplayerStage(0);
+  launchMultiplayerStage(0, true);
+}
+
+let mpCountdownTimer = null;
+let mpCountdownActive = false;
+
+function cancelMultiplayerCountdown() {
+  if (mpCountdownTimer) {
+    clearTimeout(mpCountdownTimer);
+    mpCountdownTimer = null;
+  }
+  mpCountdownActive = false;
+  const ov = document.getElementById('mpCountdownOverlay');
+  if (ov) ov.classList.remove('active');
+}
+
+function startMultiplayerCountdown(onReady) {
+  cancelMultiplayerCountdown();
+  const ov = document.getElementById('mpCountdownOverlay');
+  const numEl = document.getElementById('mpCountdownNum');
+  const subEl = document.getElementById('mpCountdownSub');
+  if (!ov || !numEl) {
+    if (typeof onReady === 'function') onReady();
+    return;
+  }
+
+  const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  const totalStages = mpMatch ? mpMatch.puzzles.length : 1;
+  if (subEl) subEl.textContent = `第 1 / ${totalStages} 題・所有選手同步開賽`;
+
+  mpCountdownActive = true;
+  ov.classList.add('active');
+
+  const steps = ['3', '2', '1', 'GO!'];
+  const stepMs = reduced ? [550, 550, 550, 250] : [820, 820, 820, 380];
+  let idx = 0;
+
+  const showStep = () => {
+    if (!mpCountdownActive || !activeGame || activeGame.mode !== 'multiplayer') {
+      cancelMultiplayerCountdown();
+      return;
+    }
+    const label = steps[idx];
+    numEl.textContent = label;
+    numEl.classList.toggle('is-go', label === 'GO!');
+    if (!reduced) {
+      numEl.classList.remove('pop');
+      void numEl.offsetWidth;
+      numEl.classList.add('pop');
+    } else {
+      numEl.classList.remove('pop');
+    }
+
+    if (label === 'GO!') {
+      if (typeof playSfx === 'function') playSfx('countdownGo');
+      if (typeof triggerHaptic === 'function') triggerHaptic([18, 25, 30]);
+    } else {
+      if (typeof playSfx === 'function') playSfx('tick');
+      if (typeof triggerHaptic === 'function') triggerHaptic(14);
+    }
+
+    const wait = stepMs[idx];
+    idx++;
+    if (idx < steps.length) {
+      mpCountdownTimer = setTimeout(showStep, wait);
+    } else {
+      mpCountdownTimer = setTimeout(() => {
+        cancelMultiplayerCountdown();
+        if (typeof onReady === 'function') onReady();
+      }, wait);
+    }
+  };
+
+  showStep();
 }
 
 function startMultiplayerProgressSync() {
@@ -602,7 +777,7 @@ async function syncMultiplayerProgressNow() {
   }
 }
 
-function launchMultiplayerStage(stageIdx) {
+function launchMultiplayerStage(stageIdx, withCountdown = false) {
   const me = mpMatch.participants.find(p => p.isMe);
   me.stageIdx = stageIdx;
   me.stageProgressPct = 0;
@@ -631,6 +806,16 @@ function launchMultiplayerStage(stageIdx) {
     coinMultiplier: pz.coinMultiplier,
     totalSolEdges: pz.totalSolEdges
   });
+
+  if (withCountdown && activeGame && activeGame.mode === 'multiplayer') {
+    activeGame.isPaused = true;
+    startMultiplayerCountdown(() => {
+      if (activeGame && activeGame.mode === 'multiplayer') {
+        activeGame.isPaused = false;
+        scheduleDrawBoard();
+      }
+    });
+  }
 }
 
 function stepBotsSimulation() {
@@ -754,7 +939,7 @@ function renderMultiplayerStandings() {
 }
 
 function useMultiplayerEmergencyHint() {
-  if (!mpMatch || !activeGame || activeGame.mode !== 'multiplayer') return;
+  if (!mpMatch || !activeGame || activeGame.mode !== 'multiplayer' || activeGame.isPaused || mpCountdownActive) return;
   if (mpMatch.hintsRemaining <= 0) {
     showToast('本場緊急提示次數（2 次）已用盡！');
     return;
@@ -796,7 +981,7 @@ function useMultiplayerEmergencyHint() {
 }
 
 function skipMultiplayerStage() {
-  if (!mpMatch || !activeGame || activeGame.mode !== 'multiplayer') return;
+  if (!mpMatch || !activeGame || activeGame.mode !== 'multiplayer' || activeGame.isPaused || mpCountdownActive) return;
   showToast('⏭ 已放棄此題（本題剩餘秒數記為 0）');
   advanceMultiplayerPlayerStage(0);
 }

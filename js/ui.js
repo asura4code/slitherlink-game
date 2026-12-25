@@ -205,15 +205,36 @@ function getDailyStateSummary() {
   return { dateKey, playedToday, dailyBaseTotalSec, myDailyElapsed, streak, bestStreak };
 }
 
+function renderDailyCheckinStrip(containerId, compact = false) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const doneSet = getDailyCompletedDateSet();
+  const cells = [];
+  for (let offset = -6; offset <= 0; offset++) {
+    const key = getTaiwanDateKeyOffset(offset);
+    const checked = doneSet.has(key);
+    const isToday = offset === 0;
+    const wk = isToday ? '今' : getTaiwanWeekdayLabel(key);
+    const dayNum = Number(key.slice(8, 10));
+    cells.push(`
+      <div class="checkin-day ${checked ? 'checked' : ''} ${isToday ? 'is-today' : ''}" title="${key}${checked ? ' 已完成' : (isToday ? ' 今日待挑戰' : '')}">
+        <span class="checkin-wk">${wk}</span>
+        <span class="checkin-dot tabular-num">${checked ? uiIcon('check', compact ? 11 : 13) : dayNum}</span>
+      </div>
+    `);
+  }
+  el.innerHTML = cells.join('');
+}
+
 function updateLobbyDailyCardUI() {
-  const { playedToday, myDailyElapsed, streak } = getDailyStateSummary();
+  const { playedToday, myDailyElapsed, streak, bestStreak } = getDailyStateSummary();
   const streakEl = document.getElementById('lobbyDailyStreak');
   const titleEl = document.getElementById('lobbyDailyTitle');
   const cdEl = document.getElementById('lobbyDailyCountdown');
   const btnEl = document.getElementById('btnLobbyDailyAction');
 
   if (streakEl) {
-    streakEl.innerHTML = `${uiIcon('flame', 13)}<span>${streak > 0 ? `連勝 ${streak} 天` : '開啟連勝紀錄'}</span>`;
+    streakEl.innerHTML = `${uiIcon('flame', 13)}<span>${streak > 0 ? `連勝 ${streak} 天` : (bestStreak > 0 ? `最長 ${bestStreak} 天` : '開啟連勝紀錄')}</span>`;
   }
   if (cdEl) {
     cdEl.textContent = getMidnightCountdownText();
@@ -234,6 +255,7 @@ function updateLobbyDailyCardUI() {
       btnEl.onclick = () => startDailyTournament();
     }
   }
+  renderDailyCheckinStrip('lobbyDailyCheckinStrip', true);
 }
 
 function renderDailyTournamentView() {
@@ -241,19 +263,35 @@ function renderDailyTournamentView() {
   const countdown = getMidnightCountdownText();
 
   document.getElementById('dailyDateBadge').textContent = dateKey;
+  const flameOrb = document.getElementById('dailyFlameOrb');
+  const flameCount = document.getElementById('dailyFlameCount');
+  const flameSub = document.getElementById('dailyFlameSub');
+  if (flameOrb) flameOrb.classList.toggle('is-lit', streak > 0);
+  if (flameCount) flameCount.textContent = streak > 0 ? `${streak} 天連勝` : '尚未點燃連勝';
+  if (flameSub) {
+    flameSub.textContent = playedToday
+      ? `今日已打卡！最長紀錄 ${bestStreak} 天，明日 00:00 繼續保持`
+      : (streak > 0 ? `今日完成 3 題即可推進至 ${streak + 1} 天連勝（最長 ${bestStreak} 天）` : '完成今日 3 題即可點亮連勝火焰');
+  }
+
   const streakBadge = document.getElementById('dailyStreakBadge');
   const bestBadge = document.getElementById('dailyBestStreakBadge');
   const cdBadge = document.getElementById('dailyCountdownBadge');
   if (streakBadge) streakBadge.innerHTML = `${uiIcon('flame', 13)}<span>連勝 ${streak} 天</span>`;
   if (bestBadge) bestBadge.textContent = `最長 ${bestStreak} 天`;
   if (cdBadge) cdBadge.innerHTML = `${uiIcon('clock', 12)}<span>${countdown}</span>`;
+  renderDailyCheckinStrip('dailyCheckinStrip', false);
 
   const btn = document.getElementById('btnStartDaily');
   const titleEl = document.getElementById('dailyStatusTitle');
   const subEl = document.getElementById('dailyStatusSub');
   const shareDailyBtn = document.getElementById('btnShareDaily');
+  const shareDailyCardBtn = document.getElementById('btnShareDailyCard');
   if (shareDailyBtn) {
     shareDailyBtn.style.display = playedToday ? 'inline-flex' : 'none';
+  }
+  if (shareDailyCardBtn) {
+    shareDailyCardBtn.style.display = playedToday ? 'inline-flex' : 'none';
   }
 
   if (playedToday) {
@@ -1359,13 +1397,25 @@ async function handleUrlDeepLinks() {
   } catch (_) {}
 }
 
+function buildShareUrl(payload) {
+  const baseUrl = window.location.origin + window.location.pathname;
+  if (!payload) return baseUrl;
+  if (payload.type === 'daily') {
+    return `${baseUrl}?mode=daily`;
+  }
+  if (payload.type === 'blitz') {
+    const dk = payload.diffKey || 'beginner';
+    return `${baseUrl}?mode=blitz&diff=${encodeURIComponent(dk)}`;
+  }
+  const nick = saveData.nickname || '圍籬玩家';
+  return `${baseUrl}?challenge=${encodeURIComponent(payload.diffKey)}&id=${encodeURIComponent(payload.puzzleId)}&rot=${payload.rot}&flip=${payload.flipH}&ghost=${payload.elapsedSec}&name=${encodeURIComponent(nick)}`;
+}
+
 // Spoiler-Free Emoji Share Card
 function buildShareText(payload) {
-  const baseUrl = window.location.origin + window.location.pathname;
-  const nick = saveData.nickname || '圍籬玩家';
   if (!payload) return '';
+  const shareUrl = buildShareUrl(payload);
   if (payload.type === 'daily') {
-    const shareUrl = `${baseUrl}?mode=daily`;
     return [
       `🧩 數迴・圍籬笆｜每日挑戰 ${payload.dateKey}`,
       `⏱️ 完賽耗時：${formatSeconds(payload.elapsedSec)}`,
@@ -1374,17 +1424,14 @@ function buildShareText(payload) {
     ].join('\n');
   }
   if (payload.type === 'blitz') {
-    const dk = payload.diffKey || 'beginner';
     const dName = payload.diffName || '入門';
     const sSec = payload.startSec || 60;
-    const shareUrl = `${baseUrl}?mode=blitz&diff=${encodeURIComponent(dk)}`;
     return [
       `⚡ 數迴・圍籬笆｜${dName} ${sSec}s 閃電戰`,
       `🔥 本局連破：${payload.cleared} 題（最高 ${payload.best} 題）`,
       `來挑戰你的極限連破 👉 ${shareUrl}`
     ].join('\n');
   }
-  const shareUrl = `${baseUrl}?challenge=${encodeURIComponent(payload.diffKey)}&id=${encodeURIComponent(payload.puzzleId)}&rot=${payload.rot}&flip=${payload.flipH}&ghost=${payload.elapsedSec}&name=${encodeURIComponent(nick)}`;
   return [
     `🏆 數迴・圍籬笆｜${payload.diffName} ${payload.rows}×${payload.cols} ${payload.starText}`,
     `⏱️ 我的紀錄：${formatSeconds(payload.elapsedSec)}`,
@@ -1413,13 +1460,31 @@ function shareLastResult() {
 }
 
 function shareDailySummary() {
-  const { dateKey, myDailyElapsed } = getDailyStateSummary();
+  const { dateKey, myDailyElapsed, streak, bestStreak } = getDailyStateSummary();
   shareTextNow(buildShareText({
     type: 'daily',
     dateKey,
     elapsedSec: myDailyElapsed,
-    streak: Number(saveData.dailyTournament.streak || 1)
+    streak,
+    bestStreak
   }), { type: 'daily_view' });
+}
+
+function openDailyShareCardModal() {
+  const { dateKey, myDailyElapsed, streak, bestStreak } = getDailyStateSummary();
+  openShareCardModal({
+    type: 'daily',
+    dateKey,
+    diffName: '每日 3 題連戰',
+    elapsedSec: myDailyElapsed,
+    maxCombo: (lastSharePayload && lastSharePayload.type === 'daily' && lastSharePayload.dateKey === dateKey)
+      ? Number(lastSharePayload.maxCombo || 0)
+      : 0,
+    starRating: 4,
+    starText: '★★★☆☆ ～ ★★★★★',
+    streak,
+    bestStreak
+  });
 }
 
 // Async Bootstrap Initialization (Non-blocking first paint + lazy puzzle bank prefetch)

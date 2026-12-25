@@ -10,12 +10,26 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="數迴圍籬笆" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="無限數迴・圍籬笆" />
+  <meta property="og:title" content="無限數迴・圍籬笆｜點開即玩的邏輯解謎網頁遊戲" />
+  <meta property="og:description" content="每日同題連勝挑戰、限時閃電戰、6 人好友連線競速與無劇透戰績圖卡分享。手機點開即玩，支援離線 PWA。" />
+  <meta property="og:url" content="https://asura4code.github.io/slitherlink-game/" />
+  <meta property="og:image" content="https://asura4code.github.io/slitherlink-game/assets/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="無限數迴・圍籬笆｜點開即玩的邏輯解謎網頁遊戲" />
+  <meta name="twitter:description" content="每日同題連勝挑戰、限時閃電戰、6 人好友連線競速與無劇透戰績圖卡分享。" />
+  <meta name="twitter:image" content="https://asura4code.github.io/slitherlink-game/assets/og-cover.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./css/tokens.css" />
   <link rel="stylesheet" href="./css/layout.css" />
   <link rel="stylesheet" href="./css/arena.css" />
@@ -109,35 +123,38 @@
         </div>
       </div>
 
-      <!-- 2. Daily Challenge Highlight Card (with Streak & Midnight Countdown) -->
+      <!-- 2. Daily Challenge Highlight Card (with Streak, 7-Day Check-In & Midnight Countdown) -->
       <div class="lobby-daily-card" id="lobbyDailyCard">
-        <div class="lobby-daily-main">
-          <div class="lobby-daily-badges">
-            <span class="daily-chip">
-              <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
-              </svg>
-              <span>每日同題挑戰</span>
-            </span>
-            <span class="streak-chip tabular-num" id="lobbyDailyStreak">
-              <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2.5c.8 3.6-1.4 5.5-2.6 7.4-.9 1.4-1.4 2.7-1.4 4.1a4 4 0 0 0 8 0c0-1.2-.4-2.3-1.2-3.4.3 1.7-.6 2.8-1.6 3.1.2-2.2-.8-4.7-1.2-11.2Z"/>
-              </svg>
-              <span>開啟連勝紀錄</span>
-            </span>
+        <div class="lobby-daily-top">
+          <div class="lobby-daily-main">
+            <div class="lobby-daily-badges">
+              <span class="daily-chip">
+                <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
+                </svg>
+                <span>每日同題挑戰</span>
+              </span>
+              <span class="streak-chip tabular-num" id="lobbyDailyStreak">
+                <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2.5c.8 3.6-1.4 5.5-2.6 7.4-.9 1.4-1.4 2.7-1.4 4.1a4 4 0 0 0 8 0c0-1.2-.4-2.3-1.2-3.4.3 1.7-.6 2.8-1.6 3.1.2-2.2-.8-4.7-1.2-11.2Z"/>
+                </svg>
+                <span>開啟連勝紀錄</span>
+              </span>
+            </div>
+            <div class="lobby-daily-title" id="lobbyDailyTitle">3 題連戰・+1,500 金幣</div>
+            <div class="lobby-daily-sub">
+              <span>重置倒數</span>
+              <strong class="tabular-num" id="lobbyDailyCountdown">--:--:--</strong>
+            </div>
           </div>
-          <div class="lobby-daily-title" id="lobbyDailyTitle">3 題連戰・+1,500 金幣</div>
-          <div class="lobby-daily-sub">
-            <span>重置倒數</span>
-            <strong class="tabular-num" id="lobbyDailyCountdown">--:--:--</strong>
-          </div>
+          <button class="btn-daily-cta" id="btnLobbyDailyAction" onclick="startDailyTournament()">
+            <span>立即挑戰</span>
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </button>
         </div>
-        <button class="btn-daily-cta" id="btnLobbyDailyAction" onclick="startDailyTournament()">
-          <span>立即挑戰</span>
-          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m9 18 6-6-6-6"/>
-          </svg>
-        </button>
+        <div class="daily-checkin-strip compact" id="lobbyDailyCheckinStrip" aria-label="近 7 天打卡紀錄"></div>
       </div>
 
       <!-- 3. Infinite Challenge × Blitz Grid -->
@@ -191,11 +208,27 @@
           </span>
           <span class="pill tabular-num" id="dailyDateBadge">挑戰日期</span>
         </div>
+
+        <div class="daily-flame-hero" id="dailyFlameHero">
+          <div class="flame-badge-orb" id="dailyFlameOrb" aria-hidden="true">
+            <svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.5c.8 3.6-1.4 5.5-2.6 7.4-.9 1.4-1.4 2.7-1.4 4.1a4 4 0 0 0 8 0c0-1.2-.4-2.3-1.2-3.4.3 1.7-.6 2.8-1.6 3.1.2-2.2-.8-4.7-1.2-11.2Z"/>
+            </svg>
+          </div>
+          <div class="daily-flame-meta">
+            <div class="daily-flame-count tabular-num" id="dailyFlameCount">0 天連勝</div>
+            <div class="daily-flame-sub" id="dailyFlameSub">完成今日 3 題點亮連勝火焰</div>
+          </div>
+        </div>
+
         <div class="daily-streak-row" id="dailyStreakRow">
           <span class="streak-chip tabular-num" id="dailyStreakBadge">連勝 0 天</span>
           <span class="pill tabular-num" id="dailyBestStreakBadge">最長 0 天</span>
           <span class="pill tabular-num" id="dailyCountdownBadge">倒數 --:--:--</span>
         </div>
+
+        <div class="daily-checkin-strip" id="dailyCheckinStrip" aria-label="最近 7 天每日挑戰打卡條"></div>
+
         <p class="view-desc">
           每日台灣時間 <code>00:00</code> 更新題目，共 3 題（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>），每日 <strong>1 次挑戰機會</strong>，完賽後成績同步至全服風雲榜（可使用已解鎖的草稿試錯，不可使用道具與解答）。
         </p>
@@ -206,11 +239,17 @@
             <div id="dailyStatusSub" class="daily-status-sub">完成 3 題連戰即可獲得完賽獎勵 +1500 金幣並登錄全服日榜</div>
           </div>
           <div class="daily-action-btns">
-            <button class="btn-share" id="btnShareDaily" onclick="shareDailySummary()" style="display:none;">
+            <button class="btn-share" id="btnShareDailyCard" onclick="openDailyShareCardModal()" style="display:none;">
+              <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-6 6-2-2-5 5"/>
+              </svg>
+              <span>生成圖卡</span>
+            </button>
+            <button class="btn-outline" id="btnShareDaily" onclick="shareDailySummary()" style="display:none;">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/>
               </svg>
-              <span>分享戰績</span>
+              <span>複製文案</span>
             </button>
             <button class="btn-primary" id="btnStartDaily" onclick="startDailyTournament()">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -275,10 +314,27 @@
           </span>
         </div>
         <p class="view-desc">
-          自訂對戰題數與每題難度，建立後產生 <strong>5 碼房間編號</strong>供好友加入（最多 6 人含房主），空位亦可加入 AI 機器人，累計剩餘秒數最高者奪冠。
+          一鍵選擇對戰節奏，建立後產生 <strong>5 碼房號</strong>供好友加入（最多 6 人含房主），空位亦可加入 AI 陪玩，開賽前 3-2-1 同步倒數起跑！
         </p>
 
-        <div class="custom-stage-box">
+        <div class="mp-preset-grid" id="mpPresetGrid"></div>
+        <div class="stage-lineup-strip" id="mpSelectedPresetSummary" style="margin-bottom:12px;"></div>
+
+        <button class="btn-primary" style="width:100%; margin-bottom:10px;" onclick="createCustomMultiplayerRoom()">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span id="btnCreateMpRoomLabel">建立經典 3 題房間</span>
+        </button>
+
+        <button type="button" class="mp-advanced-toggle" id="btnToggleMpAdvanced" onclick="toggleMpAdvancedOptions()" aria-expanded="false">
+          <span>進階自訂題數與星等篩選</span>
+          <svg class="ui-icon mp-adv-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        <div class="custom-stage-box mp-advanced-box collapsed" id="mpAdvancedOptionsBox">
           <div class="stage-count-row">
             <div style="display:flex; align-items:center; gap:8px;">
               <strong style="font-size:0.9rem;">題目數量</strong>
@@ -294,13 +350,6 @@
           </div>
 
           <div class="stage-selectors-grid" id="customStageSelectorsGrid"></div>
-
-          <button class="btn-primary" style="width:100%;" onclick="createCustomMultiplayerRoom()">
-            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14"/>
-            </svg>
-            <span>建立房間</span>
-          </button>
         </div>
       </div>
 
@@ -442,6 +491,11 @@
               正在等待其他對手完賽...
             </p>
             <button class="btn-accent" id="btnFastForwardBots" onclick="fastForwardBotsFinish()">快轉模擬 AI 完賽並結算</button>
+          </div>
+
+          <div class="mp-countdown-overlay" id="mpCountdownOverlay" aria-live="assertive">
+            <div class="mp-countdown-sub" id="mpCountdownSub">所有選手同步開賽</div>
+            <div class="mp-countdown-num tabular-num" id="mpCountdownNum">3</div>
           </div>
         </div>
 
@@ -839,7 +893,13 @@
       <div id="resBreakdown" class="res-breakdown"></div>
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
         <button class="btn-outline" onclick="closeResultAndLobby()">返回大廳</button>
-        <button class="btn-share" id="btnShareResult" onclick="shareLastResult()" style="display:none;">分享戰績</button>
+        <button class="btn-share" id="btnShareCardResult" onclick="openShareCardModal()" style="display:none;">
+          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-6 6-2-2-5 5"/>
+          </svg>
+          <span>生成戰績圖卡</span>
+        </button>
+        <button class="btn-outline" id="btnShareResult" onclick="shareLastResult()" style="display:none;">複製文案</button>
         <button class="btn-primary" id="btnNextChallenge" onclick="playNextSameMode()">再來一題</button>
       </div>
     </div>
@@ -958,6 +1018,50 @@
     </div>
   </div>
 
+  <!-- Spoiler-Free PNG Share Card Preview Sheet -->
+  <div class="modal-backdrop" id="shareCardModal">
+    <div class="modal-box">
+      <div class="sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">無劇透戰績圖卡</h3>
+        <button class="win-ctrl-btn" onclick="closeModal('shareCardModal')" title="關閉" aria-label="關閉">×</button>
+      </div>
+
+      <div class="settings-segment" role="group" aria-label="圖卡比例" style="margin:8px 0 12px 0;">
+        <button type="button" class="settings-seg-btn active" id="btnRatio916" onclick="selectShareCardRatio('9:16')">9:16 限動直式</button>
+        <button type="button" class="settings-seg-btn" id="btnRatio45" onclick="selectShareCardRatio('4:5')">4:5 貼文卡片</button>
+      </div>
+
+      <div class="share-card-preview-wrap">
+        <canvas id="shareCardPreviewCanvas"></canvas>
+        <div class="share-card-loading" id="shareCardLoading" style="display:none;">生成高畫質圖卡中...</div>
+      </div>
+
+      <div class="share-card-actions">
+        <button type="button" class="btn-primary" id="btnShareCardNative" onclick="shareGeneratedCardPng()" style="width:100%;">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/>
+          </svg>
+          <span>一鍵分享圖片</span>
+        </button>
+        <div class="share-card-sub-actions">
+          <button type="button" class="btn-outline" id="btnDownloadCardPng" onclick="downloadGeneratedCardPng()">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span>下載 PNG</span>
+          </button>
+          <button type="button" class="btn-outline" id="btnCopyCardCaption" onclick="copyShareCardCaption()">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span>複製文案</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -971,6 +1075,7 @@
   <script src="./js/engine.js"></script>
   <script src="./js/canvas.js"></script>
   <script src="./js/multiplayer.js"></script>
+  <script src="./js/share-card.js"></script>
   <script src="./js/ui.js"></script>
 </body>
 </html>

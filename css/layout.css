@@ -1818,3 +1818,298 @@ body.in-arena .toast {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ===== 12. STAGE 4: DAILY FLAME HERO, 7-DAY CHECK-IN, MP PRESETS & SHARE CARD SHEET ===== */
+.lobby-daily-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+}
+
+.lobby-daily-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.daily-flame-hero {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: var(--bg-sub);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.flame-badge-orb {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.flame-badge-orb.is-lit {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--coin-text);
+}
+
+.daily-flame-meta {
+  min-width: 0;
+}
+
+.daily-flame-count {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.daily-flame-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.daily-checkin-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px 0;
+}
+
+.daily-checkin-strip.compact {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color);
+  gap: 5px;
+}
+
+.checkin-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.checkin-wk {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.checkin-day.is-today .checkin-wk {
+  color: var(--primary);
+}
+
+.checkin-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--bg-sub);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.daily-checkin-strip.compact .checkin-dot {
+  width: 24px;
+  height: 24px;
+  font-size: 0.66rem;
+}
+
+.checkin-day.is-today .checkin-dot {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.checkin-day.checked .checkin-dot {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--coin-text);
+}
+
+@media (max-width: 600px) {
+  .lobby-daily-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Multiplayer Quick-Pick Preset Cards & Collapsible Advanced Box */
+.mp-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mp-preset-card {
+  background: var(--bg-sub);
+  border: 1.5px solid var(--border-color);
+  border-radius: 14px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 5px;
+  text-align: left;
+  min-width: 0;
+}
+
+.mp-preset-card.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.mp-preset-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.mp-preset-icon {
+  color: var(--primary);
+  display: inline-flex;
+}
+
+.mp-preset-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mp-preset-card.active .mp-preset-badge {
+  background: var(--primary);
+  color: #fff;
+}
+
+.mp-preset-name {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.mp-preset-desc {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.mp-preset-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--coin-text);
+  margin-top: 2px;
+}
+
+.mp-advanced-toggle {
+  width: 100%;
+  background: transparent;
+  border: 1px dashed var(--border-color);
+  border-radius: 11px;
+  padding: 9px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mp-adv-chevron {
+  transition: transform 0.2s ease;
+}
+
+.mp-advanced-toggle[aria-expanded="true"] .mp-adv-chevron {
+  transform: rotate(180deg);
+}
+
+.mp-advanced-box {
+  margin-top: 10px;
+}
+
+.mp-advanced-box.collapsed {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .mp-preset-grid {
+    grid-template-columns: 1fr;
+  }
+  .mp-preset-card {
+    padding: 11px 12px;
+  }
+}
+
+/* Spoiler-Free PNG Share Card Preview Sheet */
+.share-card-preview-wrap {
+  position: relative;
+  background: var(--bg-sub);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+#shareCardPreviewCanvas {
+  max-width: 100%;
+  max-height: 50dvh;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  display: block;
+}
+
+.share-card-loading {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 13, 24, 0.45);
+  color: #f8fafc;
+  font-size: 0.84rem;
+  font-weight: 700;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+
+.share-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-card-sub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

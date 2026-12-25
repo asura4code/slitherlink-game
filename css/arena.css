@@ -931,4 +931,53 @@ body.in-arena .arena-card {
   .switch-slider::before {
     transition: none !important;
   }
+  .mp-countdown-num.pop {
+    animation: none !important;
+  }
+}
+
+/* Multiplayer 3-2-1-GO Synchronized Countdown Overlay */
+.mp-countdown-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(6, 13, 24, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #f0f6fc;
+  text-align: center;
+  padding: 20px;
+}
+.mp-countdown-overlay.active {
+  display: flex;
+}
+.mp-countdown-sub {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  letter-spacing: 0.04em;
+}
+.mp-countdown-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(3.6rem, 15vw, 5.4rem);
+  font-weight: 800;
+  line-height: 1;
+  color: #00e5ff;
+}
+.mp-countdown-num.is-go {
+  color: #2dd4a0;
+}
+@keyframes mpCountdownPop {
+  0% { transform: scale(0.55); opacity: 0.25; }
+  45% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.mp-countdown-num.pop {
+  animation: mpCountdownPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }

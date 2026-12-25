@@ -30,7 +30,7 @@ jobs:
           GAS_TOKEN: ${{ secrets.GAS_API_TOKEN }}
         run: |
           mkdir -p dist
-          for d in css js puzzles; do
+          for d in assets css js puzzles; do
             if [ -d "$d" ]; then
               cp -r "$d" dist/
               echo "✅ 已複製靜態資源目錄：$d/"
