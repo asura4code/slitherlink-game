@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slitherlink-tactical-v4';
+const CACHE_NAME = 'slitherlink-preview-stage2-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './css/tokens.css',
   './css/layout.css',
   './css/arena.css',
+  './js/mock-gas.js',
   './js/api.js',
   './js/audio-fx.js',
   './js/engine.js',
@@ -28,7 +29,9 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        keys
+          .filter(key => key.startsWith('slitherlink-preview-stage2-') && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
   );
