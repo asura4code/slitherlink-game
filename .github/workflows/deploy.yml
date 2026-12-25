@@ -1,8 +1,8 @@
-name: Deploy Slitherlink to GitHub Pages
+name: Deploy Stage 4 Preview (Preserve Prod Root & Stage 1/2/3)
 
 on:
   push:
-    branches: ["main"]
+    branches: ["preview/stage4"]
   workflow_dispatch:
 
 permissions:
@@ -21,32 +21,53 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout production main branch
         uses: actions/checkout@v4
+        with:
+          ref: main
+          path: prod_src
 
-      - name: Inject GitHub Secrets into index.html and copy assets
+      - name: Checkout preview/stage1 branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/stage1
+          path: preview1_src
+
+      - name: Checkout preview/stage2 branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/stage2
+          path: preview2_src
+
+      - name: Checkout preview/stage3 branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/stage3
+          path: preview3_src
+
+      - name: Checkout preview/stage4 branch
+        uses: actions/checkout@v4
+        with:
+          path: preview4_src
+
+      - name: Build production root and Stage 1/2/3/4 previews
         env:
           GAS_URL: ${{ secrets.GAS_WEB_APP_URL }}
           GAS_TOKEN: ${{ secrets.GAS_API_TOKEN }}
         run: |
-          mkdir -p dist
-          for d in assets css js puzzles; do
-            if [ -d "$d" ]; then
-              cp -r "$d" dist/
-              echo "✅ 已複製靜態資源目錄：$d/"
-            else
-              echo "❌ 錯誤：找不到必要目錄 $d/！"
-              exit 1
-            fi
-          done
+          mkdir -p dist dist/preview/stage1 dist/preview/stage2 dist/preview/stage3 dist/preview/stage4
+
+          # 1. Preserve production root (100% identical to main deploy.yml)
+          cp prod_src/puzzles_bank.json dist/
           for f in manifest.json sw.js icon.svg; do
-            if [ -f "$f" ]; then
-              cp "$f" dist/
-              echo "✅ 已複製 PWA 資源：$f"
+            if [ -f "prod_src/$f" ]; then
+              cp "prod_src/$f" dist/
+              echo "✅ 已複製正式 PWA 資源：$f"
             else
-              echo "⚠️ 找不到選用 PWA 資源：$f（略過）"
+              echo "⚠️ 找不到選用正式 PWA 資源：$f（略過）"
             fi
           done
+
           python3 - << 'EOF'
           import os, sys
 
@@ -54,27 +75,106 @@ jobs:
           raw_token = os.environ.get("GAS_TOKEN", "").strip().strip('"').strip("'")
 
           is_https = raw_url.startswith("https://")
-          print(f"GAS_URL 檢查: 長度={len(raw_url)}, 是否為 https 開頭={is_https}")
-          print(f"GAS_TOKEN 檢查: 長度={len(raw_token)}")
+          print(f"正式 GAS_URL 檢查: 長度={len(raw_url)}, 是否為 https 開頭={is_https}")
+          print(f"正式 GAS_TOKEN 檢查: 長度={len(raw_token)}")
 
           if not is_https or not raw_token:
               print("❌ 錯誤：Secrets 未正確讀取或網址格式不符，請檢查 Repository secrets！")
               sys.exit(1)
 
-          with open("index.html", "r", encoding="utf-8") as f:
-              html = f.read()
+          with open("prod_src/index.html", "r", encoding="utf-8") as f:
+              prod_html = f.read()
 
-          if "__GAS_WEB_APP_URL__" not in html or "__GAS_API_TOKEN__" not in html:
-              print("❌ 錯誤：index.html 中找不到佔位符！")
+          if "__GAS_WEB_APP_URL__" not in prod_html or "__GAS_API_TOKEN__" not in prod_html:
+              print("❌ 錯誤：prod_src/index.html 中找不到佔位符！")
               sys.exit(1)
 
-          html = html.replace("__GAS_WEB_APP_URL__", raw_url)
-          html = html.replace("__GAS_API_TOKEN__", raw_token)
+          prod_html = prod_html.replace("__GAS_WEB_APP_URL__", raw_url)
+          prod_html = prod_html.replace("__GAS_API_TOKEN__", raw_token)
 
           with open("dist/index.html", "w", encoding="utf-8") as f:
-              f.write(html)
-          print("✅ Secrets 注入成功！")
+              f.write(prod_html)
+          print("✅ 正式根目錄 dist/index.html Secrets 注入成功！")
+
+          # 2. Verify all 4 preview index.html files use mock GAS and NO production secrets
+          for label, p in (
+              ("stage1", "preview1_src/index.html"),
+              ("stage2", "preview2_src/index.html"),
+              ("stage3", "preview3_src/index.html"),
+              ("stage4", "preview4_src/index.html"),
+          ):
+              with open(p, "r", encoding="utf-8") as f:
+                  preview_html = f.read()
+              if "js/mock-gas.js" not in preview_html or "PREVIEW_SAFE_MOCK" not in preview_html:
+                  print(f"❌ 錯誤：{label} ({p}) 未正確啟用 Mock GAS 模式！")
+                  sys.exit(1)
+              if raw_url in preview_html or raw_token in preview_html:
+                  print(f"❌ 錯誤：{label} ({p}) 不可包含正式 GAS Secrets！")
+                  sys.exit(1)
+              print(f"✅ {label} Mock GAS 安全檢查通過（未注入正式 Secrets）！")
           EOF
+
+          # 3. Copy preview/stage1 assets
+          for d in css js puzzles; do
+            if [ -d "preview1_src/$d" ]; then
+              cp -r "preview1_src/$d" dist/preview/stage1/
+            else
+              echo "❌ 錯誤：找不到預覽目錄 preview1_src/$d/！"
+              exit 1
+            fi
+          done
+          for f in index.html manifest.json sw.js icon.svg; do
+            if [ -f "preview1_src/$f" ]; then
+              cp "preview1_src/$f" dist/preview/stage1/
+            fi
+          done
+
+          # 4. Copy preview/stage2 assets
+          for d in css js puzzles; do
+            if [ -d "preview2_src/$d" ]; then
+              cp -r "preview2_src/$d" dist/preview/stage2/
+            else
+              echo "❌ 錯誤：找不到預覽目錄 preview2_src/$d/！"
+              exit 1
+            fi
+          done
+          for f in index.html manifest.json sw.js icon.svg; do
+            if [ -f "preview2_src/$f" ]; then
+              cp "preview2_src/$f" dist/preview/stage2/
+            fi
+          done
+
+          # 5. Copy preview/stage3 assets
+          for d in css js puzzles; do
+            if [ -d "preview3_src/$d" ]; then
+              cp -r "preview3_src/$d" dist/preview/stage3/
+            else
+              echo "❌ 錯誤：找不到預覽目錄 preview3_src/$d/！"
+              exit 1
+            fi
+          done
+          for f in index.html manifest.json sw.js icon.svg; do
+            if [ -f "preview3_src/$f" ]; then
+              cp "preview3_src/$f" dist/preview/stage3/
+            fi
+          done
+
+          # 6. Copy preview/stage4 assets (includes assets/)
+          for d in assets css js puzzles; do
+            if [ -d "preview4_src/$d" ]; then
+              cp -r "preview4_src/$d" dist/preview/stage4/
+              echo "✅ 已複製 Stage 4 預覽目錄：$d/"
+            else
+              echo "❌ 錯誤：找不到預覽目錄 preview4_src/$d/！"
+              exit 1
+            fi
+          done
+          for f in index.html manifest.json sw.js icon.svg; do
+            if [ -f "preview4_src/$f" ]; then
+              cp "preview4_src/$f" dist/preview/stage4/
+              echo "✅ 已複製 Stage 4 預覽檔案：$f"
+            fi
+          done
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
