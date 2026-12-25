@@ -308,6 +308,59 @@ function openRulesModal() {
   document.getElementById('rulesModal').classList.add('active');
 }
 
+function renderBoardSettingsUI() {
+  const assist = getBoardAssist();
+  const dualBtn = document.getElementById('segInputDual');
+  const cycleBtn = document.getElementById('segInputCycle');
+  if (dualBtn) dualBtn.classList.toggle('active', assist.inputMode !== 'cycle');
+  if (cycleBtn) cycleBtn.classList.toggle('active', assist.inputMode === 'cycle');
+
+  const toggleMap = {
+    toggleLongPressCross: assist.longPressCross,
+    toggleAutoCrossZero: assist.autoCrossZero,
+    toggleAutoCrossSatisfied: assist.autoCrossSatisfied,
+    toggleShowBranchHint: assist.showBranchHint,
+    toggleShowLooseEnds: assist.showLooseEnds
+  };
+  Object.entries(toggleMap).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = Boolean(val);
+  });
+}
+
+function openBoardSettingsModal() {
+  renderBoardSettingsUI();
+  document.getElementById('boardSettingsModal').classList.add('active');
+}
+
+function setBoardInputMode(mode) {
+  const targetTool = mode === 'cycle' ? 'cycle' : (toolMode === 'cross' ? 'cross' : 'line');
+  setToolMode(targetTool, true);
+  renderBoardSettingsUI();
+  playSfx('click');
+  triggerHaptic(6);
+}
+
+function toggleBoardAssistOption(key, checked) {
+  const validKeys = new Set([
+    'autoCrossZero',
+    'autoCrossSatisfied',
+    'longPressCross',
+    'showBranchHint',
+    'showLooseEnds'
+  ]);
+  if (!validKeys.has(key)) return;
+  const assist = getBoardAssist();
+  assist[key] = Boolean(checked);
+  saveData.boardAssist = assist;
+  persistSave();
+  playSfx('click');
+  triggerHaptic(6);
+  if (typeof activeGame !== 'undefined' && activeGame && typeof scheduleDrawBoard === 'function') {
+    scheduleDrawBoard();
+  }
+}
+
 function renderArenaDifficultyBar(cfg) {
   const bar = document.getElementById('arenaDiffBar');
   if (!bar) return;
@@ -322,6 +375,9 @@ function renderArenaDifficultyBar(cfg) {
   const sr = Math.max(0, Math.min(5, evalRes.starRating));
   const filledStr = '★'.repeat(sr);
   const emptyStr = '☆'.repeat(5 - sr);
+  const zoomChip = (cfg.rows >= 10 || cfg.cols >= 10)
+    ? `<span class="diff-detail-chip">雙指縮放</span>`
+    : '';
 
   if (cfg.mode === 'tutorial' && cfg.tutorialObj) {
     bar.innerHTML = `
@@ -347,6 +403,7 @@ function renderArenaDifficultyBar(cfg) {
       <span class="star-rating-stars" title="難度星等 ${sr} / 5 顆星">
         <span class="stars-filled">${filledStr}</span><span class="stars-empty">${emptyStr}</span>
       </span>
+      ${zoomChip}
     </div>
     <div>${rightHtml}</div>
   `;
@@ -1051,6 +1108,11 @@ function importBackupCode() {
     const decoded = JSON.parse(decodeURIComponent(atob(raw)));
     if (!decoded.playerUUID || typeof decoded.coins !== 'number') throw new Error('Invalid format');
     saveData = decoded;
+    saveData.boardAssist = {
+      ...DEFAULT_BOARD_ASSIST,
+      ...(saveData.boardAssist || {}),
+      inputMode: saveData.boardAssist?.inputMode === 'cycle' ? 'cycle' : 'dual'
+    };
     persistSave();
     applyTheme();
     renderLobbyView();
@@ -1457,6 +1519,14 @@ document.addEventListener('keydown', e => {
   }
   if (k === '2') {
     setToolMode('cross');
+    return;
+  }
+  if (k === '3') {
+    setToolMode('cycle');
+    return;
+  }
+  if (k === '0') {
+    resetBoardView(true, true);
     return;
   }
   if (k === 'p') {

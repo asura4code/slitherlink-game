@@ -791,8 +791,12 @@ async function advanceDailyTournamentStage(remSec) {
   `;
   const shareBtn = document.getElementById('btnShareResult');
   if (shareBtn) shareBtn.style.display = 'inline-block';
-  playSfx('win');
-  burstConfetti(48);
+  if (!activeGame?._victoryFxPlayed) {
+    playSfx('win');
+    burstConfetti(48);
+  } else {
+    burstConfetti(24);
+  }
 
   const nextBtn = document.getElementById('btnNextChallenge');
   nextBtn.style.display = 'inline-block';
@@ -890,6 +894,9 @@ async function startDifficultyGame(diffKey) {
 
 function initGameSession(cfg) {
   clearInterval(timerInterval);
+  if (typeof stopVictoryLoopEffect === 'function') stopVictoryLoopEffect();
+  if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
+  if (typeof resetBoardView === 'function') resetBoardView(false);
   isDragging = false;
   lastDraggedEdgeKey = null;
   hoverEdge = null;
@@ -913,7 +920,11 @@ function initGameSession(cfg) {
     timeCapsuleUsed: 0,
     radarBox: null,
     errorHighlight: null,
-    checkupReport: null
+    checkupReport: null,
+    _prevBranchCount: 0,
+    _prevPrematureLoop: false,
+    _victoryAnimating: false,
+    _victoryFxPlayed: false
   };
 
   const isMp = cfg.mode === 'multiplayer';
@@ -961,7 +972,8 @@ function initGameSession(cfg) {
 
   renderTutorialStepGuide();
 
-  setToolMode('line');
+  const assistCfg = getBoardAssist();
+  setToolMode(assistCfg.inputMode === 'cycle' ? 'cycle' : 'line', false);
   updateDraftButtonUI();
   updateBagButtonUI();
   switchView('arena');
@@ -1157,7 +1169,7 @@ function declineTimeCapsulePrompt() {
 }
 
 function tickTimer() {
-  if (!activeGame || activeGame.isPaused || activeGame.awaitingTimeCapsule || activeGame.solutionRevealed) return;
+  if (!activeGame || activeGame.isPaused || activeGame.awaitingTimeCapsule || activeGame.solutionRevealed || activeGame._victoryAnimating) return;
 
   if (activeGame.mode === 'multiplayer') {
     stepBotsSimulation();
@@ -1257,13 +1269,37 @@ function togglePause() {
   }
 }
 
-function setToolMode(mode) {
-  toolMode = mode;
-  document.getElementById('modeLineBtn').classList.toggle('active', mode === 'line');
-  document.getElementById('modeCrossBtn').classList.toggle('active', mode === 'cross');
-  document.getElementById('mpModeLineBtn').classList.toggle('active', mode === 'line');
-  document.getElementById('mpModeCrossBtn').classList.toggle('active', mode === 'cross');
+function setToolMode(mode, persistChoice = true) {
+  const validMode = (mode === 'cross' || mode === 'cycle') ? mode : 'line';
+  toolMode = validMode;
+  ['modeLineBtn', 'mpModeLineBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', validMode === 'line');
+  });
+  ['modeCrossBtn', 'mpModeCrossBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', validMode === 'cross');
+  });
+  ['modeCycleBtn', 'mpModeCycleBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', validMode === 'cycle');
+  });
+  if (persistChoice) {
+    const assist = getBoardAssist();
+    assist.inputMode = validMode === 'cycle' ? 'cycle' : 'dual';
+    persistSave();
+  }
+  if (typeof renderBoardSettingsUI === 'function') {
+    renderBoardSettingsUI();
+  }
   if (hoverEdge) scheduleDrawBoard();
+}
+
+function syncErrorStateSnapshot() {
+  if (!activeGame) return;
+  const st = analyzeBoardState();
+  activeGame._prevBranchCount = st.branchVertices.length;
+  activeGame._prevPrematureLoop = Boolean(st.prematureLoop);
 }
 
 function cloneEdges(h, v) {
@@ -1295,33 +1331,41 @@ function pushUndoSnapshot() {
 
 function undoMove() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.undoStack.length === 0) return;
+  if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   activeGame.redoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
   const prev = activeGame.undoStack.pop();
   activeGame.playerH = prev.h;
   activeGame.playerV = prev.v;
   reapplyLockedEdges();
+  syncErrorStateSnapshot();
   updateMyMultiplayerProgress();
   drawBoard();
 }
 
 function redoMove() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.redoStack.length === 0) return;
+  if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
   const next = activeGame.redoStack.pop();
   activeGame.playerH = next.h;
   activeGame.playerV = next.v;
   reapplyLockedEdges();
+  syncErrorStateSnapshot();
   updateMyMultiplayerProgress();
   drawBoard();
 }
 
 function resetBoardConfirm() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+  if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   pushUndoSnapshot();
   activeGame.playerH = Array.from({ length: activeGame.rows + 1 }, () => Array(activeGame.cols).fill(0));
   activeGame.playerV = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols + 1).fill(0));
   reapplyLockedEdges();
   activeGame.draftSnapshot = null;
+  activeGame.completedCluesSet = new Set();
+  resetComboState();
+  syncErrorStateSnapshot();
   document.getElementById('draftBanner').classList.remove('active');
   updateDraftButtonUI();
   updateMyMultiplayerProgress();
@@ -1361,11 +1405,13 @@ function handleDraftButton() {
 
 function rollbackDraft() {
   if (!activeGame || !activeGame.draftSnapshot) return;
+  if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   pushUndoSnapshot();
   activeGame.playerH = activeGame.draftSnapshot.h.map(r => [...r]);
   activeGame.playerV = activeGame.draftSnapshot.v.map(r => [...r]);
   reapplyLockedEdges();
   activeGame.draftSnapshot = null;
+  syncErrorStateSnapshot();
   document.getElementById('draftBanner').classList.remove('active');
   updateDraftButtonUI();
   requestAnimationFrame(() => {
@@ -1404,11 +1450,11 @@ function analyzeBoardState() {
   }
 
   const adj = new Map();
-  const addEdge = (u, v) => {
+  const addEdge = (u, v, edgeKey) => {
     if (!adj.has(u)) adj.set(u, []);
     if (!adj.has(v)) adj.set(v, []);
-    adj.get(u).push(v);
-    adj.get(v).push(u);
+    adj.get(u).push({ to: v, edgeKey });
+    adj.get(v).push({ to: u, edgeKey });
   };
 
   let totalSolidEdges = 0;
@@ -1416,7 +1462,7 @@ function analyzeBoardState() {
     for (let c = 0; c < cols; c++) {
       if (playerH[r][c] === 1) {
         totalSolidEdges++;
-        addEdge(`${r},${c}`, `${r},${c + 1}`);
+        addEdge(`${r},${c}`, `${r},${c + 1}`, `h:${r},${c}`);
       }
     }
   }
@@ -1424,12 +1470,13 @@ function analyzeBoardState() {
     for (let c = 0; c <= cols; c++) {
       if (playerV[r][c] === 1) {
         totalSolidEdges++;
-        addEdge(`${r},${c}`, `${r + 1},${c}`);
+        addEdge(`${r},${c}`, `${r + 1},${c}`, `v:${r},${c}`);
       }
     }
   }
 
   const branchVertices = [];
+  const looseEndVertices = [];
   let hasDegreeOne = false;
   for (const [vKey, neighbors] of adj.entries()) {
     if (neighbors.length > 2) {
@@ -1437,37 +1484,114 @@ function analyzeBoardState() {
       branchVertices.push({ r: vr, c: vc });
     } else if (neighbors.length === 1) {
       hasDegreeOne = true;
+      const [vr, vc] = vKey.split(',').map(Number);
+      looseEndVertices.push({ r: vr, c: vc });
     }
   }
 
-  let components = 0;
+  const compList = [];
   let closedLoopCount = 0;
   const visited = new Set();
   for (const startNode of adj.keys()) {
     if (visited.has(startNode)) continue;
-    components++;
     const queue = [startNode];
     visited.add(startNode);
+    const nodes = [];
+    const edgeSet = new Set();
     let allDegTwo = true;
     while (queue.length > 0) {
       const curr = queue.shift();
+      nodes.push(curr);
       const nbrs = adj.get(curr);
       if (nbrs.length !== 2) allDegTwo = false;
-      for (const nxt of nbrs) {
-        if (!visited.has(nxt)) {
-          visited.add(nxt);
-          queue.push(nxt);
+      for (const { to, edgeKey } of nbrs) {
+        edgeSet.add(edgeKey);
+        if (!visited.has(to)) {
+          visited.add(to);
+          queue.push(to);
         }
       }
     }
     if (allDegTwo) closedLoopCount++;
+    compList.push({ nodes, edges: Array.from(edgeSet), isClosed: allDegTwo });
   }
 
+  const components = compList.length;
   const isSingleClosedLoop = totalSolidEdges >= 4 && components === 1 && !hasDegreeOne && branchVertices.length === 0;
   const prematureLoop = closedLoopCount >= 1 && (!isSingleClosedLoop || !allCluesSatisfied);
   const isWin = isSingleClosedLoop && allCluesSatisfied;
 
-  return { clueStatus, branchVertices, prematureLoop, isWin };
+  // Largest component gets index 0 so primary line keeps the theme's main color
+  compList.sort((a, b) => b.edges.length - a.edges.length);
+  const edgeComponentMap = new Map();
+  const prematureLoopEdges = new Set();
+  compList.forEach((comp, idx) => {
+    for (const ek of comp.edges) {
+      edgeComponentMap.set(ek, idx);
+      if (prematureLoop && comp.isClosed) {
+        prematureLoopEdges.add(ek);
+      }
+    }
+  });
+
+  return {
+    clueStatus,
+    branchVertices,
+    looseEndVertices,
+    edgeComponentMap,
+    componentCount: components,
+    prematureLoop,
+    prematureLoopEdges,
+    isWin
+  };
+}
+
+function extractOrderedLoopPoints(rows, cols, hEdges, vEdges) {
+  const adj = new Map();
+  const addUndir = (u, v) => {
+    if (!adj.has(u)) adj.set(u, []);
+    if (!adj.has(v)) adj.set(v, []);
+    adj.get(u).push(v);
+    adj.get(v).push(u);
+  };
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (hEdges[r][c] === 1) addUndir(`${r},${c}`, `${r},${c + 1}`);
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= cols; c++) {
+      if (vEdges[r][c] === 1) addUndir(`${r},${c}`, `${r + 1},${c}`);
+    }
+  }
+  if (adj.size < 4) return [];
+
+  const keys = Array.from(adj.keys()).sort((a, b) => {
+    const [ar, ac] = a.split(',').map(Number);
+    const [br, bc] = b.split(',').map(Number);
+    return ar !== br ? ar - br : ac - bc;
+  });
+  const start = keys[0];
+  const pts = [];
+  let prev = null;
+  let curr = start;
+  const maxSteps = adj.size + 4;
+
+  for (let i = 0; i < maxSteps; i++) {
+    const [vr, vc] = curr.split(',').map(Number);
+    pts.push({ r: vr, c: vc });
+    const nbrs = adj.get(curr) || [];
+    if (nbrs.length !== 2) break;
+    const nxt = nbrs[0] === prev ? nbrs[1] : nbrs[0];
+    prev = curr;
+    curr = nxt;
+    if (curr === start) {
+      const [sr, sc] = start.split(',').map(Number);
+      pts.push({ r: sr, c: sc });
+      break;
+    }
+  }
+  return pts;
 }
 
 function handlePuzzleVictory() {
@@ -1607,8 +1731,10 @@ function handlePuzzleVictory() {
     const shareBtn = document.getElementById('btnShareResult');
     if (shareBtn) shareBtn.style.display = 'none';
   }
-  playSfx('win');
-  burstConfetti(38);
+  if (!g._victoryFxPlayed) {
+    playSfx('win');
+    burstConfetti(38);
+  }
   persistSave();
   document.getElementById('resBreakdown').innerHTML = breakdownHtml;
   document.getElementById('resultModal').classList.add('active');
@@ -1644,6 +1770,9 @@ function confirmExitArena() {
 function exitToLobby(targetView = 'lobby') {
   clearInterval(timerInterval);
   clearInterval(mpSyncTimer);
+  if (typeof stopVictoryLoopEffect === 'function') stopVictoryLoopEffect();
+  if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
+  if (typeof resetBoardView === 'function') resetBoardView(false);
   isDragging = false;
   lastDraggedEdgeKey = null;
   hoverEdge = null;

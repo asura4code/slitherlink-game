@@ -347,6 +347,12 @@
           </div>
 
           <div style="display:flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:wrap;">
+            <button class="btn-outline hud-btn" id="btnBoardSettings" onclick="openBoardSettingsModal()" title="操控與智慧輔助設定">
+              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h3M12 6h8M4 12h8M17 12h3M4 18h4M13 18h7"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="12" r="2.2"/><circle cx="10.5" cy="18" r="2.2"/>
+              </svg>
+              <span>設定</span>
+            </button>
             <button class="btn-outline hud-btn hud-btn-accent" id="btnRules" onclick="openRulesModal()">
               <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>
@@ -408,7 +414,13 @@
         <div class="board-stage" id="boardStage">
           <canvas id="gameCanvas"></canvas>
           <canvas id="fxCanvas"></canvas>
-          <div class="combo-badge" id="comboBadge">2x 連擊</div>
+          <div class="combo-badge" id="comboBadge">2× 連擊</div>
+          <button type="button" class="board-recenter-fab" id="btnBoardRecenter" onclick="resetBoardView(true, true)" title="置中復位" aria-label="置中復位">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5"/>
+            </svg>
+            <span class="tabular-num" id="boardZoomLabel">1.0×</span>
+          </button>
 
           <div class="pause-shield" id="pauseShield">
             <svg class="ui-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:10px; opacity:0.9;" aria-hidden="true">
@@ -439,13 +451,19 @@
               <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <circle cx="5" cy="12" r="2.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.5 12h9" stroke-width="2.6"/>
               </svg>
-              <span>畫線模式</span>
+              <span>畫線</span>
             </button>
             <button class="mode-btn" id="modeCrossBtn" onclick="setToolMode('cross')">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                 <path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>
               </svg>
-              <span>標記叉叉</span>
+              <span>叉叉</span>
+            </button>
+            <button class="mode-btn" id="modeCycleBtn" onclick="setToolMode('cycle')">
+              <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+              <span>單鍵循環</span>
             </button>
           </div>
 
@@ -477,13 +495,19 @@
               <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <circle cx="5" cy="12" r="2.2" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.5 12h9" stroke-width="2.6"/>
               </svg>
-              <span>畫線模式</span>
+              <span>畫線</span>
             </button>
             <button class="mode-btn" id="mpModeCrossBtn" onclick="setToolMode('cross')">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                 <path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>
               </svg>
-              <span>標記叉叉</span>
+              <span>叉叉</span>
+            </button>
+            <button class="mode-btn" id="mpModeCycleBtn" onclick="setToolMode('cycle')">
+              <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+              <span>單鍵循環</span>
             </button>
           </div>
 
@@ -510,7 +534,9 @@
 
         <div class="shortcut-hints" aria-label="鍵盤快捷鍵提示">
           <span><kbd>左鍵</kbd> 畫線 / <kbd>右鍵</kbd> 叉叉</span>
+          <span><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> 工具</span>
           <span><kbd>Space</kbd> / <kbd>X</kbd> 切換工具</span>
+          <span><kbd>0</kbd> 置中</span>
           <span><kbd>Ctrl+Z</kbd> 復原</span>
           <span><kbd>Ctrl+Y</kbd> 重做</span>
           <span><kbd>D</kbd> 試錯存檔</span>
@@ -850,6 +876,85 @@
       <p id="titlesModalSummary" style="font-size:0.84rem; color:var(--text-muted); margin:6px 0 0 0;"></p>
       <div class="title-tier-list" id="titlesListContainer"></div>
       <button class="btn-primary" style="width:100%;" onclick="closeModal('titlesModal')">關閉</button>
+    </div>
+  </div>
+
+  <!-- Board Controls & Smart Assist Settings Sheet -->
+  <div class="modal-backdrop" id="boardSettingsModal">
+    <div class="modal-box">
+      <div class="sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">對局操控與智慧輔助</h3>
+        <button class="win-ctrl-btn" onclick="closeModal('boardSettingsModal')" title="關閉" aria-label="關閉">×</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">輸入操控模式</div>
+        <div class="settings-segment" role="group" aria-label="輸入操控模式">
+          <button type="button" class="settings-seg-btn active" id="segInputDual" onclick="setBoardInputMode('dual')">畫線 / 叉叉雙模式</button>
+          <button type="button" class="settings-seg-btn" id="segInputCycle" onclick="setBoardInputMode('cycle')">單鍵循環（線→叉→清）</button>
+        </div>
+        <label class="setting-toggle-row" for="toggleLongPressCross">
+          <div class="setting-toggle-text">
+            <div class="setting-toggle-title">長按 220ms 快速打叉</div>
+            <div class="setting-toggle-desc">在畫線或單鍵循環模式下，按住邊線 220ms 直接切換叉叉標記。</div>
+          </div>
+          <span class="switch-wrap">
+            <input class="switch-input" type="checkbox" id="toggleLongPressCross" onchange="toggleBoardAssistOption('longPressCross', this.checked)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">智慧輔助打叉</div>
+        <label class="setting-toggle-row" for="toggleAutoCrossZero">
+          <div class="setting-toggle-text">
+            <div class="setting-toggle-title">點 0 自動四周打叉</div>
+            <div class="setting-toggle-desc">點擊數字「0」中心，立即將四周尚未標記的空白邊全部打叉。</div>
+          </div>
+          <span class="switch-wrap">
+            <input class="switch-input" type="checkbox" id="toggleAutoCrossZero" onchange="toggleBoardAssistOption('autoCrossZero', this.checked)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+        <label class="setting-toggle-row" for="toggleAutoCrossSatisfied">
+          <div class="setting-toggle-text">
+            <div class="setting-toggle-title">點已滿足數字自動補叉</div>
+            <div class="setting-toggle-desc">當數字四周實線數已達成時，點擊中心自動將剩餘空白邊打叉。</div>
+          </div>
+          <span class="switch-wrap">
+            <input class="switch-input" type="checkbox" id="toggleAutoCrossSatisfied" onchange="toggleBoardAssistOption('autoCrossSatisfied', this.checked)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">邏輯視覺提示（可選）</div>
+        <label class="setting-toggle-row" for="toggleShowBranchHint">
+          <div class="setting-toggle-text">
+            <div class="setting-toggle-title">連通支線分色提示</div>
+            <div class="setting-toggle-desc">當盤面出現多條獨立支線時，自動以柔和色調區分不同連通區塊。</div>
+          </div>
+          <span class="switch-wrap">
+            <input class="switch-input" type="checkbox" id="toggleShowBranchHint" onchange="toggleBoardAssistOption('showBranchHint', this.checked)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+        <label class="setting-toggle-row" for="toggleShowLooseEnds">
+          <div class="setting-toggle-text">
+            <div class="setting-toggle-title">未閉合線頭提示</div>
+            <div class="setting-toggle-desc">在目前只連接 1 條實線的端點外圍顯示虛環，協助快速檢查斷點。</div>
+          </div>
+          <span class="switch-wrap">
+            <input class="switch-input" type="checkbox" id="toggleShowLooseEnds" onchange="toggleBoardAssistOption('showLooseEnds', this.checked)" />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <button class="btn-primary" style="width:100%; margin-top:6px;" onclick="closeModal('boardSettingsModal')">完成設定</button>
     </div>
   </div>
 

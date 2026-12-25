@@ -76,7 +76,10 @@ const UI_ICONS = {
   orbit: '<circle cx="12" cy="12" r="2.5"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/>',
   grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
   layers: '<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
-  ghost: '<path d="M5 19v-7a7 7 0 0 1 14 0v7l-2.3-1.8L14.3 19 12 17.2 9.7 19l-2.4-1.8L5 19Z"/><path d="M9.5 11.5h.01M14.5 11.5h.01"/>'
+  ghost: '<path d="M5 19v-7a7 7 0 0 1 14 0v7l-2.3-1.8L14.3 19 12 17.2 9.7 19l-2.4-1.8L5 19Z"/><path d="M9.5 11.5h.01M14.5 11.5h.01"/>',
+  sliders: '<path d="M4 6h3M12 6h8M4 12h8M17 12h3M4 18h4M13 18h7"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="12" r="2.2"/><circle cx="10.5" cy="18" r="2.2"/>',
+  recenter: '<circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'
 };
 
 function uiIcon(name, size = 16, extraClass = '') {
@@ -102,12 +105,22 @@ function generateUUID() {
   });
 }
 
+const DEFAULT_BOARD_ASSIST = {
+  autoCrossZero: true,
+  autoCrossSatisfied: true,
+  inputMode: 'dual',
+  longPressCross: true,
+  showBranchHint: false,
+  showLooseEnds: false
+};
+
 const DEFAULT_SAVE = {
   playerUUID: generateUUID(),
   nickname: '',
   coins: 150,
   xp: 0,
   soundEnabled: true,
+  boardAssist: { ...DEFAULT_BOARD_ASSIST },
   blitzBestCleared: 0,
   blitzBestByDiff: {
     beginner: 0,
@@ -178,6 +191,11 @@ function loadSave() {
     return {
       ...structuredClone(DEFAULT_SAVE),
       ...parsed,
+      boardAssist: {
+        ...DEFAULT_BOARD_ASSIST,
+        ...(parsed.boardAssist || {}),
+        inputMode: parsed.boardAssist?.inputMode === 'cycle' ? 'cycle' : 'dual'
+      },
       dailyTournament: { ...DEFAULT_SAVE.dailyTournament, ...(parsed.dailyTournament || {}) },
       unlocks: {
         ...DEFAULT_SAVE.unlocks,
@@ -209,6 +227,22 @@ function persistSave() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
   updateHeaderUI();
   updateBagButtonUI();
+}
+
+function getBoardAssist() {
+  const raw = (saveData && saveData.boardAssist && typeof saveData.boardAssist === 'object')
+    ? saveData.boardAssist
+    : {};
+  const normalized = {
+    autoCrossZero: raw.autoCrossZero !== undefined ? Boolean(raw.autoCrossZero) : DEFAULT_BOARD_ASSIST.autoCrossZero,
+    autoCrossSatisfied: raw.autoCrossSatisfied !== undefined ? Boolean(raw.autoCrossSatisfied) : DEFAULT_BOARD_ASSIST.autoCrossSatisfied,
+    inputMode: raw.inputMode === 'cycle' ? 'cycle' : 'dual',
+    longPressCross: raw.longPressCross !== undefined ? Boolean(raw.longPressCross) : DEFAULT_BOARD_ASSIST.longPressCross,
+    showBranchHint: raw.showBranchHint !== undefined ? Boolean(raw.showBranchHint) : DEFAULT_BOARD_ASSIST.showBranchHint,
+    showLooseEnds: raw.showLooseEnds !== undefined ? Boolean(raw.showLooseEnds) : DEFAULT_BOARD_ASSIST.showLooseEnds
+  };
+  if (saveData) saveData.boardAssist = normalized;
+  return normalized;
 }
 
 function escapeHtml(str) {
