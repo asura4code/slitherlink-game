@@ -1,15 +1,159 @@
 /**
  * ============================================================================
- * 8. HTML5 CANVAS RENDERING & SWIPE-TO-DRAW (WITH LOCKED EDGE PROTECTION)
+ * 8. HTML5 CANVAS RENDERING, PINCH-ZOOM/PAN, SMART ASSIST & TACTILE JUICE
  * ============================================================================
  */
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-let metrics = { pad: 20, cellSize: 44, dpr: 1, width: 0, height: 0 };
+let metrics = {
+  pad: 20,
+  cellSize: 44,
+  dpr: 1,
+  width: 0,
+  height: 0,
+  boardWidth: 0,
+  boardHeight: 0,
+  originX: 0,
+  originY: 0
+};
 let themeColorCache = null;
 let drawRafId = 0;
-
 let victoryCheckTimer = null;
+
+// Zoom & Pan State
+let boardView = { scale: 1, tx: 0, ty: 0 };
+let viewAnim = null;
+
+// Elastic Edge Animation State (120ms draw/cross, 90ms erase fade)
+const edgeAnimations = new Map();
+
+// Multi-Touch & Gesture State
+const activePointers = new Map();
+let isPinching = false;
+let pinchCooldown = false;
+let pinchStart = null;
+let pendingPress = null;
+let activePressEdge = null;
+let lastSingleStrokeUndoMark = null;
+
+const LONG_PRESS_CROSS_MS = 220;
+
+const BRANCH_COLORS_DARK = ['#38bdf8', '#fbbf24', '#34d399', '#fb7185', '#f97316'];
+const BRANCH_COLORS_LIGHT = ['#0891b2', '#d97706', '#059669', '#e11d48', '#0284c7'];
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeOutBack(t) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+function recordEdgeAnimation(edge, fromState, toState) {
+  if (!edge || fromState === toState) return;
+  if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) return;
+  const key = `${edge.type}:${edge.r},${edge.c}`;
+  edgeAnimations.set(key, {
+    fromState,
+    toState,
+    startAt: performance.now(),
+    duration: toState === 0 ? 90 : 120
+  });
+}
+
+function clearEdgeAnimations() {
+  edgeAnimations.clear();
+}
+
+function getMaxBoardScale() {
+  if (activeGame && (activeGame.rows >= 10 || activeGame.cols >= 10)) {
+    return 3.4;
+  }
+  return 2.4;
+}
+
+function getViewOffsets() {
+  const cx0 = metrics.originX + metrics.boardWidth / 2;
+  const cy0 = metrics.originY + metrics.boardHeight / 2;
+  const offX = cx0 - (metrics.boardWidth / 2) * boardView.scale + boardView.tx;
+  const offY = cy0 - (metrics.boardHeight / 2) * boardView.scale + boardView.ty;
+  return { scale: boardView.scale, offX, offY, cx0, cy0 };
+}
+
+function boardToCanvas(bx, by) {
+  const { scale, offX, offY } = getViewOffsets();
+  return { x: bx * scale + offX, y: by * scale + offY };
+}
+
+function canvasToBoard(sx, sy) {
+  const { scale, offX, offY } = getViewOffsets();
+  return { x: (sx - offX) / scale, y: (sy - offY) / scale };
+}
+
+function boardToFxPoint(bx, by) {
+  if (!canvas) return null;
+  const stage = document.getElementById('boardStage');
+  const pCanvas = boardToCanvas(bx, by);
+  if (!stage) return pCanvas;
+  const cRect = canvas.getBoundingClientRect();
+  const sRect = stage.getBoundingClientRect();
+  return {
+    x: pCanvas.x + (cRect.left - sRect.left),
+    y: pCanvas.y + (cRect.top - sRect.top)
+  };
+}
+
+function updateBoardRecenterUI() {
+  const btn = document.getElementById('btnBoardRecenter');
+  const label = document.getElementById('boardZoomLabel');
+  const isTransformed = boardView.scale > 1.02 || Math.abs(boardView.tx) > 4 || Math.abs(boardView.ty) > 4;
+  if (btn) btn.classList.toggle('visible', Boolean(activeGame && isTransformed));
+  if (label) label.textContent = `${boardView.scale.toFixed(1)}×`;
+}
+
+function clampBoardView() {
+  const maxS = getMaxBoardScale();
+  boardView.scale = Math.max(1, Math.min(maxS, boardView.scale));
+  if (boardView.scale <= 1.005) {
+    boardView.scale = 1;
+    boardView.tx = 0;
+    boardView.ty = 0;
+  } else {
+    const maxTx = Math.max(0, (metrics.boardWidth * boardView.scale - metrics.width) / 2 + 28);
+    const maxTy = Math.max(0, (metrics.boardHeight * boardView.scale - metrics.height) / 2 + 28);
+    boardView.tx = Math.max(-maxTx, Math.min(maxTx, boardView.tx));
+    boardView.ty = Math.max(-maxTy, Math.min(maxTy, boardView.ty));
+  }
+  updateBoardRecenterUI();
+}
+
+function resetBoardView(animated = false, fromUserAction = false) {
+  if (fromUserAction) {
+    if (typeof playSfx === 'function') playSfx('click');
+    if (typeof triggerHaptic === 'function') triggerHaptic(6);
+  }
+  const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  const alreadyCentered = boardView.scale <= 1.005 && Math.abs(boardView.tx) < 1 && Math.abs(boardView.ty) < 1;
+  if (!animated || reduced || alreadyCentered) {
+    viewAnim = null;
+    boardView.scale = 1;
+    boardView.tx = 0;
+    boardView.ty = 0;
+    updateBoardRecenterUI();
+    if (activeGame) scheduleDrawBoard();
+    return;
+  }
+  viewAnim = {
+    startAt: performance.now(),
+    duration: 180,
+    fromScale: boardView.scale,
+    fromTx: boardView.tx,
+    fromTy: boardView.ty
+  };
+  scheduleDrawBoard();
+}
 
 function refreshThemeColorCache() {
   const cs = getComputedStyle(document.body);
@@ -45,34 +189,49 @@ function resizeCanvas(force = false) {
   const cs = getComputedStyle(stage);
   const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
   const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-  const availW = Math.max(120, stage.clientWidth - padX - 4);
-  const availH = Math.max(120, stage.clientHeight - padY - 4);
-  const minAvail = Math.min(availW, availH);
+  const availW = Math.max(120, Math.floor(stage.clientWidth - padX));
+  const availH = Math.max(120, Math.floor(stage.clientHeight - padY));
+  const fitW = Math.max(120, availW - 4);
+  const fitH = Math.max(120, availH - 4);
+  const minAvail = Math.min(fitW, fitH);
 
   // Adaptive board margin: tighter on small screens to maximize playable cell size on 10x10 / 12x12
   const pad = minAvail < 300
     ? Math.max(10, Math.floor(minAvail * 0.042))
     : Math.max(14, Math.min(22, Math.floor(minAvail * 0.052)));
 
-  const cellW = Math.floor((availW - pad * 2) / activeGame.cols);
-  const cellH = Math.floor((availH - pad * 2) / activeGame.rows);
+  const cellW = Math.floor((fitW - pad * 2) / activeGame.cols);
+  const cellH = Math.floor((fitH - pad * 2) / activeGame.rows);
   const cellSize = Math.max(14, Math.min(cellW, cellH));
 
-  const width = cellSize * activeGame.cols + pad * 2;
-  const height = cellSize * activeGame.rows + pad * 2;
+  const boardWidth = cellSize * activeGame.cols + pad * 2;
+  const boardHeight = cellSize * activeGame.rows + pad * 2;
+  const originX = Math.floor((availW - boardWidth) / 2);
+  const originY = Math.floor((availH - boardHeight) / 2);
   // Cap DPR at 2.5 to keep mobile GPU rendering silky smooth
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
-  if (!force && metrics.width === width && metrics.height === height && metrics.dpr === dpr && metrics.cellSize === cellSize && metrics.pad === pad) {
+  if (
+    !force &&
+    metrics.width === availW &&
+    metrics.height === availH &&
+    metrics.dpr === dpr &&
+    metrics.cellSize === cellSize &&
+    metrics.pad === pad &&
+    metrics.boardWidth === boardWidth &&
+    metrics.boardHeight === boardHeight
+  ) {
+    clampBoardView();
     return;
   }
 
-  canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
+  canvas.style.width = `${availW}px`;
+  canvas.style.height = `${availH}px`;
+  canvas.width = Math.round(availW * dpr);
+  canvas.height = Math.round(availH * dpr);
 
-  metrics = { pad, cellSize, dpr, width, height };
+  metrics = { pad, cellSize, dpr, width: availW, height: availH, boardWidth, boardHeight, originX, originY };
+  clampBoardView();
 }
 
 function handleViewportBoardResize() {
@@ -110,15 +269,148 @@ function getCSSVar(name) {
   return getComputedStyle(document.body).getPropertyValue(name).trim();
 }
 
+function drawMagneticEdgePreview(edge, assist, isNeon, cLine, cCross, now) {
+  const { pad, cellSize } = metrics;
+  const x1 = pad + edge.c * cellSize;
+  const y1 = pad + edge.r * cellSize;
+  const x2 = edge.type === 'h' ? x1 + cellSize : x1;
+  const y2 = edge.type === 'v' ? y1 + cellSize : y1;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+
+  const curVal = getEdgeValue(edge);
+  let previewKind = 'line';
+  if (toolMode === 'cross') {
+    previewKind = curVal === 2 ? 'erase' : 'cross';
+  } else if (toolMode === 'cycle') {
+    const nxt = (curVal + 1) % 3;
+    previewKind = nxt === 1 ? 'line' : (nxt === 2 ? 'cross' : 'erase');
+  } else {
+    previewKind = curVal === 1 ? 'erase' : 'line';
+  }
+
+  const accent = previewKind === 'cross' ? cCross : cLine;
+  ctx.save();
+
+  // Magnetic glow halos on both endpoint dots
+  const haloR = Math.max(8, cellSize * 0.25);
+  const ringR = Math.max(4.5, cellSize * 0.14);
+  for (const [nx, ny] of [[x1, y1], [x2, y2]]) {
+    ctx.globalAlpha = isNeon ? 0.30 : 0.22;
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(nx, ny, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.78;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(nx, ny, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Soft edge preview
+  if (previewKind === 'cross') {
+    const s = Math.max(4, cellSize * 0.12);
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = cCross;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(mx - s, my - s);
+    ctx.lineTo(mx + s, my + s);
+    ctx.moveTo(mx + s, my - s);
+    ctx.lineTo(mx - s, my + s);
+    ctx.stroke();
+  } else if (previewKind === 'line') {
+    ctx.globalAlpha = isNeon ? 0.34 : 0.26;
+    ctx.strokeStyle = cLine;
+    ctx.lineWidth = Math.max(5, cellSize * 0.16);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  } else {
+    ctx.globalAlpha = 0.38;
+    ctx.strokeStyle = cCross;
+    ctx.lineWidth = Math.max(2.5, cellSize * 0.08);
+    ctx.setLineDash([4, 4]);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Long-press 220ms progress ring around edge midpoint
+  let holding = false;
+  if (
+    assist.longPressCross &&
+    pendingPress &&
+    pendingPress.type === 'edge' &&
+    pendingPress.edge.type === edge.type &&
+    pendingPress.edge.r === edge.r &&
+    pendingPress.edge.c === edge.c
+  ) {
+    const p = Math.max(0, Math.min(1, (now - pendingPress.startAt) / LONG_PRESS_CROSS_MS));
+    if (p > 0.12 && p < 1) {
+      const arcR = Math.max(8, cellSize * 0.24);
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = cCross;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(mx, my, arcR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+      ctx.stroke();
+    }
+    holding = true;
+  }
+
+  ctx.restore();
+  return holding;
+}
+
 function drawBoard() {
   if (!activeGame) return;
   if (!themeColorCache) refreshThemeColorCache();
-  const { rows, cols, playerH, playerV, lockedH, lockedV, clues, draftSnapshot, radarBox, errorHighlight, solutionRevealed } = activeGame;
-  const { pad, cellSize, dpr } = metrics;
-  const analysis = analyzeBoardState();
 
+  const now = performance.now();
+  let needsNextFrame = false;
+
+  // Step animated view reset tween
+  if (viewAnim) {
+    const t = Math.min(1, (now - viewAnim.startAt) / viewAnim.duration);
+    const e = easeOutCubic(t);
+    boardView.scale = viewAnim.fromScale + (1 - viewAnim.fromScale) * e;
+    boardView.tx = viewAnim.fromTx * (1 - e);
+    boardView.ty = viewAnim.fromTy * (1 - e);
+    if (t >= 1) {
+      viewAnim = null;
+      boardView.scale = 1;
+      boardView.tx = 0;
+      boardView.ty = 0;
+    } else {
+      needsNextFrame = true;
+    }
+    updateBoardRecenterUI();
+  }
+
+  const { rows, cols, playerH, playerV, lockedH, lockedV, clues, draftSnapshot, radarBox, errorHighlight, solutionRevealed } = activeGame;
+  const { pad, cellSize, dpr, width, height } = metrics;
+  const analysis = analyzeBoardState();
+  const assist = typeof getBoardAssist === 'function'
+    ? getBoardAssist()
+    : { showBranchHint: false, showLooseEnds: false, longPressCross: true };
+
+  // Clear full canvas in CSS coordinates
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  // Apply zoom/pan transform for board space
+  const { scale: s, offX, offY } = getViewOffsets();
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * offX, dpr * offY);
 
   const cGrid = themeColorCache.grid;
   const cDot = themeColorCache.dot;
@@ -189,15 +481,15 @@ function drawBoard() {
           } else if (want === 2) {
             const mx = (x1 + x2) / 2;
             const my = (y1 + y2) / 2;
-            const s = Math.max(4, cellSize * 0.1);
+            const sz = Math.max(4, cellSize * 0.1);
             ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
             ctx.lineWidth = 2;
             ctx.setLineDash([]);
             ctx.beginPath();
-            ctx.moveTo(mx - s, my - s);
-            ctx.lineTo(mx + s, my + s);
-            ctx.moveTo(mx + s, my - s);
-            ctx.lineTo(mx - s, my + s);
+            ctx.moveTo(mx - sz, my - sz);
+            ctx.lineTo(mx + sz, my + sz);
+            ctx.moveTo(mx + sz, my - sz);
+            ctx.lineTo(mx - sz, my + sz);
             ctx.stroke();
           }
         }
@@ -219,36 +511,12 @@ function drawBoard() {
     ctx.strokeRect(pad + cMin * cellSize, pad + rMin * cellSize, (cMax - cMin + 1) * cellSize, (rMax - rMin + 1) * cellSize);
   }
 
-  // 3. Hover edge hint (tool-aware preview on desktop)
-  if (hoverEdge && isEdgeInBounds(hoverEdge) && !isDragging && !solutionRevealed && !isEdgeLocked(hoverEdge)) {
-    const x1 = pad + hoverEdge.c * cellSize;
-    const y1 = pad + hoverEdge.r * cellSize;
-    const x2 = hoverEdge.type === 'h' ? x1 + cellSize : x1;
-    const y2 = hoverEdge.type === 'v' ? y1 + cellSize : y1;
-    ctx.save();
-    if (toolMode === 'cross') {
-      const mx = (x1 + x2) / 2;
-      const my = (y1 + y2) / 2;
-      const s = Math.max(4, cellSize * 0.12);
-      ctx.strokeStyle = 'rgba(100, 116, 139, 0.42)';
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(mx - s, my - s);
-      ctx.lineTo(mx + s, my + s);
-      ctx.moveTo(mx + s, my - s);
-      ctx.lineTo(mx - s, my + s);
-      ctx.stroke();
-    } else {
-      ctx.strokeStyle = isNeon ? 'rgba(0, 212, 230, 0.28)' : 'rgba(45, 91, 255, 0.22)';
-      ctx.lineWidth = Math.max(5, cellSize * 0.16);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
+  // 3. Magnetic Node Glow Preview (hover on desktop, active press on touch)
+  const previewEdge = activePressEdge || hoverEdge;
+  if (previewEdge && isEdgeInBounds(previewEdge) && !solutionRevealed && !isEdgeLocked(previewEdge) && !isPinching) {
+    if (drawMagneticEdgePreview(previewEdge, assist, isNeon, cLine, cCross, now)) {
+      needsNextFrame = true;
     }
-    ctx.restore();
   }
 
   // 4. Clue Numbers
@@ -265,29 +533,56 @@ function drawBoard() {
     }
   }
 
-  // 5. Player & Item-Locked Edges
+  // 5. Player & Item-Locked Edges (with 120ms elastic animation & optional branch tinting)
   const lineWidth = Math.max(3.5, cellSize * 0.11);
+  const branchPalette = isNeon ? BRANCH_COLORS_DARK : BRANCH_COLORS_LIGHT;
+
   const drawEdgeItem = (type, r, c, state, lockType) => {
-    if (state === 0) return;
+    const key = `${type}:${r},${c}`;
+    const anim = edgeAnimations.get(key) || null;
+    let renderState = state;
+    let t = 1;
+    let isFadeOut = false;
+
+    if (anim) {
+      t = Math.min(1, (now - anim.startAt) / anim.duration);
+      if (t >= 1) {
+        edgeAnimations.delete(key);
+      } else {
+        needsNextFrame = true;
+      }
+      if (state === 0 && anim.toState === 0 && anim.fromState > 0 && t < 1) {
+        renderState = anim.fromState;
+        isFadeOut = true;
+      }
+    }
+
+    if (renderState === 0) return;
+
     const x1 = pad + c * cellSize;
     const y1 = pad + r * cellSize;
     const x2 = type === 'h' ? x1 + cellSize : x1;
     const y2 = type === 'v' ? y1 + cellSize : y1;
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2;
-    const key = `${type}:${r},${c}`;
 
     const isWrongHighlight = errorHighlight &&
       ((type === 'h' && errorHighlight.hSet.has(key)) || (type === 'v' && errorHighlight.vSet.has(key)));
 
+    const isPrematureEdge = analysis.prematureLoop &&
+      (analysis.prematureLoopEdges ? analysis.prematureLoopEdges.has(key) : true);
+
     const isDraftNew = !lockType && draftSnapshot && (
-      (type === 'h' && draftSnapshot.h[r][c] !== state) ||
-      (type === 'v' && draftSnapshot.v[r][c] !== state)
+      (type === 'h' && draftSnapshot.h[r][c] !== renderState) ||
+      (type === 'v' && draftSnapshot.v[r][c] !== renderState)
     );
 
-    if (state === 1) {
+    if (renderState === 1) {
       ctx.save();
       ctx.lineCap = 'round';
+      if (isFadeOut) {
+        ctx.globalAlpha = Math.max(0, 1 - t);
+      }
       if (lockType === 'reveal') {
         ctx.lineWidth = lineWidth * 1.25;
         ctx.strokeStyle = cItemReveal;
@@ -308,56 +603,86 @@ function drawBoard() {
         ctx.closePath();
         ctx.fill();
       } else {
-        ctx.lineWidth = lineWidth;
+        let strokeColor = cLine;
         if (solutionRevealed) {
-          ctx.strokeStyle = cItemReveal;
-        } else if (isWrongHighlight || analysis.prematureLoop) {
-          ctx.strokeStyle = cErr;
+          strokeColor = cItemReveal;
+        } else if (isWrongHighlight || isPrematureEdge) {
+          strokeColor = cErr;
         } else if (isDraftNew) {
-          ctx.strokeStyle = cDraft;
+          strokeColor = cDraft;
           ctx.setLineDash([6, 5]);
-        } else {
-          ctx.strokeStyle = cLine;
+        } else if (assist.showBranchHint && analysis.componentCount >= 2 && analysis.edgeComponentMap) {
+          const compIdx = analysis.edgeComponentMap.get(key) || 0;
+          if (compIdx > 0) {
+            strokeColor = branchPalette[(compIdx - 1) % branchPalette.length];
+          }
         }
 
-        if (isNeon && !isWrongHighlight) {
-          ctx.shadowColor = solutionRevealed ? cItemReveal : (isDraftNew ? cDraft : cLine);
+        let drawX1 = x1, drawY1 = y1, drawX2 = x2, drawY2 = y2;
+        let widthMult = 1;
+        if (anim && !isFadeOut && t < 1) {
+          const grow = easeOutCubic(Math.min(1, t * 1.15));
+          const elastic = easeOutBack(t);
+          drawX1 = mx + (x1 - mx) * grow;
+          drawY1 = my + (y1 - my) * grow;
+          drawX2 = mx + (x2 - mx) * grow;
+          drawY2 = my + (y2 - my) * grow;
+          widthMult = Math.max(0.65, 0.72 + 0.28 * elastic);
+        } else if (isFadeOut) {
+          const shrink = 1 - t * 0.35;
+          drawX1 = mx + (x1 - mx) * shrink;
+          drawY1 = my + (y1 - my) * shrink;
+          drawX2 = mx + (x2 - mx) * shrink;
+          drawY2 = my + (y2 - my) * shrink;
+        }
+
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lineWidth * widthMult;
+
+        if (isNeon && !isWrongHighlight && !isPrematureEdge) {
+          ctx.shadowColor = strokeColor;
           ctx.shadowBlur = 10;
         }
 
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        ctx.moveTo(drawX1, drawY1);
+        ctx.lineTo(drawX2, drawY2);
         ctx.stroke();
       }
       ctx.restore();
-    } else if (state === 2) {
-      const s = Math.max(4, cellSize * 0.11);
+    } else if (renderState === 2) {
+      let sCross = Math.max(4, cellSize * 0.11);
       ctx.save();
+      if (isFadeOut) {
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        sCross *= (1 - t * 0.35);
+      } else if (anim && t < 1) {
+        sCross *= Math.max(0.15, easeOutBack(t));
+      }
       if (lockType === 'mine') {
         ctx.fillStyle = cItemMineBg;
         ctx.beginPath();
-        ctx.arc(mx, my, s * 1.65, 0, Math.PI * 2);
+        ctx.arc(mx, my, sCross * 1.65, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.strokeStyle = cItemMine;
         ctx.lineWidth = 2.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(mx - s * 1.1, my - s * 1.1);
-        ctx.lineTo(mx + s * 1.1, my + s * 1.1);
-        ctx.moveTo(mx + s * 1.1, my - s * 1.1);
-        ctx.lineTo(mx - s * 1.1, my + s * 1.1);
+        ctx.moveTo(mx - sCross * 1.1, my - sCross * 1.1);
+        ctx.lineTo(mx + sCross * 1.1, my + sCross * 1.1);
+        ctx.moveTo(mx + sCross * 1.1, my - sCross * 1.1);
+        ctx.lineTo(mx - sCross * 1.1, my + sCross * 1.1);
         ctx.stroke();
       } else {
         ctx.strokeStyle = isWrongHighlight ? cErr : (isDraftNew ? cDraft : cCross);
         ctx.lineWidth = isWrongHighlight ? 2.6 : 1.8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(mx - s, my - s);
-        ctx.lineTo(mx + s, my + s);
-        ctx.moveTo(mx + s, my - s);
-        ctx.lineTo(mx - s, my + s);
+        ctx.moveTo(mx - sCross, my - sCross);
+        ctx.lineTo(mx + sCross, my + sCross);
+        ctx.moveTo(mx + sCross, my - sCross);
+        ctx.lineTo(mx - sCross, my + sCross);
         ctx.stroke();
       }
       ctx.restore();
@@ -371,7 +696,7 @@ function drawBoard() {
     for (let c = 0; c <= cols; c++) drawEdgeItem('v', r, c, playerV[r][c], lockedV[r][c]);
   }
 
-  // 6. Lattice Dots & Branching Violation Warnings
+  // 6. Lattice Dots, Loose-End Hints & Branching Violation Warnings
   const dotRadius = Math.max(2.5, cellSize * 0.075);
   for (let r = 0; r <= rows; r++) {
     for (let c = 0; c <= cols; c++) {
@@ -380,6 +705,27 @@ function drawBoard() {
       ctx.arc(pad + c * cellSize, pad + r * cellSize, dotRadius, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  if (assist.showLooseEnds && !analysis.isWin && !solutionRevealed && Array.isArray(analysis.looseEndVertices)) {
+    ctx.save();
+    for (const lv of analysis.looseEndVertices) {
+      const lx = pad + lv.c * cellSize;
+      const ly = pad + lv.r * cellSize;
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = cDraft;
+      ctx.beginPath();
+      ctx.arc(lx, ly, dotRadius * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = cDraft;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(lx, ly, dotRadius * 2.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   for (const bv of analysis.branchVertices) {
@@ -392,18 +738,52 @@ function drawBoard() {
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
+  // 7. Victory Energy Stream Sequence
   if (analysis.isWin && !solutionRevealed && !activeGame._victoryScheduled) {
     activeGame._victoryScheduled = true;
+    activeGame._victoryAnimating = true;
     clearTimeout(victoryCheckTimer);
     victoryCheckTimer = setTimeout(() => {
       victoryCheckTimer = null;
-      if (activeGame && !activeGame.solutionRevealed && analyzeBoardState().isWin) {
-        triggerHaptic([15, 40, 25]);
-        handlePuzzleVictory();
-      } else if (activeGame) {
-        activeGame._victoryScheduled = false;
+      if (!activeGame || activeGame.solutionRevealed || !analyzeBoardState().isWin) {
+        if (activeGame) {
+          activeGame._victoryScheduled = false;
+          activeGame._victoryAnimating = false;
+        }
+        return;
       }
-    }, 100);
+      triggerHaptic([15, 40, 25]);
+      if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) {
+        handlePuzzleVictory();
+        return;
+      }
+      if (boardView.scale > 1.02 || Math.abs(boardView.tx) > 4 || Math.abs(boardView.ty) > 4) {
+        resetBoardView(true, false);
+      }
+      const gridPts = extractOrderedLoopPoints(activeGame.rows, activeGame.cols, activeGame.playerH, activeGame.playerV);
+      const boardPts = gridPts.map(pt => ({
+        x: metrics.pad + pt.c * metrics.cellSize,
+        y: metrics.pad + pt.r * metrics.cellSize
+      }));
+      const dur = activeGame.mode === 'blitz'
+        ? 420
+        : (activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' ? 650 : 850);
+      activeGame._victoryFxPlayed = true;
+      if (typeof playVictoryLoopEffect === 'function' && boardPts.length >= 4) {
+        playVictoryLoopEffect(boardPts, dur, () => {
+          if (activeGame && !activeGame.solutionRevealed) {
+            handlePuzzleVictory();
+          }
+        });
+      } else {
+        activeGame._victoryFxPlayed = false;
+        handlePuzzleVictory();
+      }
+    }, 80);
+  }
+
+  if (needsNextFrame) {
+    scheduleDrawBoard();
   }
 }
 
@@ -450,14 +830,263 @@ function findNearestEdge(px, py, isSwipeMove = false) {
   return best;
 }
 
+function getCellSurroundingEdges(r, c) {
+  return [
+    { type: 'h', r, c },
+    { type: 'h', r: r + 1, c },
+    { type: 'v', r, c },
+    { type: 'v', r, c: c + 1 }
+  ];
+}
+
+function findSmartAssistClueCell(bx, by) {
+  if (!activeGame) return null;
+  const assist = typeof getBoardAssist === 'function' ? getBoardAssist() : null;
+  if (!assist || (!assist.autoCrossZero && !assist.autoCrossSatisfied)) return null;
+
+  const { pad, cellSize } = metrics;
+  const { rows, cols, clues } = activeGame;
+  const fxCell = (bx - pad) / cellSize;
+  const fyCell = (by - pad) / cellSize;
+  const c = Math.floor(fxCell);
+  const r = Math.floor(fyCell);
+  if (r < 0 || r >= rows || c < 0 || c >= cols) return null;
+
+  const val = clues[r][c];
+  if (val < 0) return null;
+
+  const lx = fxCell - c;
+  const ly = fyCell - r;
+  if (Math.hypot(lx - 0.5, ly - 0.5) > 0.27) return null;
+
+  const edges = getCellSurroundingEdges(r, c);
+  let solidCount = 0;
+  let emptyUnlocked = 0;
+  for (const e of edges) {
+    const st = getEdgeValue(e);
+    if (st === 1) solidCount++;
+    else if (st === 0 && !isEdgeLocked(e)) emptyUnlocked++;
+  }
+  if (emptyUnlocked === 0) return null;
+  if (val === 0 && assist.autoCrossZero) return { r, c };
+  if (val > 0 && assist.autoCrossSatisfied && solidCount === val) return { r, c };
+  return null;
+}
+
+function evaluateAfterMove(isUserMutation = true) {
+  if (!activeGame) return;
+  const { rows, cols, clues } = activeGame;
+  const analysis = analyzeBoardState();
+  if (!activeGame.completedCluesSet) activeGame.completedCluesSet = new Set();
+
+  // Clue completion combo (pentatonic pluck/xylophone + cell glow ripple)
+  const newlyDone = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const val = clues[r][c];
+      if (val < 0) continue;
+      const ck = `${r},${c}`;
+      if (activeGame.completedCluesSet.has(ck)) continue;
+      let satisfied = false;
+      if (val === 0) {
+        const edges = getCellSurroundingEdges(r, c);
+        satisfied = edges.every(e => getEdgeValue(e) === 2);
+      } else {
+        satisfied = analysis.clueStatus[r][c] === 'done';
+      }
+      if (satisfied) {
+        activeGame.completedCluesSet.add(ck);
+        newlyDone.push({ r, c });
+      }
+    }
+  }
+
+  if (isUserMutation && newlyDone.length > 0 && !analysis.isWin) {
+    const nowMs = Date.now();
+    newlyDone.forEach((cell, idx) => {
+      if (lastClueDoneAt > 0 && (nowMs - lastClueDoneAt) <= 3200) {
+        comboCount++;
+      } else {
+        comboCount = 1;
+      }
+      lastClueDoneAt = nowMs;
+      if (comboCount > (activeGame.maxCombo || 0)) {
+        activeGame.maxCombo = comboCount;
+      }
+      if (typeof playPentatonicComboNote === 'function') {
+        playPentatonicComboNote(comboCount, idx * 0.065);
+      }
+      if (typeof spawnCellGlowRipple === 'function') {
+        spawnCellGlowRipple(cell.r, cell.c, comboCount);
+      }
+    });
+    if (comboCount >= 2 && typeof showClueComboBadge === 'function') {
+      showClueComboBadge(comboCount);
+    }
+  }
+
+  // Error feedback: new branch vertex or newly formed premature closed loop
+  const prevBranches = activeGame._prevBranchCount || 0;
+  const prevPremature = Boolean(activeGame._prevPrematureLoop);
+  const curBranches = analysis.branchVertices.length;
+  const curPremature = Boolean(analysis.prematureLoop);
+  activeGame._prevBranchCount = curBranches;
+  activeGame._prevPrematureLoop = curPremature;
+
+  if (isUserMutation && (curBranches > prevBranches || (curPremature && !prevPremature))) {
+    triggerHaptic([28, 35, 28]);
+    triggerBoardShake();
+    if (typeof triggerBoardErrorPulse === 'function') triggerBoardErrorPulse();
+    playSfx('error');
+    if (typeof spawnErrorVertexPulse === 'function') {
+      for (const bv of analysis.branchVertices) {
+        spawnErrorVertexPulse(bv.r, bv.c);
+      }
+    }
+  }
+}
+
+function applySmartAssistClueCell(r, c) {
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+  const edges = getCellSurroundingEdges(r, c).filter(e => getEdgeValue(e) === 0 && !isEdgeLocked(e));
+  if (edges.length === 0) return;
+
+  pushUndoSnapshot();
+  for (const e of edges) {
+    setEdgeValue(e, 2);
+    recordEdgeAnimation(e, 0, 2);
+  }
+  triggerHaptic(10);
+  playSfx('cross');
+  if (typeof spawnCellGlowRipple === 'function') spawnCellGlowRipple(r, c, 1);
+  updateMyMultiplayerProgress();
+  checkTutorialStepAutoAdvance();
+  evaluateAfterMove(true);
+  scheduleDrawBoard();
+}
+
+function getCanvasLocalPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { sx: e.clientX - rect.left, sy: e.clientY - rect.top };
+}
+
+function computeNextEdgeState(edge, button = 0) {
+  const curVal = getEdgeValue(edge);
+  if (button === 2 || toolMode === 'cross') {
+    return curVal === 2 ? 0 : 2;
+  }
+  if (toolMode === 'cycle') {
+    return (curVal + 1) % 3;
+  }
+  return curVal === 1 ? 0 : 1;
+}
+
+function commitSingleEdge(edge, targetVal, withUndo = true) {
+  if (!activeGame || isEdgeLocked(edge)) return false;
+  const prev = getEdgeValue(edge);
+  if (prev === targetVal) return false;
+  if (withUndo) pushUndoSnapshot();
+  setEdgeValue(edge, targetVal);
+  recordEdgeAnimation(edge, prev, targetVal);
+  triggerHaptic(withUndo ? 8 : 6);
+  playSfx(targetVal === 1 ? 'draw' : (targetVal === 2 ? 'cross' : 'erase'));
+  updateMyMultiplayerProgress();
+  checkTutorialStepAutoAdvance();
+  evaluateAfterMove(true);
+  scheduleDrawBoard();
+  return true;
+}
+
+function cancelPendingPress() {
+  if (!pendingPress) return;
+  if (pendingPress.timerId) {
+    clearTimeout(pendingPress.timerId);
+    pendingPress.timerId = null;
+  }
+  pendingPress = null;
+}
+
+function initPinchGesture() {
+  const pts = Array.from(activePointers.values());
+  if (pts.length < 2) return;
+  const p1 = pts[0];
+  const p2 = pts[1];
+  const dist = Math.hypot(p2.sx - p1.sx, p2.sy - p1.sy);
+  const midX = (p1.sx + p2.sx) / 2;
+  const midY = (p1.sy + p2.sy) / 2;
+  pinchStart = {
+    dist: Math.max(8, dist),
+    midX,
+    midY,
+    anchor: canvasToBoard(midX, midY),
+    scale: boardView.scale,
+    tx: boardView.tx,
+    ty: boardView.ty
+  };
+}
+
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 canvas.addEventListener('pointerdown', e => {
-  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left;
-  const py = e.clientY - rect.top;
-  const edge = findNearestEdge(px, py, false);
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame._victoryAnimating) return;
+
+  if (e.pointerType === 'touch') {
+    e.preventDefault();
+    hoverEdge = null;
+  }
+
+  const { sx, sy } = getCanvasLocalPoint(e);
+  activePointers.set(e.pointerId, { sx, sy, pointerType: e.pointerType });
+
+  // Two-finger pinch-to-zoom & pan activation
+  if (activePointers.size >= 2) {
+    cancelPendingPress();
+    if (
+      lastSingleStrokeUndoMark &&
+      (performance.now() - lastSingleStrokeUndoMark.time) < 160 &&
+      activeGame.undoStack.length === lastSingleStrokeUndoMark.undoLen + 1
+    ) {
+      undoMove();
+    }
+    lastSingleStrokeUndoMark = null;
+    isPinching = true;
+    pinchCooldown = true;
+    isDragging = false;
+    lastDraggedEdgeKey = null;
+    activePressEdge = null;
+    hoverEdge = null;
+    viewAnim = null;
+    initPinchGesture();
+    scheduleDrawBoard();
+    return;
+  }
+
+  if (pinchCooldown) return;
+
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch (_) {}
+
+  const { x: bx, y: by } = canvasToBoard(sx, sy);
+
+  // Smart assist clue cell tap detection (committed on clean pointerup so pinch never misfires)
+  if (e.button !== 2) {
+    const smartCell = findSmartAssistClueCell(bx, by);
+    if (smartCell) {
+      pendingPress = {
+        type: 'clue',
+        pointerId: e.pointerId,
+        r: smartCell.r,
+        c: smartCell.c,
+        startSx: sx,
+        startSy: sy,
+        timerId: null
+      };
+      return;
+    }
+  }
+
+  const edge = findNearestEdge(bx, by, false);
   if (!edge) return;
 
   if (isEdgeLocked(edge)) {
@@ -466,37 +1095,95 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
 
-  if (e.pointerType === 'touch') {
-    e.preventDefault();
-    hoverEdge = null;
-  }
-  canvas.setPointerCapture(e.pointerId);
-  pushUndoSnapshot();
+  const assist = typeof getBoardAssist === 'function' ? getBoardAssist() : { longPressCross: true };
+  const useLongPress = Boolean(assist.longPressCross && e.button !== 2 && (toolMode === 'line' || toolMode === 'cycle'));
+  const edgeKey = `${edge.type}:${edge.r},${edge.c}`;
 
-  const curVal = getEdgeValue(edge);
-  if (e.button === 2) {
-    dragTargetState = curVal === 2 ? 0 : 2;
-  } else if (toolMode === 'line') {
-    dragTargetState = curVal === 1 ? 0 : 1;
-  } else {
-    dragTargetState = curVal === 2 ? 0 : 2;
+  if (useLongPress) {
+    activePressEdge = edge;
+    const pressObj = {
+      type: 'edge',
+      pointerId: e.pointerId,
+      edge,
+      startSx: sx,
+      startSy: sy,
+      startAt: performance.now(),
+      button: e.button,
+      timerId: null
+    };
+    pressObj.timerId = setTimeout(() => {
+      if (!pendingPress || pendingPress !== pressObj || isPinching || !activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+      const cur = getEdgeValue(edge);
+      const target = cur === 2 ? 0 : 2;
+      pendingPress = null;
+      isDragging = true;
+      dragTargetState = target;
+      lastDraggedEdgeKey = edgeKey;
+      commitSingleEdge(edge, target, true);
+      triggerHaptic(16);
+    }, LONG_PRESS_CROSS_MS);
+    pendingPress = pressObj;
+    scheduleDrawBoard();
+    return;
   }
 
-  setEdgeValue(edge, dragTargetState);
-  triggerHaptic(8);
-  playSfx(dragTargetState === 1 ? 'draw' : (dragTargetState === 2 ? 'cross' : 'erase'));
+  dragTargetState = computeNextEdgeState(edge, e.button);
+  lastSingleStrokeUndoMark = { time: performance.now(), undoLen: activeGame.undoStack.length };
   isDragging = true;
-  lastDraggedEdgeKey = `${edge.type}:${edge.r},${edge.c}`;
-  updateMyMultiplayerProgress();
-  checkTutorialStepAutoAdvance();
-  scheduleDrawBoard();
+  activePressEdge = edge;
+  lastDraggedEdgeKey = edgeKey;
+  commitSingleEdge(edge, dragTargetState, true);
 });
 
 canvas.addEventListener('pointermove', e => {
-  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
-  const rect = canvas.getBoundingClientRect();
-  const px = e.clientX - rect.left;
-  const py = e.clientY - rect.top;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame._victoryAnimating) return;
+
+  const { sx, sy } = getCanvasLocalPoint(e);
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { sx, sy, pointerType: e.pointerType });
+  }
+
+  // Handle two-finger pinch-to-zoom and drag pan
+  if (isPinching && activePointers.size >= 2 && pinchStart) {
+    const pts = Array.from(activePointers.values());
+    const p1 = pts[0];
+    const p2 = pts[1];
+    const curDist = Math.hypot(p2.sx - p1.sx, p2.sy - p1.sy);
+    const curMidX = (p1.sx + p2.sx) / 2;
+    const curMidY = (p1.sy + p2.sy) / 2;
+    const newScale = Math.max(1, Math.min(getMaxBoardScale(), pinchStart.scale * (curDist / pinchStart.dist)));
+    const cx0 = metrics.originX + metrics.boardWidth / 2;
+    const cy0 = metrics.originY + metrics.boardHeight / 2;
+    boardView.scale = newScale;
+    boardView.tx = curMidX - cx0 - (pinchStart.anchor.x - metrics.boardWidth / 2) * newScale;
+    boardView.ty = curMidY - cy0 - (pinchStart.anchor.y - metrics.boardHeight / 2) * newScale;
+    clampBoardView();
+    scheduleDrawBoard();
+    return;
+  }
+
+  if (pendingPress && pendingPress.pointerId === e.pointerId) {
+    const moveDist = Math.hypot(sx - pendingPress.startSx, sy - pendingPress.startSy);
+    if (pendingPress.type === 'clue') {
+      if (moveDist > 10) cancelPendingPress();
+      return;
+    }
+    if (pendingPress.type === 'edge') {
+      if (moveDist > 7) {
+        const staged = pendingPress;
+        cancelPendingPress();
+        dragTargetState = computeNextEdgeState(staged.edge, staged.button);
+        isDragging = true;
+        activePressEdge = staged.edge;
+        lastDraggedEdgeKey = `${staged.edge.type}:${staged.edge.r},${staged.edge.c}`;
+        commitSingleEdge(staged.edge, dragTargetState, true);
+      } else {
+        return;
+      }
+    }
+  }
+
+  const { x: bx, y: by } = canvasToBoard(sx, sy);
 
   if (!isDragging) {
     if (e.pointerType === 'touch') {
@@ -506,7 +1193,7 @@ canvas.addEventListener('pointermove', e => {
       }
       return;
     }
-    const h = findNearestEdge(px, py, false);
+    const h = findNearestEdge(bx, by, false);
     const prevKey = hoverEdge ? `${hoverEdge.type}:${hoverEdge.r},${hoverEdge.c}` : '';
     const newKey = h ? `${h.type}:${h.r},${h.c}` : '';
     if (prevKey !== newKey) {
@@ -516,37 +1203,94 @@ canvas.addEventListener('pointermove', e => {
     return;
   }
 
-  const edge = findNearestEdge(px, py, true);
+  const edge = findNearestEdge(bx, by, true);
   if (!edge || isEdgeLocked(edge)) return;
   const key = `${edge.type}:${edge.r},${edge.c}`;
   if (key === lastDraggedEdgeKey) return;
 
   lastDraggedEdgeKey = key;
+  activePressEdge = edge;
+  lastSingleStrokeUndoMark = null;
   if (getEdgeValue(edge) !== dragTargetState) {
-    setEdgeValue(edge, dragTargetState);
-    triggerHaptic(6);
-    playSfx(dragTargetState === 1 ? 'draw' : (dragTargetState === 2 ? 'cross' : 'erase'));
-    updateMyMultiplayerProgress();
-    checkTutorialStepAutoAdvance();
+    commitSingleEdge(edge, dragTargetState, false);
+  } else {
     scheduleDrawBoard();
   }
 });
 
-canvas.addEventListener('pointerup', () => {
+canvas.addEventListener('pointerup', e => {
+  activePointers.delete(e.pointerId);
+
+  if (isPinching) {
+    if (activePointers.size < 2) {
+      isPinching = false;
+      pinchStart = null;
+    }
+    if (activePointers.size === 0) {
+      pinchCooldown = false;
+    }
+    return;
+  }
+
+  if (pendingPress && pendingPress.pointerId === e.pointerId) {
+    const staged = pendingPress;
+    cancelPendingPress();
+    if (staged.type === 'clue') {
+      applySmartAssistClueCell(staged.r, staged.c);
+    } else if (staged.type === 'edge') {
+      const target = computeNextEdgeState(staged.edge, staged.button);
+      commitSingleEdge(staged.edge, target, true);
+    }
+  }
+
   isDragging = false;
   lastDraggedEdgeKey = null;
+  activePressEdge = null;
+  if (activePointers.size === 0) {
+    pinchCooldown = false;
+  }
+  scheduleDrawBoard();
 });
 
-canvas.addEventListener('pointercancel', () => {
+canvas.addEventListener('pointercancel', e => {
+  activePointers.delete(e.pointerId);
+  cancelPendingPress();
   isDragging = false;
   lastDraggedEdgeKey = null;
+  activePressEdge = null;
   hoverEdge = null;
+  if (activePointers.size < 2) {
+    isPinching = false;
+    pinchStart = null;
+  }
+  if (activePointers.size === 0) {
+    pinchCooldown = false;
+  }
   scheduleDrawBoard();
 });
 
 canvas.addEventListener('pointerleave', () => {
-  if (!isDragging && hoverEdge) {
+  if (!isDragging && !pendingPress && hoverEdge) {
     hoverEdge = null;
     scheduleDrawBoard();
   }
 });
+
+// Desktop wheel zoom centered around cursor
+canvas.addEventListener('wheel', e => {
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+  if (boardView.scale <= 1 && e.deltaY >= 0) return;
+  e.preventDefault();
+  viewAnim = null;
+  const { sx, sy } = getCanvasLocalPoint(e);
+  const anchor = canvasToBoard(sx, sy);
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  const newScale = Math.max(1, Math.min(getMaxBoardScale(), boardView.scale * factor));
+  const cx0 = metrics.originX + metrics.boardWidth / 2;
+  const cy0 = metrics.originY + metrics.boardHeight / 2;
+  boardView.scale = newScale;
+  boardView.tx = sx - cx0 - (anchor.x - metrics.boardWidth / 2) * newScale;
+  boardView.ty = sy - cy0 - (anchor.y - metrics.boardHeight / 2) * newScale;
+  clampBoardView();
+  scheduleDrawBoard();
+}, { passive: false });

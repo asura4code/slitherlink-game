@@ -1,17 +1,44 @@
 /**
  * ============================================================================
- * 11. V2 MODERN FEATURES: AUDIO, PARTICLES, COMBO, BLITZ, XP, SHARE, GHOST, PWA, ANALYTICS
+ * 11. V2/V3 AUDIO, HAPTICS, PENTATONIC COMBO, RIPPLES, ERROR PULSE & VICTORY FX
  * ============================================================================
  */
 let audioCtx = null;
 let comboCount = 0;
 let lastClueDoneAt = 0;
 let comboHideTimer = null;
+let errorPulseTimer = null;
 
 let fxParticles = [];
+let fxRipples = [];
+let victoryStream = null;
 let fxRafId = 0;
+let fxFrameTick = 0;
 
 let lastHapticAt = 0;
+
+const PENTATONIC_FREQS = [
+  523.25, // C5
+  587.33, // D5
+  659.25, // E5
+  783.99, // G5
+  880.00, // A5
+  1046.50, // C6
+  1174.66, // D6
+  1318.51, // E6
+  1567.98, // G6
+  1760.00  // A6
+];
+
+function prefersReducedMotion() {
+  try {
+    return typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (_) {
+    return false;
+  }
+}
 
 function triggerHaptic(pattern = 8) {
   try {
@@ -49,6 +76,56 @@ function toggleSound() {
   }
 }
 
+function playPentatonicComboNote(step = 1, delaySec = 0) {
+  const ctxAudio = ensureAudioCtx();
+  if (!ctxAudio) return;
+  const s = Math.max(1, Math.floor(step));
+  const idx = s <= PENTATONIC_FREQS.length ? (s - 1) : (5 + ((s - 1) % 5));
+  const freq = PENTATONIC_FREQS[idx];
+  const t0 = ctxAudio.currentTime + Math.max(0, delaySec);
+
+  // Wooden pluck / xylophone fundamental
+  const osc = ctxAudio.createOscillator();
+  const gain = ctxAudio.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, t0);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.linearRampToValueAtTime(0.105, t0 + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.264);
+  osc.connect(gain);
+  gain.connect(ctxAudio.destination);
+  osc.start(t0);
+  osc.stop(t0 + 0.29);
+
+  // Short percussive mallet overtone (3x harmonic)
+  const mallet = ctxAudio.createOscillator();
+  const mGain = ctxAudio.createGain();
+  mallet.type = 'sine';
+  mallet.frequency.setValueAtTime(freq * 3, t0);
+  mGain.gain.setValueAtTime(0.0001, t0);
+  mGain.gain.linearRampToValueAtTime(0.032, t0 + 0.003);
+  mGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.073);
+  mallet.connect(mGain);
+  mGain.connect(ctxAudio.destination);
+  mallet.start(t0);
+  mallet.stop(t0 + 0.09);
+
+  // Harmonic fifth shimmer on high streaks
+  if (s >= 5) {
+    const fifth = ctxAudio.createOscillator();
+    const fGain = ctxAudio.createGain();
+    fifth.type = 'sine';
+    fifth.frequency.setValueAtTime(freq * 1.5, t0 + 0.006);
+    fGain.gain.setValueAtTime(0.0001, t0 + 0.006);
+    fGain.gain.linearRampToValueAtTime(0.022, t0 + 0.014);
+    fGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.194);
+    fifth.connect(fGain);
+    fGain.connect(ctxAudio.destination);
+    fifth.start(t0 + 0.006);
+    fifth.stop(t0 + 0.22);
+  }
+}
+
 function playSfx(type) {
   const ctxAudio = ensureAudioCtx();
   if (!ctxAudio) return;
@@ -77,6 +154,13 @@ function playSfx(type) {
     playTone(520, 0.04, 'triangle', 0.04);
   } else if (type === 'tick') {
     playTone(880, 0.05, 'sine', 0.04);
+  } else if (type === 'error') {
+    playTone(165, 0.08, 'triangle', 0.055, 0);
+    playTone(125, 0.11, 'sine', 0.05, 0.055);
+  } else if (type === 'loopSweep') {
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
+      playTone(f, 0.18, idx % 2 === 0 ? 'triangle' : 'sine', 0.045, idx * 0.065);
+    });
   } else if (type === 'blitzCombo') {
     const streak = blitzSession ? blitzSession.cleared : 1;
     const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
@@ -92,6 +176,7 @@ function playSfx(type) {
 }
 
 function triggerBoardShake() {
+  if (prefersReducedMotion()) return;
   const stage = document.getElementById('boardStage');
   if (!stage) return;
   stage.classList.remove('board-shake');
@@ -99,40 +184,74 @@ function triggerBoardShake() {
   stage.classList.add('board-shake');
 }
 
-// 60s 閃電戰連破徽章與特效控制
+function triggerBoardErrorPulse() {
+  if (prefersReducedMotion()) return;
+  const stage = document.getElementById('boardStage');
+  if (!stage) return;
+  stage.classList.remove('board-error-pulse');
+  void stage.offsetWidth;
+  stage.classList.add('board-error-pulse');
+  clearTimeout(errorPulseTimer);
+  errorPulseTimer = setTimeout(() => {
+    stage.classList.remove('board-error-pulse');
+  }, 500);
+}
+
+// 連擊與閃電戰連破徽章控制
 function resetComboState() {
   comboCount = 0;
   lastClueDoneAt = 0;
   const badge = document.getElementById('comboBadge');
-  if (badge) badge.classList.remove('show');
+  if (badge) {
+    badge.classList.remove('show', 'blitz-streak');
+  }
   clearTimeout(comboHideTimer);
+}
+
+function showClueComboBadge(count) {
+  const badge = document.getElementById('comboBadge');
+  if (!badge) return;
+  badge.textContent = `${count}× 連擊`;
+  badge.classList.remove('blitz-streak', 'show');
+  void badge.offsetWidth;
+  badge.classList.add('show');
+  clearTimeout(comboHideTimer);
+  comboHideTimer = setTimeout(() => badge.classList.remove('show'), 1800);
 }
 
 function showBlitzComboBadge(streakCount, bonusSec) {
   const badge = document.getElementById('comboBadge');
   if (!badge) return;
-  badge.textContent = `🔥 連破 ${streakCount} 題！+${bonusSec} 秒`;
+  badge.textContent = `連破 ${streakCount} 題 +${bonusSec} 秒`;
+  badge.classList.add('blitz-streak');
   badge.classList.remove('show');
   void badge.offsetWidth;
   badge.classList.add('show');
   clearTimeout(comboHideTimer);
-  comboHideTimer = setTimeout(() => badge.classList.remove('show'), 2200);
+  comboHideTimer = setTimeout(() => badge.classList.remove('show', 'blitz-streak'), 2200);
 }
 
 function syncFxCanvasSize() {
   const fx = document.getElementById('fxCanvas');
   if (!fx) return null;
   const stage = document.getElementById('boardStage');
-  const w = stage ? stage.clientWidth : fx.clientWidth;
-  const h = stage ? stage.clientHeight : fx.clientHeight;
-  if (fx.width !== w || fx.height !== h) {
-    fx.width = w;
-    fx.height = h;
+  const w = Math.max(1, stage ? stage.clientWidth : fx.clientWidth);
+  const h = Math.max(1, stage ? stage.clientHeight : fx.clientHeight);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+  if (fx.width !== targetW || fx.height !== targetH) {
+    fx.width = targetW;
+    fx.height = targetH;
   }
+  fx._cssWidth = w;
+  fx._cssHeight = h;
+  fx._dpr = dpr;
   return fx;
 }
 
 function spawnSparks(x, y, count = 10) {
+  if (prefersReducedMotion()) return;
   const fx = syncFxCanvasSize();
   if (!fx) return;
   const colors = ['#10b981', '#38bdf8', '#fbbf24', '#f472b6'];
@@ -153,20 +272,63 @@ function spawnSparks(x, y, count = 10) {
   startFxLoop();
 }
 
-function burstConfetti(count = 36) {
+function spawnCellGlowRipple(r, c, comboStep = 1) {
+  if (prefersReducedMotion() || typeof boardToFxPoint !== 'function' || !activeGame) return;
   const fx = syncFxCanvasSize();
   if (!fx) return;
-  const colors = ['#06b6d4', '#fbbf24', '#10b981', '#f472b6', '#a855f7', '#3b82f6'];
-  const w = fx.width || 320;
+  const isHigh = comboStep >= 5;
+  const color = isHigh
+    ? '#f59e0b'
+    : (themeColorCache?.done || themeColorCache?.line || '#10b981');
+  fxRipples.push({
+    r,
+    c,
+    isVertex: false,
+    startAt: performance.now(),
+    duration: 400,
+    color,
+    highCombo: isHigh
+  });
+  if (comboStep >= 3) {
+    const bx = metrics.pad + (c + 0.5) * metrics.cellSize;
+    const by = metrics.pad + (r + 0.5) * metrics.cellSize;
+    const pt = boardToFxPoint(bx, by);
+    if (pt) spawnSparks(pt.x, pt.y, 5);
+  }
+  startFxLoop();
+}
+
+function spawnErrorVertexPulse(r, c) {
+  if (prefersReducedMotion() || typeof boardToFxPoint !== 'function' || !activeGame) return;
+  const fx = syncFxCanvasSize();
+  if (!fx) return;
+  fxRipples.push({
+    r,
+    c,
+    isVertex: true,
+    startAt: performance.now(),
+    duration: 460,
+    color: themeColorCache?.err || '#ef4444',
+    highCombo: false
+  });
+  startFxLoop();
+}
+
+function burstConfetti(count = 36) {
+  if (prefersReducedMotion()) return;
+  const fx = syncFxCanvasSize();
+  if (!fx) return;
+  const colors = ['#06b6d4', '#fbbf24', '#10b981', '#f472b6', '#2d5bff', '#34d399'];
+  const w = fx._cssWidth || 320;
   for (let i = 0; i < count; i++) {
     fxParticles.push({
-      x: w * (0.2 + Math.random() * 0.6),
-      y: 24 + Math.random() * 30,
-      vx: (Math.random() - 0.5) * 6,
-      vy: -2.2 - Math.random() * 3.5,
+      x: w * (0.18 + Math.random() * 0.64),
+      y: 22 + Math.random() * 34,
+      vx: (Math.random() - 0.5) * 6.2,
+      vy: -2.2 - Math.random() * 3.6,
       gravity: 0.14,
       life: 1,
-      decay: 0.012 + Math.random() * 0.008,
+      decay: 0.011 + Math.random() * 0.008,
       size: 5 + Math.random() * 4,
       color: colors[i % colors.length],
       shape: 'rect',
@@ -176,13 +338,236 @@ function burstConfetti(count = 36) {
   startFxLoop();
 }
 
+function stopVictoryLoopEffect() {
+  victoryStream = null;
+  fxRipples = [];
+  const fx = document.getElementById('fxCanvas');
+  if (fx && fxParticles.length === 0) {
+    const fctx = fx.getContext('2d');
+    const dpr = fx._dpr || 1;
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fctx.clearRect(0, 0, fx._cssWidth || fx.width, fx._cssHeight || fx.height);
+  }
+}
+
+function playVictoryLoopEffect(loopBoardPts, durationMs = 850, onComplete = null) {
+  if (prefersReducedMotion() || !Array.isArray(loopBoardPts) || loopBoardPts.length < 4) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+  const segLens = [];
+  let totalLen = 0;
+  for (let i = 0; i < loopBoardPts.length - 1; i++) {
+    const a = loopBoardPts[i];
+    const b = loopBoardPts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    segLens.push(len);
+    totalLen += len;
+  }
+  if (totalLen <= 0) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+
+  victoryStream = {
+    pts: loopBoardPts,
+    segLens,
+    totalLen,
+    startAt: performance.now(),
+    duration: Math.max(240, durationMs),
+    finishDelay: 180,
+    onComplete,
+    confettiFired: false,
+    done: false
+  };
+  playSfx('loopSweep');
+  startFxLoop();
+}
+
 function startFxLoop() {
   if (fxRafId) return;
   const step = () => {
     const fx = syncFxCanvasSize();
     if (!fx) { fxRafId = 0; return; }
     const fctx = fx.getContext('2d');
-    fctx.clearRect(0, 0, fx.width, fx.height);
+    const dpr = fx._dpr || 1;
+    const w = fx._cssWidth || fx.width;
+    const h = fx._cssHeight || fx.height;
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fctx.clearRect(0, 0, w, h);
+
+    const now = performance.now();
+    fxFrameTick++;
+
+    // 1. Expanding cell glow ripples & error vertex rings
+    if (fxRipples.length > 0 && typeof boardToFxPoint === 'function' && activeGame) {
+      const nextRipples = [];
+      const scaleFactor = (typeof boardView !== 'undefined' && boardView.scale) ? boardView.scale : 1;
+      for (const rp of fxRipples) {
+        const t = (now - rp.startAt) / rp.duration;
+        if (t >= 1) continue;
+        nextRipples.push(rp);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const alpha = Math.max(0, 1 - t);
+        const bx = rp.isVertex
+          ? metrics.pad + rp.c * metrics.cellSize
+          : metrics.pad + (rp.c + 0.5) * metrics.cellSize;
+        const by = rp.isVertex
+          ? metrics.pad + rp.r * metrics.cellSize
+          : metrics.pad + (rp.r + 0.5) * metrics.cellSize;
+        const pt = boardToFxPoint(bx, by);
+        if (!pt) continue;
+
+        fctx.save();
+        if (rp.isVertex) {
+          const rad = (metrics.cellSize * (0.14 + 0.42 * eased)) * scaleFactor;
+          fctx.globalAlpha = alpha * 0.9;
+          fctx.strokeStyle = rp.color;
+          fctx.lineWidth = Math.max(2, 3.2 * (1 - t * 0.45));
+          fctx.beginPath();
+          fctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+          fctx.stroke();
+
+          fctx.globalAlpha = alpha * 0.2;
+          fctx.fillStyle = rp.color;
+          fctx.fill();
+        } else {
+          const rad = (metrics.cellSize * (0.22 + (rp.highCombo ? 0.62 : 0.48) * eased)) * scaleFactor;
+          fctx.globalAlpha = alpha * (rp.highCombo ? 0.28 : 0.18);
+          fctx.fillStyle = rp.color;
+          fctx.beginPath();
+          fctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+          fctx.fill();
+
+          fctx.globalAlpha = alpha * (rp.highCombo ? 0.85 : 0.68);
+          fctx.strokeStyle = rp.color;
+          fctx.lineWidth = rp.highCombo ? 2.6 : 2;
+          fctx.beginPath();
+          fctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+          fctx.stroke();
+        }
+        fctx.restore();
+      }
+      fxRipples = nextRipples;
+    } else if (fxRipples.length > 0 && !activeGame) {
+      fxRipples = [];
+    }
+
+    // 2. Victory energy streak along the solved closed loop
+    let pendingVictoryCb = null;
+    if (victoryStream && typeof boardToFxPoint === 'function' && activeGame) {
+      const elapsed = now - victoryStream.startAt;
+      const p = Math.min(1, elapsed / victoryStream.duration);
+      const ep = 1 - Math.pow(1 - p, 2.2);
+      const drawLen = ep * victoryStream.totalLen;
+      const mappedPts = [];
+      let remain = drawLen;
+      let headPt = null;
+
+      const startFx = boardToFxPoint(victoryStream.pts[0].x, victoryStream.pts[0].y);
+      if (startFx) {
+        mappedPts.push(startFx);
+        headPt = startFx;
+      }
+
+      for (let i = 0; i < victoryStream.segLens.length; i++) {
+        if (remain <= 0) break;
+        const segLen = victoryStream.segLens[i];
+        const a = victoryStream.pts[i];
+        const b = victoryStream.pts[i + 1];
+        if (remain >= segLen) {
+          const pFx = boardToFxPoint(b.x, b.y);
+          if (pFx) {
+            mappedPts.push(pFx);
+            headPt = pFx;
+          }
+          remain -= segLen;
+        } else {
+          const frac = segLen > 0 ? remain / segLen : 0;
+          const ix = a.x + (b.x - a.x) * frac;
+          const iy = a.y + (b.y - a.y) * frac;
+          const pFx = boardToFxPoint(ix, iy);
+          if (pFx) {
+            mappedPts.push(pFx);
+            headPt = pFx;
+          }
+          remain = 0;
+        }
+      }
+
+      if (mappedPts.length >= 2) {
+        const glowColor = themeColorCache?.itemReveal || themeColorCache?.line || '#10b981';
+        const fadeOut = p >= 1
+          ? Math.max(0.25, 1 - (elapsed - victoryStream.duration) / Math.max(1, victoryStream.finishDelay))
+          : 1;
+        fctx.save();
+        fctx.lineCap = 'round';
+        fctx.lineJoin = 'round';
+        fctx.globalAlpha = fadeOut;
+
+        // Outer glowing energy beam
+        fctx.strokeStyle = glowColor;
+        fctx.shadowColor = glowColor;
+        fctx.shadowBlur = 14;
+        fctx.lineWidth = Math.max(7, metrics.cellSize * 0.2);
+        fctx.beginPath();
+        fctx.moveTo(mappedPts[0].x, mappedPts[0].y);
+        for (let i = 1; i < mappedPts.length; i++) {
+          fctx.lineTo(mappedPts[i].x, mappedPts[i].y);
+        }
+        fctx.stroke();
+
+        // Bright inner core
+        fctx.shadowBlur = 6;
+        fctx.shadowColor = '#ffffff';
+        fctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        fctx.lineWidth = Math.max(2.5, metrics.cellSize * 0.075);
+        fctx.stroke();
+
+        // Leading comet orb
+        if (headPt && p < 1) {
+          const orbR = Math.max(6, metrics.cellSize * 0.16);
+          const grad = fctx.createRadialGradient(headPt.x, headPt.y, 1, headPt.x, headPt.y, orbR * 2.1);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.45, glowColor);
+          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          fctx.fillStyle = grad;
+          fctx.beginPath();
+          fctx.arc(headPt.x, headPt.y, orbR * 2.1, 0, Math.PI * 2);
+          fctx.fill();
+
+          if (fxFrameTick % 2 === 0 && fxParticles.length < 140) {
+            fxParticles.push({
+              x: headPt.x,
+              y: headPt.y,
+              vx: (Math.random() - 0.5) * 2.2,
+              vy: (Math.random() - 0.5) * 2.2 - 0.4,
+              life: 0.9,
+              decay: 0.055,
+              size: 2 + Math.random() * 1.8,
+              color: Math.random() < 0.5 ? '#ffffff' : glowColor,
+              shape: 'circle'
+            });
+          }
+        }
+        fctx.restore();
+      }
+
+      if (p >= 0.85 && !victoryStream.confettiFired) {
+        victoryStream.confettiFired = true;
+        playSfx('win');
+        burstConfetti(44);
+      }
+
+      if (elapsed >= victoryStream.duration + victoryStream.finishDelay) {
+        pendingVictoryCb = victoryStream.onComplete;
+        victoryStream = null;
+      }
+    } else if (victoryStream && !activeGame) {
+      victoryStream = null;
+    }
+
+    // 3. Sparks & confetti particles
     fxParticles = fxParticles.filter(p => p.life > 0.02);
     for (const p of fxParticles) {
       p.x += p.vx;
@@ -204,7 +589,12 @@ function startFxLoop() {
       }
       fctx.restore();
     }
-    if (fxParticles.length > 0) {
+
+    if (typeof pendingVictoryCb === 'function') {
+      pendingVictoryCb();
+    }
+
+    if (fxParticles.length > 0 || fxRipples.length > 0 || victoryStream) {
       fxRafId = requestAnimationFrame(step);
     } else {
       fxRafId = 0;
