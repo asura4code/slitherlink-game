@@ -349,7 +349,14 @@ body.in-arena .bottom-nav {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+}
+
+.hero-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .hero-title-group {
@@ -400,6 +407,17 @@ body.in-arena .bottom-nav {
   border: 1px solid var(--border-color);
   border-radius: 999px;
   font-weight: 700;
+}
+
+@media (max-width: 440px) {
+  .hero-app-title {
+    font-size: clamp(1.04rem, 4.7vw, 1.24rem);
+  }
+  .hero-head-actions .btn-titles-view {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+    gap: 4px;
+  }
 }
 
 .hero-xp-box {
@@ -1599,6 +1617,37 @@ body.in-arena .bottom-nav {
   font-size: 0.85rem;
   line-height: 1.7;
   margin-bottom: 16px;
+}
+
+.result-actions-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.result-actions-row > button {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 10px 8px;
+  font-size: 0.86rem;
+  gap: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 420px) {
+  .result-actions-row {
+    gap: 6px;
+  }
+  .result-actions-row > button {
+    padding: 10px 5px;
+    font-size: 0.8rem;
+    gap: 4px;
+  }
 }
 
 /* Rules Sheet */

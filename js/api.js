@@ -138,7 +138,8 @@ const DEFAULT_SAVE = {
     lastScoreSec: 0,
     lastElapsedSec: null,
     streak: 0,
-    bestStreak: 0
+    bestStreak: 0,
+    inProgress: null
   },
   unlocks: {
     difficulties: ['beginner'],
@@ -163,8 +164,6 @@ const DEFAULT_SAVE = {
   }
 };
 
-let saveData = loadSave();
-
 const VALID_THEME_KEYS = new Set([
   'default_light',
   'devils_plan_neon',
@@ -178,6 +177,8 @@ function migrateThemeKey(key) {
   if (key === 'cyber_violet') return 'devils_plan_neon';
   return VALID_THEME_KEYS.has(key) ? key : 'default_light';
 }
+
+let saveData = loadSave();
 
 function loadSave() {
   try {
@@ -193,8 +194,13 @@ function loadSave() {
     const rawCompletedDates = Array.isArray(parsed.dailyTournament?.completedDates)
       ? parsed.dailyTournament.completedDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-30)
       : [];
+    const todayKey = getTaiwanDateKey();
+    const completedDate = typeof parsed.dailyTournament?.completedDate === 'string' ? parsed.dailyTournament.completedDate : '';
+    const sanitizedInProgress = completedDate === todayKey
+      ? null
+      : sanitizeDailyInProgress(parsed.dailyTournament?.inProgress, todayKey);
 
-    return {
+    const result = {
       ...structuredClone(DEFAULT_SAVE),
       ...parsed,
       boardAssist: {
@@ -205,7 +211,8 @@ function loadSave() {
       dailyTournament: {
         ...DEFAULT_SAVE.dailyTournament,
         ...(parsed.dailyTournament || {}),
-        completedDates: rawCompletedDates
+        completedDates: rawCompletedDates,
+        inProgress: sanitizedInProgress
       },
       unlocks: {
         ...DEFAULT_SAVE.unlocks,
@@ -228,6 +235,12 @@ function loadSave() {
         master: { ...DEFAULT_SAVE.stats.master, ...(parsed.stats?.master || {}) }
       }
     };
+    if (parsed.dailyTournament?.inProgress && !sanitizedInProgress) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
+      } catch (_) {}
+    }
+    return result;
   } catch (e) {
     return structuredClone(DEFAULT_SAVE);
   }
@@ -358,6 +371,99 @@ function getTaiwanDateKeyOffset(offsetDays = 0) {
   const m = parts.find(p => p.type === 'month').value;
   const d = parts.find(p => p.type === 'day').value;
   return `${y}-${m}-${d}`;
+}
+
+function sanitizeEdgeMatrix(raw, rows, cols) {
+  if (!Array.isArray(raw) || raw.length !== rows) return null;
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    const row = raw[r];
+    if (!Array.isArray(row) || row.length !== cols) return null;
+    out.push(row.map(v => (v === 1 || v === 2) ? v : 0));
+  }
+  return out;
+}
+
+function sanitizeLockMatrix(raw, rows, cols) {
+  if (!Array.isArray(raw) || raw.length !== rows) {
+    return Array.from({ length: rows }, () => Array(cols).fill(null));
+  }
+  return raw.map(row => {
+    if (!Array.isArray(row) || row.length !== cols) return Array(cols).fill(null);
+    return row.map(v => (v === 'reveal' || v === 'mine') ? v : null);
+  });
+}
+
+function sanitizeDailyInProgress(raw, todayKey = getTaiwanDateKey()) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.dateKey !== todayKey) return null;
+  const stageIdx = Number(raw.stageIdx);
+  if (!Number.isInteger(stageIdx) || stageIdx < 0 || stageIdx > 2) return null;
+  const rows = Number(raw.rows);
+  const cols = Number(raw.cols);
+  if (!Number.isInteger(rows) || rows < 3 || rows > 20 || !Number.isInteger(cols) || cols < 3 || cols > 20) return null;
+  const playerH = sanitizeEdgeMatrix(raw.playerH, rows + 1, cols);
+  const playerV = sanitizeEdgeMatrix(raw.playerV, rows, cols + 1);
+  if (!playerH || !playerV) return null;
+  const lockedH = sanitizeLockMatrix(raw.lockedH, rows + 1, cols);
+  const lockedV = sanitizeLockMatrix(raw.lockedV, rows, cols + 1);
+  let draftSnapshot = null;
+  if (raw.draftSnapshot && typeof raw.draftSnapshot === 'object') {
+    const dh = sanitizeEdgeMatrix(raw.draftSnapshot.h, rows + 1, cols);
+    const dv = sanitizeEdgeMatrix(raw.draftSnapshot.v, rows, cols + 1);
+    if (dh && dv) draftSnapshot = { h: dh, v: dv };
+  }
+  return {
+    dateKey: raw.dateKey,
+    stageIdx,
+    diffKey: typeof raw.diffKey === 'string' ? raw.diffKey : 'beginner',
+    puzzleId: typeof raw.puzzleId === 'string' ? raw.puzzleId : '',
+    rot: Number.isInteger(raw.rot) ? raw.rot : 0,
+    flipH: raw.flipH ? 1 : 0,
+    rows,
+    cols,
+    playerH,
+    playerV,
+    lockedH,
+    lockedV,
+    draftSnapshot,
+    timeLeftSec: Math.max(0, Math.floor(Number(raw.timeLeftSec) || 0)),
+    elapsedSec: Math.max(0, Math.floor(Number(raw.elapsedSec) || 0)),
+    accumulatedRemainingSec: Math.max(0, Math.floor(Number(raw.accumulatedRemainingSec) || 0)),
+    accumulatedElapsedSec: Math.max(0, Math.floor(Number(raw.accumulatedElapsedSec) || 0)),
+    stageMaxCombo: Math.max(0, Math.floor(Number(raw.stageMaxCombo) || 0)),
+    sessionMaxCombo: Math.max(0, Math.floor(Number(raw.sessionMaxCombo) || 0)),
+    completedClues: Array.isArray(raw.completedClues)
+      ? raw.completedClues.filter(k => typeof k === 'string' && /^\d+,\d+$/.test(k))
+      : [],
+    updatedAt: Math.max(0, Number(raw.updatedAt) || 0)
+  };
+}
+
+function clearDailyInProgress(writeNow = true) {
+  if (!saveData || typeof saveData !== 'object') return;
+  if (!saveData.dailyTournament || typeof saveData.dailyTournament !== 'object') {
+    saveData.dailyTournament = structuredClone(DEFAULT_SAVE.dailyTournament);
+  }
+  saveData.dailyTournament.inProgress = null;
+  if (writeNow) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    } catch (_) {}
+  }
+}
+
+function pruneExpiredDailyInProgress(todayKey = getTaiwanDateKey()) {
+  const dt = saveData?.dailyTournament;
+  if (!dt || !dt.inProgress) return;
+  if (dt.completedDate === todayKey || dt.inProgress.dateKey !== todayKey) {
+    clearDailyInProgress(true);
+  }
+}
+
+function getDailyInProgress(todayKey = getTaiwanDateKey()) {
+  pruneExpiredDailyInProgress(todayKey);
+  return sanitizeDailyInProgress(saveData?.dailyTournament?.inProgress, todayKey);
 }
 
 function getDailyCompletedDateSet() {

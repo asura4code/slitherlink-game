@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>無限數迴 圍籬笆｜Slitherlink</title>
+  <title>【無限數迴】圍籬笆｜Slitherlink</title>
   <meta name="theme-color" content="#f4f2ec" />
   <meta name="description" content="點開即玩的邏輯解謎網頁遊戲｜每日同題挑戰、閃電戰、好友幽靈對決與多人連線競速" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,8 +11,8 @@
   <meta name="apple-mobile-web-app-title" content="數迴圍籬笆" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="無限數迴・圍籬笆" />
-  <meta property="og:title" content="無限數迴・圍籬笆｜點開即玩的邏輯解謎網頁遊戲" />
+  <meta property="og:site_name" content="【無限數迴】圍籬笆" />
+  <meta property="og:title" content="【無限數迴】圍籬笆｜點開即玩的邏輯解謎網頁遊戲" />
   <meta property="og:description" content="每日同題連勝挑戰、限時閃電戰、6 人好友連線競速與無劇透戰績圖卡分享。手機點開即玩，支援離線 PWA。" />
   <meta property="og:url" content="https://asura4code.github.io/slitherlink-game/" />
   <meta property="og:image" content="https://asura4code.github.io/slitherlink-game/assets/og-cover.png" />
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="zh_TW" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="無限數迴・圍籬笆｜點開即玩的邏輯解謎網頁遊戲" />
+  <meta name="twitter:title" content="【無限數迴】圍籬笆｜點開即玩的邏輯解謎網頁遊戲" />
   <meta name="twitter:description" content="每日同題連勝挑戰、限時閃電戰、6 人好友連線競速與無劇透戰績圖卡分享。" />
   <meta name="twitter:image" content="https://asura4code.github.io/slitherlink-game/assets/og-cover.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -91,18 +91,26 @@
       <div class="hero-quick-card" id="heroQuickCard">
         <div class="hero-head-row">
           <div class="hero-title-group">
-            <h1 class="hero-app-title">無限數迴・圍籬笆</h1>
+            <h1 class="hero-app-title">【無限數迴】圍籬笆</h1>
             <div class="hero-rank-meta">
               <span class="hero-lv-badge tabular-num" id="heroLvBadge">Lv.1</span>
               <span class="hero-title-text" id="heroTitleText">圍籬新手</span>
             </div>
           </div>
-          <button class="btn-titles-view" onclick="openTitlesModal()" title="查看各等級稱號">
-            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 3.5 10.8 9M15.5 3.5 13.2 9"/>
-            </svg>
-            <span>稱號</span>
-          </button>
+          <div class="hero-head-actions">
+            <button class="btn-titles-view" id="btnLobbyRules" onclick="openRulesModal()" title="查看遊戲規則">
+              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>
+              </svg>
+              <span>規則</span>
+            </button>
+            <button class="btn-titles-view" onclick="openTitlesModal()" title="查看各等級稱號">
+              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 3.5 10.8 9M15.5 3.5 13.2 9"/>
+              </svg>
+              <span>稱號</span>
+            </button>
+          </div>
         </div>
 
         <div class="hero-xp-box">
@@ -385,40 +393,45 @@
         <div class="mp-standings" id="mpStandingsBar"></div>
 
         <div class="game-hud">
-          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+          <div class="game-hud-row1">
+            <div id="arenaTitle" class="arena-title">入門 5×5</div>
+            <div class="timer-box tabular-num" id="timerBox">
+              <span id="timerIcon" class="timer-icon"></span>
+              <span id="timerDisplay" class="tabular-num">04:00</span>
+            </div>
+            <div class="hud-row1-right">
+              <button class="btn-outline hud-btn" id="btnPause" onclick="togglePause()">暫停</button>
+            </div>
+          </div>
+
+          <div class="game-hud-row2">
             <button class="btn-outline hud-btn" onclick="confirmExitArena()">
               <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"/>
               </svg>
               <span>離開</span>
             </button>
-            <div id="arenaTitle" class="arena-title">入門 5×5</div>
-          </div>
 
-          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:wrap;">
-            <button class="btn-outline hud-btn" id="btnBoardSettings" onclick="openBoardSettingsModal()" title="操控與智慧輔助設定">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 6h3M12 6h8M4 12h8M17 12h3M4 18h4M13 18h7"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="12" r="2.2"/><circle cx="10.5" cy="18" r="2.2"/>
-              </svg>
-              <span>設定</span>
-            </button>
-            <button class="btn-outline hud-btn hud-btn-accent" id="btnRules" onclick="openRulesModal()">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>
-              </svg>
-              <span>規則</span>
-            </button>
-            <button class="btn-outline hud-btn hud-btn-danger" id="btnReopenCheckup" onclick="expandCheckupPanel()" style="display:none;">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 4v5a4 4 0 0 0 8 0V4"/><path d="M9 13v2.5a4.5 4.5 0 0 0 9 0V13"/><circle cx="18" cy="11" r="2"/>
-              </svg>
-              <span>體檢</span>
-            </button>
-            <div class="timer-box tabular-num" id="timerBox">
-              <span id="timerIcon" class="timer-icon"></span>
-              <span id="timerDisplay" class="tabular-num">04:00</span>
+            <div class="hud-row2-right">
+              <button class="btn-outline hud-btn hud-btn-danger" id="btnReopenCheckup" onclick="expandCheckupPanel()" style="display:none;">
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 4v5a4 4 0 0 0 8 0V4"/><path d="M9 13v2.5a4.5 4.5 0 0 0 9 0V13"/><circle cx="18" cy="11" r="2"/>
+                </svg>
+                <span>體檢</span>
+              </button>
+              <button class="btn-outline hud-btn hud-btn-accent" id="btnRules" onclick="openRulesModal()">
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>
+                </svg>
+                <span>規則</span>
+              </button>
+              <button class="btn-outline hud-btn" id="btnBoardSettings" onclick="openBoardSettingsModal()" title="操控與智慧輔助設定">
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6h3M12 6h8M4 12h8M17 12h3M4 18h4M13 18h7"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="12" r="2.2"/><circle cx="10.5" cy="18" r="2.2"/>
+                </svg>
+                <span>設定</span>
+              </button>
             </div>
-            <button class="btn-outline hud-btn" id="btnPause" onclick="togglePause()">暫停</button>
           </div>
         </div>
 
@@ -883,23 +896,21 @@
     </div>
   </div>
 
-  <!-- Win / Result Sheet -->
-  <div class="modal-backdrop" id="resultModal">
+  <!-- Win / Result Sheet (Non-dismissible: prevents accidental return to solved board) -->
+  <div class="modal-backdrop" id="resultModal" data-dismissible="false">
     <div class="modal-box" style="text-align:center;">
-      <div class="sheet-handle" aria-hidden="true"><span></span></div>
       <div id="resEmoji" class="res-hero-icon"></div>
       <h2 id="resTitle" style="margin:0 0 6px 0;">圍籬閉合成功！</h2>
       <p id="resSubtitle" style="margin:0 0 14px 0; color:var(--text-muted); font-size:0.9rem;"></p>
       <div id="resBreakdown" class="res-breakdown"></div>
-      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <div class="result-actions-row">
         <button class="btn-outline" onclick="closeResultAndLobby()">返回大廳</button>
         <button class="btn-share" id="btnShareCardResult" onclick="openShareCardModal()" style="display:none;">
-          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-6 6-2-2-5 5"/>
           </svg>
-          <span>生成戰績圖卡</span>
+          <span>分享戰績</span>
         </button>
-        <button class="btn-outline" id="btnShareResult" onclick="shareLastResult()" style="display:none;">複製文案</button>
         <button class="btn-primary" id="btnNextChallenge" onclick="playNextSameMode()">再來一題</button>
       </div>
     </div>
