@@ -1,7 +1,7 @@
 /* Arena layout, HUD, checkup panel, board stage, controls, FX & arena RWD */
 
 body.in-arena .container {
-  padding: 8px;
+  padding: 8px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
   min-height: 0;
   overflow: hidden;
 }
@@ -152,8 +152,32 @@ body.in-arena .container {
   font-weight: 700;
 }
 
+.arena-title {
+  font-weight: 800;
+  font-size: 0.94rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-btn {
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  border-radius: 10px;
+}
+
+.hud-btn-accent {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.hud-btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 .diff-reward-chip {
-  color: #d97706;
+  color: var(--coin-text);
   font-weight: 700;
   font-size: 0.78rem;
   display: inline-flex;
@@ -161,25 +185,26 @@ body.in-arena .container {
   gap: 4px;
 }
 
-[data-theme="devils_plan_neon"] .diff-reward-chip {
-  color: #fbbf24;
-}
-
-[data-theme="pink_bubble"] .diff-reward-chip {
-  color: #b45309;
-}
-
 .timer-box {
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
-  font-size: 1.05rem;
-  font-weight: 800;
-  padding: 4px 9px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  padding: 5px 10px;
   border-radius: 10px;
   background: var(--bg-sub);
   border: 1px solid var(--border-color);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+}
+
+.timer-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  font-family: var(--font-sans);
 }
 
 .timer-box.overtime {

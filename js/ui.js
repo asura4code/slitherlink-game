@@ -1,3 +1,7 @@
+/* Stage 2 UI rendering: topbar, bottom nav, bottom sheets, lobby hero, daily card, profile hub & podium leaderboards */
+
+let tutorialManualCollapsed = null;
+
 function selectLeaderboardDiff(diffKey, btn) {
   selectedLbDiff = diffKey;
   document.querySelectorAll('#lbDiffTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
@@ -12,22 +16,83 @@ function selectLeaderboardType(typeKey, btn) {
   renderCloudLeaderboardTable();
 }
 
+function getAvatarInitial(name) {
+  const cleaned = String(name || '玩').trim();
+  return cleaned ? cleaned.slice(0, 1).toUpperCase() : '玩';
+}
+
+/**
+ * Shared Top-3 Podium + Player Card List renderer.
+ * items: [{ playerUUID, nickname, isMe, primaryText, secondaryText, unitText }]
+ */
+function renderPodiumLeaderboard(container, items, emptyMessage) {
+  if (!container) return;
+  if (!Array.isArray(items) || items.length === 0) {
+    container.innerHTML = `
+      <div class="lb-empty">
+        ${uiIcon('trophy', 26)}
+        <div>${escapeHtml(emptyMessage)}</div>
+      </div>
+    `;
+    return;
+  }
+
+  const top3 = items.slice(0, 3);
+  const rest = items.slice(3, 30);
+
+  // Classic podium visual order: 2nd (left) — 1st (center) — 3rd (right)
+  const podiumOrder = [];
+  if (top3[1]) podiumOrder.push({ rank: 2, item: top3[1] });
+  if (top3[0]) podiumOrder.push({ rank: 1, item: top3[0] });
+  if (top3[2]) podiumOrder.push({ rank: 3, item: top3[2] });
+
+  const podiumHtml = `
+    <div class="lb-podium">
+      ${podiumOrder.map(({ rank, item }) => `
+        <div class="lb-podium-slot rank-${rank} ${item.isMe ? 'is-me' : ''}">
+          ${rank === 1 ? `<div class="lb-podium-crown">${uiIcon('crown', 18)}</div>` : ''}
+          <div class="lb-avatar">${escapeHtml(getAvatarInitial(item.nickname))}</div>
+          <div class="lb-podium-name">${escapeHtml(item.nickname)}${item.isMe ? ' (你)' : ''}</div>
+          <div class="lb-podium-score tabular-num">${escapeHtml(item.primaryText)}</div>
+          <div class="lb-podium-sub tabular-num">${escapeHtml(item.secondaryText || '')}</div>
+          <div class="lb-pillar">${rank}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  const listHtml = rest.length > 0 ? `
+    <div class="lb-card-list">
+      ${rest.map((item, idx) => {
+        const rank = idx + 4;
+        return `
+          <div class="lb-row-card ${item.isMe ? 'is-me' : ''}">
+            <div class="lb-row-left">
+              <div class="lb-rank-num tabular-num">#${rank}</div>
+              <div class="lb-avatar">${escapeHtml(getAvatarInitial(item.nickname))}</div>
+              <div class="lb-row-info">
+                <div class="lb-row-name">${escapeHtml(item.nickname)}${item.isMe ? ' (你)' : ''}</div>
+                <div class="lb-row-meta tabular-num">${escapeHtml(item.secondaryText || '')}</div>
+              </div>
+            </div>
+            <div class="lb-row-right">
+              <div class="lb-row-score tabular-num">${escapeHtml(item.primaryText)}</div>
+              ${item.unitText ? `<div class="lb-row-unit">${escapeHtml(item.unitText)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  container.innerHTML = podiumHtml + listHtml;
+}
+
 function renderCloudLeaderboardTable() {
-  const tbody = document.getElementById('cloudLeaderboardBody');
-  const thead = document.getElementById('cloudLeaderboardHead');
-  if (!tbody) return;
+  const container = document.getElementById('cloudLeaderboardContainer');
+  if (!container) return;
 
   if (selectedLbType === 'blitz') {
-    if (thead) {
-      thead.innerHTML = `
-        <tr>
-          <th>全服排名</th>
-          <th>玩家暱稱</th>
-          <th>閃電戰最高連破</th>
-          <th>起始秒數</th>
-        </tr>
-      `;
-    }
     const bCfg = getBlitzConfig(selectedLbDiff);
     const list = (cloudCache.blitzScores || []).filter(r => r.difficulty === selectedLbDiff).map(r => ({ ...r }));
     const myBest = Number(saveData.blitzBestByDiff?.[selectedLbDiff] || 0);
@@ -46,36 +111,16 @@ function renderCloudLeaderboardTable() {
       }
     }
     list.sort((a, b) => Number(b.bestCleared || 0) - Number(a.bestCleared || 0));
-    if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:16px;">此難度尚無閃電戰連破紀錄，快來搶下第一！</td></tr>`;
-      return;
-    }
-    const medals = ['🥇', '🥈', '🥉'];
-    tbody.innerHTML = list.slice(0, 30).map((row, idx) => {
-      const isMe = row.playerUUID === saveData.playerUUID;
-      const rankStr = idx < 3 ? medals[idx] : `#${idx + 1}`;
-      return `
-        <tr style="${isMe ? 'background:var(--primary-soft); font-weight:700;' : ''}">
-          <td>${rankStr}</td>
-          <td>${escapeHtml(row.nickname)} ${isMe ? '(你)' : ''}</td>
-          <td><strong>🔥 ${formatCompactNumber(row.bestCleared || 0)}</strong> 題連破</td>
-          <td>${bCfg.startSec} 秒</td>
-        </tr>
-      `;
-    }).join('');
+    const items = list.slice(0, 30).map(row => ({
+      playerUUID: row.playerUUID,
+      nickname: row.nickname,
+      isMe: row.playerUUID === saveData.playerUUID,
+      primaryText: `${formatCompactNumber(row.bestCleared || 0)} 題連破`,
+      secondaryText: `起始 ${bCfg.startSec}s`,
+      unitText: '閃電戰紀錄'
+    }));
+    renderPodiumLeaderboard(container, items, '此難度尚無閃電戰連破紀錄，快來搶下第一');
     return;
-  }
-
-  if (thead) {
-    thead.innerHTML = `
-      <tr>
-        <th>全服排名</th>
-        <th>玩家暱稱</th>
-        <th>累計破關數</th>
-        <th>平均花費時間</th>
-        <th>單局最佳花費時間</th>
-      </tr>
-    `;
   }
 
   const baseLimitSec = DIFFICULTY_CONFIG[selectedLbDiff]?.baseTimeSec || 240;
@@ -118,69 +163,116 @@ function renderCloudLeaderboardTable() {
     filtered.sort((a, b) => Number(b.cleared) - Number(a.cleared) || resolveRowAvgElapsed(a) - resolveRowAvgElapsed(b));
   }
 
-  if (filtered.length === 0) {
-    const emptyMsg = selectedLbType === 'speed'
-      ? '此難度尚無滿 10 場入榜的全服玩家'
-      : (selectedLbType === 'weekly' ? '本週此難度尚無衝榜紀錄，快搶下本週第一！' : '目前尚無全服戰績紀錄');
-    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted); text-align:center; padding:16px;">${emptyMsg}</td></tr>`;
-    return;
-  }
+  const emptyMsg = selectedLbType === 'speed'
+    ? '此難度尚無滿 10 場入榜的全服玩家'
+    : (selectedLbType === 'weekly' ? '本週此難度尚無衝榜紀錄，快搶下本週第一' : '目前尚無全服戰績紀錄');
 
-  const medals = ['🥇', '🥈', '🥉'];
-  tbody.innerHTML = filtered.slice(0, 30).map((row, idx) => {
-    const isMe = row.playerUUID === saveData.playerUUID;
-    const rankStr = idx < 3 ? medals[idx] : `#${idx + 1}`;
+  const items = filtered.slice(0, 30).map(row => {
     const avgElapsed = resolveRowAvgElapsed(row);
     const bestElapsed = resolveRowBestElapsed(row);
-    return `
-      <tr style="${isMe ? 'background:var(--primary-soft); font-weight:700;' : ''}">
-        <td>${rankStr}</td>
-        <td>${escapeHtml(row.nickname)} ${isMe ? '(你)' : ''}</td>
-        <td><strong>${formatCompactNumber(row.cleared)}</strong> 題</td>
-        <td><strong>${formatSeconds(avgElapsed)}</strong> (${avgElapsed}s)</td>
-        <td><strong>${formatSeconds(bestElapsed)}</strong> (${bestElapsed}s)</td>
-      </tr>
-    `;
-  }).join('');
+    if (selectedLbType === 'speed') {
+      return {
+        playerUUID: row.playerUUID,
+        nickname: row.nickname,
+        isMe: row.playerUUID === saveData.playerUUID,
+        primaryText: formatSeconds(avgElapsed),
+        secondaryText: `${formatCompactNumber(row.cleared)} 題・最佳 ${formatSeconds(bestElapsed)}`,
+        unitText: '平均耗時'
+      };
+    }
+    return {
+      playerUUID: row.playerUUID,
+      nickname: row.nickname,
+      isMe: row.playerUUID === saveData.playerUUID,
+      primaryText: `${formatCompactNumber(row.cleared)} 題`,
+      secondaryText: `均 ${formatSeconds(avgElapsed)}・佳 ${formatSeconds(bestElapsed)}`,
+      unitText: '累計通關'
+    };
+  });
+
+  renderPodiumLeaderboard(container, items, emptyMsg);
+}
+
+function getDailyStateSummary() {
+  const dateKey = getTaiwanDateKey();
+  const playedToday = saveData.dailyTournament.completedDate === dateKey;
+  const dailyBaseTotalSec = DIFFICULTY_CONFIG.beginner.baseTimeSec + DIFFICULTY_CONFIG.normal.baseTimeSec + DIFFICULTY_CONFIG.hard.baseTimeSec;
+  const myDailyElapsed = (typeof saveData.dailyTournament.lastElapsedSec === 'number' && saveData.dailyTournament.lastElapsedSec >= 0)
+    ? Math.round(saveData.dailyTournament.lastElapsedSec)
+    : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
+  const streak = Number(saveData.dailyTournament.streak || 0);
+  const bestStreak = Math.max(streak, Number(saveData.dailyTournament.bestStreak || 0));
+  return { dateKey, playedToday, dailyBaseTotalSec, myDailyElapsed, streak, bestStreak };
+}
+
+function updateLobbyDailyCardUI() {
+  const { playedToday, myDailyElapsed, streak } = getDailyStateSummary();
+  const streakEl = document.getElementById('lobbyDailyStreak');
+  const titleEl = document.getElementById('lobbyDailyTitle');
+  const cdEl = document.getElementById('lobbyDailyCountdown');
+  const btnEl = document.getElementById('btnLobbyDailyAction');
+
+  if (streakEl) {
+    streakEl.innerHTML = `${uiIcon('flame', 13)}<span>${streak > 0 ? `連勝 ${streak} 天` : '開啟連勝紀錄'}</span>`;
+  }
+  if (cdEl) {
+    cdEl.textContent = getMidnightCountdownText();
+  }
+  if (titleEl) {
+    titleEl.textContent = playedToday
+      ? `今日已完成・累計 ${formatSeconds(myDailyElapsed)}`
+      : '3 題連戰・完賽領 +1,500 金幣';
+  }
+  if (btnEl) {
+    if (playedToday) {
+      btnEl.classList.remove('primary');
+      btnEl.innerHTML = `<span>查看日榜</span>${uiIcon('chevron-right', 15)}`;
+      btnEl.onclick = () => switchView('daily');
+    } else {
+      btnEl.classList.add('primary');
+      btnEl.innerHTML = `<span>立即挑戰</span>${uiIcon('chevron-right', 15)}`;
+      btnEl.onclick = () => startDailyTournament();
+    }
+  }
 }
 
 function renderDailyTournamentView() {
-  const dateKey = getTaiwanDateKey();
-  document.getElementById('dailyDateBadge').textContent = `挑戰日期：${dateKey}`;
+  const { dateKey, playedToday, dailyBaseTotalSec, myDailyElapsed, streak, bestStreak } = getDailyStateSummary();
+  const countdown = getMidnightCountdownText();
 
-  const playedToday = saveData.dailyTournament.completedDate === dateKey;
+  document.getElementById('dailyDateBadge').textContent = dateKey;
+  const streakBadge = document.getElementById('dailyStreakBadge');
+  const bestBadge = document.getElementById('dailyBestStreakBadge');
+  const cdBadge = document.getElementById('dailyCountdownBadge');
+  if (streakBadge) streakBadge.innerHTML = `${uiIcon('flame', 13)}<span>連勝 ${streak} 天</span>`;
+  if (bestBadge) bestBadge.textContent = `最長 ${bestStreak} 天`;
+  if (cdBadge) cdBadge.innerHTML = `${uiIcon('clock', 12)}<span>${countdown}</span>`;
+
   const btn = document.getElementById('btnStartDaily');
   const titleEl = document.getElementById('dailyStatusTitle');
   const subEl = document.getElementById('dailyStatusSub');
+  const shareDailyBtn = document.getElementById('btnShareDaily');
+  if (shareDailyBtn) {
+    shareDailyBtn.style.display = playedToday ? 'inline-flex' : 'none';
+  }
 
-  const dailyBaseTotalSec = DIFFICULTY_CONFIG.beginner.baseTimeSec + DIFFICULTY_CONFIG.normal.baseTimeSec + DIFFICULTY_CONFIG.hard.baseTimeSec;
+  if (playedToday) {
+    titleEl.textContent = `已完成今日挑戰・累計 ${formatSeconds(myDailyElapsed)}`;
+    subEl.textContent = `距離明日題目更新還剩 ${countdown}（台灣時間 00:00 重置）`;
+    btn.disabled = true;
+    btn.innerHTML = `${uiIcon('check', 15)}<span>今日已完賽</span>`;
+  } else {
+    titleEl.textContent = '今日挑戰開放中（3 題連戰）';
+    subEl.textContent = `連續完成入門 → 普通 → 困難三題，領 +1,500 金幣與 XP（倒數 ${countdown}）`;
+    btn.disabled = false;
+    btn.innerHTML = `${uiIcon('play', 15)}<span>開始挑戰</span>`;
+  }
+
   const resolveDailyElapsed = (r) => {
     if (typeof r.elapsedSec === 'number' && !Number.isNaN(r.elapsedSec) && r.elapsedSec >= 0) return Math.round(r.elapsedSec);
     return Math.max(0, Math.round(dailyBaseTotalSec - Number(r.remainingSec || 0)));
   };
-  const myDailyElapsed = (typeof saveData.dailyTournament.lastElapsedSec === 'number' && saveData.dailyTournament.lastElapsedSec >= 0)
-    ? Math.round(saveData.dailyTournament.lastElapsedSec)
-    : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
 
-  // 每日連勝顯示已移除
-  const shareDailyBtn = document.getElementById('btnShareDaily');
-  if (shareDailyBtn) {
-    shareDailyBtn.style.display = playedToday ? 'inline-block' : 'none';
-  }
-
-  if (playedToday) {
-    titleEl.textContent = `✅ 您已完成今日錦標賽！累計花費時間：${formatSeconds(myDailyElapsed)}`;
-    subEl.textContent = `距離明日題目更新還剩 ${getMidnightCountdownText()}（台灣時間 00:00 重置）`;
-    btn.disabled = true;
-    btn.textContent = '今日已完賽';
-  } else {
-    titleEl.textContent = '🔥 今日挑戰開放中（3 題連戰）';
-    subEl.textContent = `連續完成入門 → 普通 → 困難三題，領 +1500 金幣與 XP！（更新倒數 ${getMidnightCountdownText()}）`;
-    btn.disabled = false;
-    btn.textContent = '🚀 開始挑戰';
-  }
-
-  const tbody = document.getElementById('dailyLeaderboardBody');
   const rows = [...cloudCache.dailyScores];
   if (playedToday && !rows.some(r => r.playerUUID === saveData.playerUUID)) {
     rows.push({
@@ -193,24 +285,23 @@ function renderDailyTournamentView() {
   }
   rows.sort((a, b) => resolveDailyElapsed(a) - resolveDailyElapsed(b));
 
-  if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:16px;">今日尚無全服完賽紀錄，搶下今日第一位冠軍吧！</td></tr>`;
-    return;
-  }
-
-  const medals = ['🥇', '🥈', '🥉'];
-  tbody.innerHTML = rows.slice(0, 30).map((r, idx) => {
-    const isMe = r.playerUUID === saveData.playerUUID;
+  const items = rows.slice(0, 30).map(r => {
     const elapsedSec = resolveDailyElapsed(r);
-    return `
-      <tr style="${isMe ? 'background:var(--primary-soft); font-weight:700;' : ''}">
-        <td>${idx < 3 ? medals[idx] : `#${idx + 1}`}</td>
-        <td>${escapeHtml(r.nickname)} ${isMe ? '(你)' : ''}</td>
-        <td><strong>${formatSeconds(elapsedSec)}</strong> (${elapsedSec}s)</td>
-        <td><span style="color:var(--success); font-weight:700;">✓ 3/3 完賽</span></td>
-      </tr>
-    `;
-  }).join('');
+    return {
+      playerUUID: r.playerUUID,
+      nickname: r.nickname,
+      isMe: r.playerUUID === saveData.playerUUID,
+      primaryText: formatSeconds(elapsedSec),
+      secondaryText: '3/3 完賽',
+      unitText: '累計耗時'
+    };
+  });
+
+  renderPodiumLeaderboard(
+    document.getElementById('dailyLeaderboardContainer'),
+    items,
+    '今日尚無全服完賽紀錄，搶下今日第一位冠軍'
+  );
 }
 
 function openRulesModal() {
@@ -232,28 +323,27 @@ function renderArenaDifficultyBar(cfg) {
   const filledStr = '★'.repeat(sr);
   const emptyStr = '☆'.repeat(5 - sr);
 
-  let rightHtml = '';
   if (cfg.mode === 'tutorial' && cfg.tutorialObj) {
     bar.innerHTML = `
       <div class="arena-diff-left">
-        <span style="font-weight:700; color:var(--primary);">🎓 新手教學任務</span>
+        <span style="font-weight:700; color:var(--primary); display:inline-flex; align-items:center; gap:5px;">
+          ${uiIcon('graduation', 15)} 新手教學任務
+        </span>
       </div>
       <div>
-        <span class="diff-reward-chip">任務獎勵 +${cfg.tutorialObj.reward} ${COIN_SVG}</span>
+        <span class="diff-reward-chip tabular-num">任務獎勵 +${cfg.tutorialObj.reward} ${COIN_SVG}</span>
       </div>
     `;
     return;
   }
 
-  if (cfg.mode === 'standard') {
-    rightHtml = `<span class="diff-reward-chip">通關獎勵 +${cfg.baseRewardCoins} ${COIN_SVG}</span>`;
-  } else {
-    rightHtml = `<span class="diff-detail-chip">限時 ${formatSeconds(cfg.finalTimeSec)}</span>`;
-  }
+  const rightHtml = cfg.mode === 'standard'
+    ? `<span class="diff-reward-chip tabular-num">通關獎勵 +${cfg.baseRewardCoins} ${COIN_SVG}</span>`
+    : `<span class="diff-detail-chip tabular-num">限時 ${formatSeconds(cfg.finalTimeSec)}</span>`;
 
   bar.innerHTML = `
     <div class="arena-diff-left">
-      <span style="font-weight:700; color:var(--text-muted);">難度提示：</span>
+      <span style="font-weight:700; color:var(--text-muted);">難度提示</span>
       <span class="star-rating-stars" title="難度星等 ${sr} / 5 顆星">
         <span class="stars-filled">${filledStr}</span><span class="stars-empty">${emptyStr}</span>
       </span>
@@ -278,19 +368,19 @@ function renderTutorialStepGuide() {
   hintStrip.innerHTML = `
     <div class="tut-guide-top">
       <div style="display:flex; align-items:center; gap:6px;">
-        <span class="tut-step-badge">步驟 ${idx + 1} / ${total}</span>
+        <span class="tut-step-badge tabular-num">步驟 ${idx + 1} / ${total}</span>
         <strong style="font-size:0.84rem;">${escapeHtml(step.title)}</strong>
       </div>
       <div class="tut-step-nav">
-        <button onclick="setTutorialStep(${idx - 1})" ${idx === 0 ? 'disabled' : ''}>‹ 上一步</button>
-        <button onclick="setTutorialStep(${idx + 1})" ${idx >= total - 1 ? 'disabled' : ''}>下一步 ›</button>
+        <button onclick="setTutorialStep(${idx - 1})" ${idx === 0 ? 'disabled' : ''}>上一步</button>
+        <button onclick="setTutorialStep(${idx + 1})" ${idx >= total - 1 ? 'disabled' : ''}>下一步</button>
       </div>
     </div>
-    <div class="tut-guide-text">💡 ${escapeHtml(step.text)}</div>
+    <div class="tut-guide-text">${escapeHtml(step.text)}</div>
     <div class="tut-guide-progress">
       ${isStepDone
-        ? '✅ 本步驟目標已完成！'
-        : `目前步驟進度：已完成 ${prog.done} / ${prog.total} 條目標邊（盤面橘色虛線 / ✕ 為本步引導位置）`}
+        ? '本步驟目標已完成'
+        : `目前進度：已完成 ${prog.done} / ${prog.total} 條目標邊（橘色虛線 / ✕ 為引導位置）`}
     </div>
   `;
 }
@@ -321,11 +411,11 @@ function updateTimerUI() {
   box.style.display = 'inline-flex';
   if (!activeGame.isOvertime) {
     box.classList.remove('overtime');
-    icon.textContent = '⏱️';
+    icon.innerHTML = uiIcon('clock', 14);
     disp.textContent = formatSeconds(activeGame.timeLeftSec);
   } else {
     box.classList.add('overtime');
-    icon.textContent = '🔥 加時';
+    icon.innerHTML = `${uiIcon('flame', 14)}<span>加時</span>`;
     disp.textContent = `+${formatSeconds(activeGame.overtimeSec)}`;
   }
 }
@@ -365,7 +455,7 @@ function toggleMinimizeCheckupPanel() {
   if (activeGame.checkupReport.minimized) {
     panel.classList.add('minimized');
     toggleBtn.textContent = '□';
-    reopenBtn.style.display = 'inline-block';
+    reopenBtn.style.display = 'inline-flex';
   } else {
     panel.classList.remove('minimized');
     toggleBtn.textContent = '−';
@@ -405,16 +495,19 @@ function closeCheckupPanel(redraw = true) {
 
 function updateDraftButtonUI() {
   const btn = document.getElementById('btnDraft');
+  if (!btn) return;
   if (!saveData.unlocks.features.draftCheckpoint) {
-    btn.innerHTML = '🔒 試錯';
+    btn.innerHTML = `${uiIcon('lock', 13)}<span>試錯</span>`;
+    btn.style.borderColor = '';
+    btn.style.color = '';
     return;
   }
   if (activeGame && activeGame.draftSnapshot) {
-    btn.innerHTML = '↩ 回溯';
+    btn.innerHTML = `${uiIcon('undo', 13)}<span>回溯</span>`;
     btn.style.borderColor = 'var(--accent)';
     btn.style.color = 'var(--accent)';
   } else {
-    btn.innerHTML = '📌 試錯';
+    btn.innerHTML = `${uiIcon('pin', 13)}<span>試錯</span>`;
     btn.style.borderColor = '';
     btn.style.color = '';
   }
@@ -424,7 +517,9 @@ function updateBagButtonUI() {
   const btn = document.getElementById('btnBag');
   if (!btn) return;
   const totalItems = Object.values(saveData.inventory).reduce((sum, n) => sum + (n || 0), 0);
-  btn.textContent = totalItems > 0 ? `🎒 背包(${formatCompactNumber(totalItems)})` : '🎒 背包';
+  btn.innerHTML = totalItems > 0
+    ? `${uiIcon('bag', 13)}<span>背包(${formatCompactNumber(totalItems)})</span>`
+    : `${uiIcon('bag', 13)}<span>背包</span>`;
 }
 
 function openBagModal() {
@@ -445,16 +540,18 @@ function renderBagModalContent() {
     return `
       <div class="bag-item-row">
         <div style="flex:1; min-width:0;">
-          <div style="font-weight:700; font-size:0.92rem; margin-bottom:2px;">
-            ${item.name} <span style="color:var(--primary); font-size:0.8rem;">(持有 ${count})</span>
+          <div class="shop-item-title" style="margin-bottom:3px;">
+            ${uiIcon(item.iconName || 'sparkles', 15)}
+            <span>${item.name}</span>
+            <span class="tabular-num" style="color:var(--primary); font-size:0.78rem;">×${count}</span>
           </div>
-          <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.35;">${item.desc}</div>
+          <div style="font-size:0.77rem; color:var(--text-muted); line-height:1.35;">${item.desc}</div>
         </div>
-        <button class="${count > 0 ? 'btn-primary' : 'btn-accent'}"
-                style="padding:8px 12px; font-size:0.82rem; white-space:nowrap;"
+        <button class="${count > 0 ? 'btn-primary' : 'btn-accent'} btn-sm"
+                style="padding:8px 12px; white-space:nowrap;"
                 ${isCapsuleMaxed ? 'disabled' : ''}
                 onclick="useItemFromBag('${item.key}')">
-          ${isCapsuleMaxed ? '已達上限' : (count > 0 ? '立即使用' : `${COIN_SVG} ${item.price} 購買使用`)}
+          ${isCapsuleMaxed ? '已達上限' : (count > 0 ? '立即使用' : `${COIN_SVG} ${item.price} 購買`)}
         </button>
       </div>
     `;
@@ -468,14 +565,29 @@ function useItemFromBag(key) {
 
 /**
  * ============================================================================
- * 10. UI RENDERING & MODALS
+ * 10. THEME APPLICATION, VIEW SWITCHING, LOBBY, SHOP, PROFILE & BOTTOM SHEETS
  * ============================================================================
  */
 function applyTheme() {
-  const t = saveData.unlocks.activeTheme;
+  const t = migrateThemeKey(saveData.unlocks.activeTheme);
+  saveData.unlocks.activeTheme = t;
   if (t === 'default_light') document.body.removeAttribute('data-theme');
   else document.body.setAttribute('data-theme', t);
   refreshThemeColorCache();
+
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    const color = getComputedStyle(document.body).getPropertyValue('--meta-theme').trim();
+    if (color) metaTheme.setAttribute('content', color);
+  }
+  const appleStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if (appleStatus) {
+    const isDark = t === 'devils_plan_neon' || t === 'retro_terminal';
+    appleStatus.setAttribute('content', isDark ? 'black-translucent' : 'default');
+  }
+  if (typeof activeGame !== 'undefined' && activeGame && typeof scheduleDrawBoard === 'function') {
+    scheduleDrawBoard();
+  }
 }
 
 function updateHeaderUI() {
@@ -485,8 +597,13 @@ function updateHeaderUI() {
   uiCoinsEl.title = `${saveData.coins.toLocaleString()} 金幣`;
   const soundBtn = document.getElementById('btnSoundToggle');
   if (soundBtn) {
-    soundBtn.textContent = saveData.soundEnabled !== false ? '🔊' : '🔇';
-    soundBtn.title = saveData.soundEnabled !== false ? '音效已開啟（點擊靜音）' : '已靜音（點擊開啟音效）';
+    const on = saveData.soundEnabled !== false;
+    soundBtn.innerHTML = uiIcon(on ? 'volume-on' : 'volume-off', 16);
+    soundBtn.title = on ? '音效已開啟（點擊靜音）' : '已靜音（點擊開啟音效）';
+  }
+  const topLv = document.getElementById('topLvBadge');
+  if (topLv) {
+    topLv.textContent = `Lv.${computeLevelInfo(saveData.xp || 0).lv}`;
   }
   updateHeroQuickCardUI();
 }
@@ -570,19 +687,40 @@ function getDifficultyRangeSummary(cfg) {
   return summary;
 }
 
+function toggleTutorialCard() {
+  const card = document.getElementById('tutorialCard');
+  if (!card) return;
+  const currentlyCollapsed = card.classList.contains('collapsed');
+  tutorialManualCollapsed = !currentlyCollapsed;
+  applyTutorialCollapseState();
+}
+
+function applyTutorialCollapseState() {
+  const card = document.getElementById('tutorialCard');
+  const toggleBtn = document.getElementById('btnToggleTutorial');
+  if (!card) return;
+  const allTutorialsDone = TUTORIAL_PUZZLES.every(t => saveData.tutorialCompleted.includes(t.id));
+  const shouldCollapse = tutorialManualCollapsed !== null ? tutorialManualCollapsed : allTutorialsDone;
+  card.classList.toggle('collapsed', shouldCollapse);
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!shouldCollapse));
+}
+
 function renderTutorialCardItems(list) {
   return list.map(tut => {
     const isDone = saveData.tutorialCompleted.includes(tut.id);
     return `
       <div class="tut-item ${isDone ? 'done' : ''}">
         <div>
-          <div style="font-weight:700; font-size:0.9rem; margin-bottom:4px;">
-            ${isDone ? '✅' : '📘'} ${tut.title}
+          <div class="tut-item-title">
+            ${uiIcon(isDone ? 'check' : 'book', 14)}
+            <span>${tut.title}</span>
           </div>
-          <div style="font-size:0.78rem; color:var(--text-muted); line-height:1.4;">${tut.desc}</div>
+          <div style="font-size:0.76rem; color:var(--text-muted); line-height:1.42;">${tut.desc}</div>
         </div>
-        <button class="${isDone ? 'btn-replay' : 'btn-primary'}" style="padding:7px 10px; font-size:0.82rem;" onclick="startTutorial('${tut.id}')">
-          ${isDone ? '🔄 已完成・再次體驗' : `開始任務 (+${tut.reward} ${COIN_SVG})`}
+        <button class="${isDone ? 'btn-replay' : 'btn-primary'}" style="padding:7px 10px; font-size:0.8rem;" onclick="startTutorial('${tut.id}')">
+          ${isDone
+            ? `${uiIcon('refresh', 13)}<span>再次練習</span>`
+            : `<span>開始任務 (+${tut.reward} ${COIN_SVG})</span>`}
         </button>
       </div>
     `;
@@ -590,6 +728,9 @@ function renderTutorialCardItems(list) {
 }
 
 function renderLobbyView() {
+  updateHeroQuickCardUI();
+  updateLobbyDailyCardUI();
+
   const lobbyView = document.getElementById('view-lobby');
   const tutCard = document.getElementById('tutorialCard');
   const infiniteSection = document.getElementById('infiniteChallengeSection');
@@ -603,26 +744,31 @@ function renderLobbyView() {
   }
 
   const doneCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
+  const pct = Math.round((doneCount / TUTORIAL_PUZZLES.length) * 100);
   document.getElementById('tutProgressLabel').textContent = `${doneCount} / ${TUTORIAL_PUZZLES.length} 完成`;
+  const progBar = document.getElementById('tutProgressBar');
+  if (progBar) progBar.style.width = `${pct}%`;
+
   const controlTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'controls');
   const advancedTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'advanced');
   document.getElementById('tutorialList').style.display = 'block';
   document.getElementById('tutorialList').innerHTML = `
     <div class="tut-subsection-header" style="margin-top:0;">
-      <span>🕹️ 基礎操作</span>
-      <span class="tut-subsection-sub">快速了解畫面操作與如何進行遊戲</span>
+      <span>基礎操作</span>
+      <span class="tut-subsection-sub">快速了解畫線與標記</span>
     </div>
     <div class="tutorial-list">
       ${renderTutorialCardItems(controlTasks)}
     </div>
     <div class="tut-subsection-header">
-      <span>🧠 進階技巧</span>
-      <span class="tut-subsection-sub">快速上手高階遊戲技巧與經典定式</span>
+      <span>進階技巧</span>
+      <span class="tut-subsection-sub">經典定式與防小圈</span>
     </div>
     <div class="tutorial-list">
       ${renderTutorialCardItems(advancedTasks)}
     </div>
   `;
+  applyTutorialCollapseState();
 
   document.getElementById('difficultyGrid').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
     const unlocked = saveData.unlocks.difficulties.includes(cfg.key);
@@ -638,11 +784,11 @@ function renderLobbyView() {
 
     let unlockBtnText = '';
     if (!reqMet) {
-      unlockBtnText = `🔒 尚未達成「${prevName}」門檻`;
+      unlockBtnText = `${uiIcon('lock', 13)}<span>需先達成「${prevName}」門檻</span>`;
     } else if (!coinsMet) {
-      unlockBtnText = `${COIN_SVG} 需 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖`;
+      unlockBtnText = `${COIN_SVG}<span>需 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖</span>`;
     } else {
-      unlockBtnText = `🔓 花費 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖`;
+      unlockBtnText = `${uiIcon('unlock', 13)}<span>花費 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖</span>`;
     }
 
     return `
@@ -650,29 +796,41 @@ function renderLobbyView() {
         <div>
           <div class="diff-header">
             <span class="diff-name">${cfg.name}</span>
-            <span class="diff-size">${cfg.rows}×${cfg.cols}</span>
+            <span class="diff-size tabular-num">${cfg.rows}×${cfg.cols}</span>
           </div>
-          <div class="diff-meta" style="margin-top:8px;">
-            <div>⏱ 遊戲時間：<strong>${rangeInfo.timeRange}</strong></div>
-            <div>${COIN_SVG} 通關獎勵：<strong>${rangeInfo.coinRange}</strong> + 速度加成</div>
-            <div>🏅 累計通關：<strong>${formatCompactNumber(st.cleared)} 題</strong></div>
-            <div>⚡ 閃電戰最高：<strong>${formatCompactNumber(saveData.blitzBestByDiff?.[cfg.key] || 0)} 題連破</strong></div>
+          <div class="diff-kpi-grid">
+            <div class="diff-kpi-item">
+              <span class="diff-kpi-label">${uiIcon('clock', 11)} 限時</span>
+              <strong class="diff-kpi-value tabular-num">${rangeInfo.timeRange}</strong>
+            </div>
+            <div class="diff-kpi-item">
+              <span class="diff-kpi-label">${uiIcon('sparkles', 11)} 獎勵</span>
+              <strong class="diff-kpi-value tabular-num">${rangeInfo.coinRange}</strong>
+            </div>
+            <div class="diff-kpi-item">
+              <span class="diff-kpi-label">${uiIcon('check', 11)} 累計通關</span>
+              <strong class="diff-kpi-value tabular-num">${formatCompactNumber(st.cleared)} 題</strong>
+            </div>
+            <div class="diff-kpi-item">
+              <span class="diff-kpi-label">${uiIcon('bolt', 11)} 閃電連破</span>
+              <strong class="diff-kpi-value tabular-num">${formatCompactNumber(saveData.blitzBestByDiff?.[cfg.key] || 0)} 題</strong>
+            </div>
           </div>
         </div>
         ${unlocked
           ? `<div class="diff-actions-row">
-              <button class="btn-primary" onclick="startDifficultyGame('${cfg.key}')">▶ 開始挑戰</button>
-              <button class="btn-blitz-card" onclick="startBlitzMode('${cfg.key}')">🔥 ${getBlitzConfig(cfg.key).startSec}s 閃電戰</button>
+              <button class="btn-primary" onclick="startDifficultyGame('${cfg.key}')">${uiIcon('play', 14)}<span>開始挑戰</span></button>
+              <button class="btn-blitz-card" onclick="startBlitzMode('${cfg.key}')">${uiIcon('bolt', 14)}<span class="tabular-num">${getBlitzConfig(cfg.key).startSec}s 閃電戰</span></button>
             </div>`
           : `<div style="display:flex; flex-direction:column; gap:8px;">
               <div class="unlock-req-box">
                 <div class="unlock-req-row ${reqMet ? 'met' : ''}">
-                  <span>${reqMet ? '✅' : '🔒'} 條件一：「${prevName}」通關達 ${cfg.unlockReqCount} 題</span>
-                  <span><strong>${formatCompactNumber(prevCleared)}/${cfg.unlockReqCount}</strong></span>
+                  <span>${uiIcon(reqMet ? 'check' : 'lock', 12)} 「${prevName}」通關達 ${cfg.unlockReqCount} 題</span>
+                  <strong class="tabular-num">${formatCompactNumber(prevCleared)}/${cfg.unlockReqCount}</strong>
                 </div>
                 <div class="unlock-req-row ${coinsMet ? 'met' : ''}">
-                  <span>${coinsMet ? '✅' : '🔒'} 條件二：持有金幣達 ${formatCompactNumber(cfg.unlockCoinCost)}</span>
-                  <span><strong>${formatCompactNumber(saveData.coins)}/${formatCompactNumber(cfg.unlockCoinCost)}</strong></span>
+                  <span>${uiIcon(coinsMet ? 'check' : 'lock', 12)} 持有金幣達 ${formatCompactNumber(cfg.unlockCoinCost)}</span>
+                  <strong class="tabular-num">${formatCompactNumber(saveData.coins)}/${formatCompactNumber(cfg.unlockCoinCost)}</strong>
                 </div>
               </div>
               <button class="${canUnlock ? 'btn-accent' : 'btn-outline'}" ${canUnlock ? '' : 'disabled'} onclick="unlockDifficultyEarly('${cfg.key}')">
@@ -697,13 +855,16 @@ function renderShopView() {
   document.getElementById('shopFeaturesGrid').innerHTML = `
     <div class="shop-card">
       <div>
-        <div style="font-weight:800; font-size:1rem; margin-bottom:4px;">📌 草稿試錯點與一鍵回溯系統</div>
-        <div style="font-size:0.82rem; color:var(--text-muted); line-height:1.45;">
-          解鎖後可在盤面隨時建立「試錯檢查點」，假設推演期間的線段會以虛線顯示，推演失敗可一鍵退回原點。
+        <div class="shop-item-head">
+          <span class="shop-item-title">${uiIcon('pin', 16)} 草稿試錯與一鍵回溯</span>
+          <span class="theme-tag">${draftUnlocked ? '已擁有' : '永久'}</span>
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.45;">
+          解鎖後可在盤面隨時建立「試錯檢查點」，假設推演線段以虛線顯示，失敗可一鍵退回原點。
         </div>
       </div>
       <button class="${draftUnlocked ? 'btn-outline' : 'btn-primary'}" ${draftUnlocked ? 'disabled' : ''} onclick="buyFeatureDraft()">
-        ${draftUnlocked ? '✅ 已永久解鎖' : `${COIN_SVG} 500 金幣永久解鎖`}
+        ${draftUnlocked ? `${uiIcon('check', 14)}<span>已永久解鎖</span>` : `${COIN_SVG}<span class="tabular-num">500 金幣永久解鎖</span>`}
       </button>
     </div>
   `;
@@ -713,13 +874,13 @@ function renderShopView() {
     return `
       <div class="shop-card">
         <div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="font-size:0.95rem;">${item.name}</strong>
-            <span class="pill" style="font-size:0.75rem;">持有 ${formatCompactNumber(owned)}</span>
+          <div class="shop-item-head">
+            <span class="shop-item-title">${uiIcon(item.iconName || 'sparkles', 15)} ${item.name}</span>
+            <span class="theme-tag tabular-num">持有 ${formatCompactNumber(owned)}</span>
           </div>
-          <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">${item.desc}</div>
+          <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${item.desc}</div>
         </div>
-        <button class="btn-primary" onclick="buyShopItem('${item.key}')">${COIN_SVG} ${item.price} 金幣購買 ×1</button>
+        <button class="btn-primary" onclick="buyShopItem('${item.key}')">${COIN_SVG}<span class="tabular-num">${item.price} 金幣購買 ×1</span></button>
       </div>
     `;
   }).join('');
@@ -727,14 +888,23 @@ function renderShopView() {
   document.getElementById('shopThemesGrid').innerHTML = SHOP_THEMES.map(theme => {
     const owned = saveData.unlocks.themes.includes(theme.key);
     const active = saveData.unlocks.activeTheme === theme.key;
+    const swatchesHtml = (theme.swatches || []).map(c =>
+      `<span class="theme-swatch" style="background:${c};" aria-hidden="true"></span>`
+    ).join('');
     return `
-      <div class="shop-card">
+      <div class="shop-card ${active ? 'is-active-theme' : ''}">
         <div>
-          <div style="font-weight:800; font-size:0.95rem; margin-bottom:4px;">${theme.name}</div>
-          <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">${theme.desc}</div>
+          <div class="shop-item-head">
+            <span class="shop-item-title">${theme.name}</span>
+            <span class="theme-tag">${escapeHtml(theme.tag || '')}</span>
+          </div>
+          <div class="theme-swatches">${swatchesHtml}</div>
+          <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${theme.desc}</div>
         </div>
         <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipTheme('${theme.key}')">
-          ${active ? '✓ 目前使用中' : (owned ? '套用此主題' : `${COIN_SVG} ${theme.price} 金幣解鎖`)}
+          ${active
+            ? `${uiIcon('check', 14)}<span>目前使用中</span>`
+            : (owned ? '套用此主題' : `${COIN_SVG} ${theme.price} 金幣解鎖`)}
         </button>
       </div>
     `;
@@ -742,36 +912,106 @@ function renderShopView() {
 }
 
 function renderStatsView() {
-  document.getElementById('statsTableBody').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
-    const st = saveData.stats[cfg.key];
-    const avgElapsed = st.cleared > 0
-      ? (st.totalElapsedSec > 0
-        ? Math.round(st.totalElapsedSec / st.cleared)
-        : Math.max(0, Math.round(cfg.baseTimeSec - (st.totalRemainingSec / st.cleared))))
-      : 0;
-    const bestElapsed = st.cleared > 0
-      ? (st.bestElapsedSec > 0
-        ? Math.round(st.bestElapsedSec)
-        : Math.max(0, Math.round(cfg.baseTimeSec - st.bestRemainingSec)))
-      : 0;
-    const avgStr = st.cleared > 0 ? `<strong>${formatSeconds(avgElapsed)}</strong> (${avgElapsed}s)` : '—';
-    const bestStr = st.cleared > 0 ? `<strong>${formatSeconds(bestElapsed)}</strong> (${bestElapsed}s)` : '—';
-    const qualified = st.cleared >= 10;
-    return `
-      <tr>
-        <td><strong>${cfg.name}</strong> (${cfg.rows}×${cfg.cols})</td>
-        <td><strong>${formatCompactNumber(st.cleared)}</strong> 題</td>
-        <td>${avgStr}</td>
-        <td>${bestStr}</td>
-        <td><strong>🔥 ${formatCompactNumber(saveData.blitzBestByDiff?.[cfg.key] || 0)}</strong> 題</td>
-        <td>
-          ${qualified
-            ? `<span style="color:var(--success); font-weight:700;">✅ 已具極速榜資格</span>`
-            : `<span style="color:var(--text-muted);">尚差 ${10 - st.cleared} 場入榜</span>`}
-        </td>
-      </tr>
+  const info = computeLevelInfo(saveData.xp || 0);
+  const diffList = Object.values(DIFFICULTY_CONFIG);
+  const totalCleared = diffList.reduce((s, cfg) => s + (saveData.stats[cfg.key]?.cleared || 0), 0);
+  const qualifiedCount = diffList.filter(cfg => (saveData.stats[cfg.key]?.cleared || 0) >= 10).length;
+  const bestStreak = Math.max(Number(saveData.dailyTournament.streak || 0), Number(saveData.dailyTournament.bestStreak || 0));
+  const bestBlitz = Math.max(0, ...diffList.map(cfg => Number(saveData.blitzBestByDiff?.[cfg.key] || 0)));
+
+  const profileHub = document.getElementById('personalProfileHub');
+  if (profileHub) {
+    const nextHint = info.nextTierMinLv
+      ? `距「${info.nextTierTitle}」尚差 ${info.nextTierMinLv - info.lv} 級`
+      : '已達最高殿堂段位';
+    profileHub.innerHTML = `
+      <div class="profile-rank-card">
+        <div class="profile-rank-top">
+          <div class="profile-identity">
+            <div class="rank-badge-emblem ${info.tier >= 5 ? 'tier-high' : ''}">
+              ${uiIcon(info.iconName || 'medal', 22)}
+              <span class="rank-badge-lv tabular-num">Lv.${info.lv}</span>
+            </div>
+            <div>
+              <div class="profile-name">${escapeHtml(saveData.nickname || '圍籬挑戰者')}</div>
+              <div class="profile-tier-line">${escapeHtml(info.title)}・${escapeHtml(nextHint)}</div>
+            </div>
+          </div>
+          <button class="btn-outline btn-sm" onclick="openTitlesModal()">
+            ${uiIcon('medal', 14)}<span>全部段位</span>
+          </button>
+        </div>
+
+        <div class="hero-xp-box">
+          <div class="hero-xp-label">
+            <span>段位經驗進度</span>
+            <span class="tabular-num">${info.curXp} / ${info.nextXp} XP</span>
+          </div>
+          <div class="hero-xp-bar"><div class="hero-xp-fill" style="width:${info.pct}%"></div></div>
+        </div>
+
+        <div class="profile-kpi-grid">
+          <div class="profile-kpi-tile">
+            <span class="profile-kpi-label">累計總破關</span>
+            <strong class="profile-kpi-val tabular-num">${formatCompactNumber(totalCleared)}</strong>
+          </div>
+          <div class="profile-kpi-tile">
+            <span class="profile-kpi-label">每日最長連勝</span>
+            <strong class="profile-kpi-val tabular-num">${bestStreak} 天</strong>
+          </div>
+          <div class="profile-kpi-tile">
+            <span class="profile-kpi-label">閃電戰最高</span>
+            <strong class="profile-kpi-val tabular-num">${formatCompactNumber(bestBlitz)} 題</strong>
+          </div>
+          <div class="profile-kpi-tile">
+            <span class="profile-kpi-label">極速榜資格</span>
+            <strong class="profile-kpi-val tabular-num">${qualifiedCount} / 4</strong>
+          </div>
+        </div>
+      </div>
     `;
-  }).join('');
+  }
+
+  const gridEl = document.getElementById('statsCardsGrid');
+  if (gridEl) {
+    gridEl.innerHTML = diffList.map(cfg => {
+      const st = saveData.stats[cfg.key];
+      const avgElapsed = st.cleared > 0
+        ? (st.totalElapsedSec > 0
+          ? Math.round(st.totalElapsedSec / st.cleared)
+          : Math.max(0, Math.round(cfg.baseTimeSec - (st.totalRemainingSec / st.cleared))))
+        : 0;
+      const bestElapsed = st.cleared > 0
+        ? (st.bestElapsedSec > 0
+          ? Math.round(st.bestElapsedSec)
+          : Math.max(0, Math.round(cfg.baseTimeSec - st.bestRemainingSec)))
+        : 0;
+      const qualified = st.cleared >= 10;
+      const qualPct = Math.min(100, Math.round((st.cleared / 10) * 100));
+      return `
+        <div class="diff-stat-card">
+          <div class="diff-stat-head">
+            <strong style="font-size:0.96rem;">${cfg.name}</strong>
+            <span class="diff-size tabular-num">${cfg.rows}×${cfg.cols}</span>
+          </div>
+          <div class="diff-stat-metrics">
+            <div><span>累計破關</span><strong class="tabular-num">${formatCompactNumber(st.cleared)} 題</strong></div>
+            <div><span>閃電戰最高</span><strong class="tabular-num">${formatCompactNumber(saveData.blitzBestByDiff?.[cfg.key] || 0)} 題</strong></div>
+            <div><span>平均耗時</span><strong class="tabular-num">${st.cleared > 0 ? formatSeconds(avgElapsed) : '—'}</strong></div>
+            <div><span>單局最佳</span><strong class="tabular-num">${st.cleared > 0 ? formatSeconds(bestElapsed) : '—'}</strong></div>
+          </div>
+          <div class="qualify-row ${qualified ? 'met' : ''}">
+            <div style="display:flex; justify-content:space-between; gap:4px;">
+              <span>${qualified ? '已具極速榜資格' : '極速榜入榜進度'}</span>
+              <span class="tabular-num">${Math.min(st.cleared, 10)} / 10</span>
+            </div>
+            <div class="qualify-track"><div class="qualify-fill" style="width:${qualPct}%"></div></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
   renderCloudLeaderboardTable();
 }
 
@@ -802,7 +1042,7 @@ function copyBackupCode() {
   const area = document.getElementById('backupCodeArea');
   area.select();
   navigator.clipboard?.writeText(area.value);
-  showToast('📋 已複製存檔碼至剪貼簿！');
+  showToast('已複製存檔碼至剪貼簿！');
 }
 
 function importBackupCode() {
@@ -815,14 +1055,121 @@ function importBackupCode() {
     applyTheme();
     renderLobbyView();
     closeModal('backupModal');
-    showToast('✅ 存檔已成功匯入並還原！');
+    showToast('存檔已成功匯入並還原！');
   } catch (e) {
-    showToast('❌ 存檔碼格式錯誤，請確認是否完整複製');
+    showToast('存檔碼格式錯誤，請確認是否完整複製');
   }
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.remove('active');
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('active');
+  const box = el.querySelector('.modal-box');
+  if (box) {
+    box.style.transform = '';
+    box.style.transition = '';
+  }
+}
+
+function initBottomSheets() {
+  document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    const dismissible = backdrop.dataset.dismissible !== 'false';
+    const box = backdrop.querySelector('.modal-box');
+    const handle = backdrop.querySelector('.sheet-handle');
+
+    if (dismissible) {
+      backdrop.addEventListener('click', e => {
+        if (e.target === backdrop && backdrop.id) {
+          closeModal(backdrop.id);
+        }
+      });
+    }
+
+    if (!dismissible || !box) return;
+
+    let startY = 0;
+    let startAt = 0;
+    let curDeltaY = 0;
+    let draggingSheet = false;
+
+    const beginDrag = (clientY, target) => {
+      const fromHandle = Boolean(handle && (target === handle || handle.contains(target)));
+      if (!fromHandle && box.scrollTop > 0) return false;
+      startY = clientY;
+      startAt = Date.now();
+      curDeltaY = 0;
+      draggingSheet = true;
+      box.style.transition = 'none';
+      return true;
+    };
+
+    const moveDrag = (clientY, e) => {
+      if (!draggingSheet) return;
+      const dy = clientY - startY;
+      if (dy <= 0) {
+        curDeltaY = 0;
+        box.style.transform = 'translateY(0px)';
+        return;
+      }
+      if (box.scrollTop <= 0 && e && e.cancelable) {
+        e.preventDefault();
+      }
+      curDeltaY = dy;
+      box.style.transform = `translateY(${dy}px)`;
+    };
+
+    const endDrag = () => {
+      if (!draggingSheet) return;
+      draggingSheet = false;
+      const elapsed = Math.max(1, Date.now() - startAt);
+      const velocity = curDeltaY / elapsed;
+      if (curDeltaY > 85 || (curDeltaY > 36 && velocity > 0.55)) {
+        closeModal(backdrop.id);
+      } else {
+        box.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+        box.style.transform = 'translateY(0px)';
+        setTimeout(() => {
+          box.style.transition = '';
+          box.style.transform = '';
+        }, 220);
+      }
+    };
+
+    box.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) return;
+      beginDrag(e.touches[0].clientY, e.target);
+    }, { passive: true });
+
+    box.addEventListener('touchmove', e => {
+      if (!draggingSheet || e.touches.length !== 1) return;
+      moveDrag(e.touches[0].clientY, e);
+    }, { passive: false });
+
+    box.addEventListener('touchend', endDrag);
+    box.addEventListener('touchcancel', endDrag);
+
+    if (handle) {
+      handle.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch') return;
+        if (beginDrag(e.clientY, e.target)) {
+          handle.setPointerCapture(e.pointerId);
+        }
+      });
+      handle.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch' || !draggingSheet) return;
+        moveDrag(e.clientY, e);
+      });
+      handle.addEventListener('pointerup', e => {
+        if (e.pointerType === 'touch') return;
+        endDrag();
+      });
+      handle.addEventListener('pointercancel', e => {
+        if (e.pointerType === 'touch') return;
+        endDrag();
+      });
+    }
+  });
 }
 
 let toastTimer = null;
@@ -839,7 +1186,7 @@ function openTitlesModal() {
   const summaryEl = document.getElementById('titlesModalSummary');
   const listEl = document.getElementById('titlesListContainer');
   if (summaryEl) {
-    summaryEl.textContent = `目前等級：Lv.${info.lv}「${info.title}」（${info.curXp} / ${info.nextXp} XP）`;
+    summaryEl.textContent = `目前段位：Lv.${info.lv}「${info.title}」（${info.curXp} / ${info.nextXp} XP）`;
   }
   if (listEl) {
     listEl.innerHTML = LEVEL_TITLES.map((tier, idx) => {
@@ -847,17 +1194,19 @@ function openTitlesModal() {
       const unlocked = info.lv >= tier.minLv;
       const isCurrent = unlocked && (!nextTier || info.lv < nextTier.minLv);
       const statusHtml = isCurrent
-        ? `<span style="color:var(--primary); font-weight:800; font-size:0.78rem;">✨ 目前稱號</span>`
+        ? `<span style="color:var(--primary); font-weight:800; font-size:0.76rem;">目前段位</span>`
         : (unlocked
-          ? `<span style="color:var(--success); font-weight:700; font-size:0.78rem;">✅ 已解鎖</span>`
-          : `<span style="color:var(--text-muted); font-size:0.76rem;">🔒 差 ${tier.minLv - info.lv} 級</span>`);
+          ? `<span style="color:var(--success); font-weight:700; font-size:0.76rem;">已解鎖</span>`
+          : `<span class="tabular-num" style="color:var(--text-muted); font-size:0.74rem;">差 ${tier.minLv - info.lv} 級</span>`);
       return `
         <div class="title-tier-row ${isCurrent ? 'current' : (unlocked ? 'unlocked' : '')}">
           <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-            <span class="title-tier-lv">Lv.${tier.minLv}+</span>
+            <span class="title-tier-lv tabular-num">Lv.${tier.minLv}+</span>
             <div style="min-width:0;">
-              <div style="font-weight:800; font-size:0.9rem;">${tier.icon} ${tier.title}</div>
-              <div style="font-size:0.75rem; color:var(--text-muted);">${tier.desc}</div>
+              <div style="font-weight:800; font-size:0.88rem; display:inline-flex; align-items:center; gap:5px;">
+                ${uiIcon(tier.iconName || 'medal', 14)} ${tier.title}
+              </div>
+              <div style="font-size:0.74rem; color:var(--text-muted);">${tier.desc}</div>
             </div>
           </div>
           <div style="flex-shrink:0;">${statusHtml}</div>
@@ -874,11 +1223,22 @@ function updateHeroQuickCardUI() {
   const titleEl = document.getElementById('heroTitleText');
   const xpEl = document.getElementById('heroXpText');
   const fillEl = document.getElementById('heroXpFill');
+  const playLabel = document.getElementById('heroQuickPlayLabel');
 
   if (lvEl) lvEl.textContent = `Lv.${info.lv}`;
   if (titleEl) titleEl.textContent = info.title;
   if (xpEl) xpEl.textContent = `${info.curXp} / ${info.nextXp} XP`;
   if (fillEl) fillEl.style.width = `${info.pct}%`;
+
+  if (playLabel) {
+    const unlocked = saveData.unlocks?.difficulties || ['beginner'];
+    const pickKey = unlocked[unlocked.length - 1] || 'beginner';
+    const pickCfg = DIFFICULTY_CONFIG[pickKey] || DIFFICULTY_CONFIG.beginner;
+    const totalCleared = Object.values(saveData.stats || {}).reduce((s, st) => s + (st?.cleared || 0), 0);
+    playLabel.textContent = totalCleared > 0
+      ? `繼續挑戰・${pickCfg.name} ${pickCfg.rows}×${pickCfg.cols}`
+      : `開始首局・${pickCfg.name} ${pickCfg.rows}×${pickCfg.cols}`;
+  }
 }
 
 function updateBlitzBanner() {
@@ -889,21 +1249,20 @@ function updateBlitzBanner() {
     bar.classList.add('active');
     const bonusSec = computeBlitzBonusSeconds(activeGame, dk);
     const best = Number(saveData.blitzBestByDiff?.[dk] || 0);
-    document.getElementById('blitzBannerCleared').textContent = `🔥 連破 ${blitzSession.cleared} 題（本題破關 +${bonusSec} 秒）`;
+    document.getElementById('blitzBannerCleared').textContent = `連破 ${blitzSession.cleared} 題（本題破關 +${bonusSec} 秒）`;
     document.getElementById('blitzBannerBest').textContent = `最高：${best} 題`;
   } else {
     bar.classList.remove('active');
   }
 }
 
-// Ghost Challenge Banner & Deep Links
 function updateGhostBanner() {
   const bar = document.getElementById('ghostBanner');
   if (!bar) return;
   if (activeGhostChallenge && activeGame && activeGame.mode === 'standard') {
     bar.classList.add('active');
     const diff = (activeGhostChallenge.targetSec || 0) - (activeGame.elapsedSec || 0);
-    document.getElementById('ghostBannerText').textContent = `👻 挑戰「${activeGhostChallenge.name}」紀錄：${formatSeconds(activeGhostChallenge.targetSec)}`;
+    document.getElementById('ghostBannerText').textContent = `挑戰「${activeGhostChallenge.name}」紀錄：${formatSeconds(activeGhostChallenge.targetSec)}`;
     document.getElementById('ghostBannerDiff').textContent = diff >= 0 ? `剩 ${formatSeconds(diff)} 超越` : `落後 ${formatSeconds(-diff)}`;
   } else {
     bar.classList.remove('active');
@@ -977,12 +1336,12 @@ function shareTextNow(text, eventMeta = {}) {
   if (navigator.share) {
     navigator.share({ text }).catch(() => {
       navigator.clipboard?.writeText(text).catch(() => {});
-      showToast('📋 戰績卡已複製到剪貼簿！快貼到 Threads / IG / LINE 吧');
+      showToast('戰績卡已複製到剪貼簿！快貼到 Threads / IG / LINE 吧');
     });
     return;
   }
   navigator.clipboard?.writeText(text)
-    .then(() => showToast('📋 戰績卡已複製到剪貼簿！快貼到 Threads / IG / LINE 吧'))
+    .then(() => showToast('戰績卡已複製到剪貼簿！快貼到 Threads / IG / LINE 吧'))
     .catch(() => showToast('複製失敗，請手動選取分享'));
 }
 
@@ -992,21 +1351,18 @@ function shareLastResult() {
 }
 
 function shareDailySummary() {
-  const dateKey = getTaiwanDateKey();
-  const dailyBaseTotalSec = DIFFICULTY_CONFIG.beginner.baseTimeSec + DIFFICULTY_CONFIG.normal.baseTimeSec + DIFFICULTY_CONFIG.hard.baseTimeSec;
-  const elapsedSec = (typeof saveData.dailyTournament.lastElapsedSec === 'number' && saveData.dailyTournament.lastElapsedSec >= 0)
-    ? Math.round(saveData.dailyTournament.lastElapsedSec)
-    : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
+  const { dateKey, myDailyElapsed } = getDailyStateSummary();
   shareTextNow(buildShareText({
     type: 'daily',
     dateKey,
-    elapsedSec,
+    elapsedSec: myDailyElapsed,
     streak: Number(saveData.dailyTournament.streak || 1)
   }), { type: 'daily_view' });
 }
 
 // Async Bootstrap Initialization (Non-blocking first paint + lazy puzzle bank prefetch)
 async function bootstrapApp() {
+  initBottomSheets();
   applyTheme();
   updateHeaderUI();
   updateBagButtonUI();
@@ -1017,13 +1373,13 @@ async function bootstrapApp() {
   } else {
     updateCloudBadgeUI('offline');
   }
-  // 零摩擦進場：不強制彈出暱稱視窗，自動指派友善預設暱稱，點擊頂部膠囊隨時可改
   if (!saveData.nickname) {
     const randNum = Math.floor(1000 + Math.random() * 9000);
     saveData.nickname = `圍籬玩家#${randNum}`;
     persistSave();
   }
   updateHeroQuickCardUI();
+  updateLobbyDailyCardUI();
   trackEvent('first_load', { hasGas: Boolean(getGasUrl()) });
   registerPwaServiceWorker();
   prefetchUnlockedPuzzleBanks();
@@ -1032,6 +1388,11 @@ async function bootstrapApp() {
     const dailyView = document.getElementById('view-daily');
     if (dailyView && dailyView.classList.contains('active')) {
       renderDailyTournamentView();
+    }
+    const lobbyView = document.getElementById('view-lobby');
+    if (lobbyView && lobbyView.classList.contains('active')) {
+      const cdEl = document.getElementById('lobbyDailyCountdown');
+      if (cdEl) cdEl.textContent = getMidnightCountdownText();
     }
   }, 1000);
 }
@@ -1050,11 +1411,11 @@ document.addEventListener('keydown', e => {
 
   if (e.key === 'Escape') {
     const activeModal = document.querySelector('.modal-backdrop.active');
-    if (activeModal && activeModal.id === 'timeCapsulePromptModal') {
+    if (activeModal && activeModal.dataset.dismissible === 'false') {
       return;
     }
     if (activeModal && activeModal.id) {
-      activeModal.classList.remove('active');
+      closeModal(activeModal.id);
       return;
     }
     const checkup = document.getElementById('checkupPanel');
