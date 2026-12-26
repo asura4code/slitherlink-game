@@ -79,7 +79,9 @@ const UI_ICONS = {
   ghost: '<path d="M5 19v-7a7 7 0 0 1 14 0v7l-2.3-1.8L14.3 19 12 17.2 9.7 19l-2.4-1.8L5 19Z"/><path d="M9.5 11.5h.01M14.5 11.5h.01"/>',
   sliders: '<path d="M4 6h3M12 6h8M4 12h8M17 12h3M4 18h4M13 18h7"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="12" r="2.2"/><circle cx="10.5" cy="18" r="2.2"/>',
   recenter: '<circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5"/>',
-  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-6 6-2-2-5 5"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'
 };
 
 function uiIcon(name, size = 16, extraClass = '') {
@@ -132,6 +134,7 @@ const DEFAULT_SAVE = {
   tutorialCompleted: [],
   dailyTournament: {
     completedDate: '',
+    completedDates: [],
     lastScoreSec: 0,
     lastElapsedSec: null,
     streak: 0,
@@ -187,6 +190,9 @@ function loadSave() {
     const migratedActiveTheme = migrateThemeKey(
       parsed.unlocks?.activeTheme || DEFAULT_SAVE.unlocks.activeTheme
     );
+    const rawCompletedDates = Array.isArray(parsed.dailyTournament?.completedDates)
+      ? parsed.dailyTournament.completedDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-30)
+      : [];
 
     return {
       ...structuredClone(DEFAULT_SAVE),
@@ -196,7 +202,11 @@ function loadSave() {
         ...(parsed.boardAssist || {}),
         inputMode: parsed.boardAssist?.inputMode === 'cycle' ? 'cycle' : 'dual'
       },
-      dailyTournament: { ...DEFAULT_SAVE.dailyTournament, ...(parsed.dailyTournament || {}) },
+      dailyTournament: {
+        ...DEFAULT_SAVE.dailyTournament,
+        ...(parsed.dailyTournament || {}),
+        completedDates: rawCompletedDates
+      },
       unlocks: {
         ...DEFAULT_SAVE.unlocks,
         ...(parsed.unlocks || {}),
@@ -348,6 +358,32 @@ function getTaiwanDateKeyOffset(offsetDays = 0) {
   const m = parts.find(p => p.type === 'month').value;
   const d = parts.find(p => p.type === 'day').value;
   return `${y}-${m}-${d}`;
+}
+
+function getDailyCompletedDateSet() {
+  const dt = saveData?.dailyTournament || {};
+  const set = new Set(Array.isArray(dt.completedDates) ? dt.completedDates : []);
+  if (dt.completedDate && /^\d{4}-\d{2}-\d{2}$/.test(dt.completedDate)) {
+    set.add(dt.completedDate);
+    const streak = Math.min(14, Math.max(0, Number(dt.streak || 0)));
+    if (streak > 1) {
+      const [yy, mm, dd] = dt.completedDate.split('-').map(Number);
+      const baseMs = Date.UTC(yy, mm - 1, dd);
+      for (let i = 1; i < streak; i++) {
+        const d = new Date(baseMs - i * 86400000);
+        const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+        set.add(key);
+      }
+    }
+  }
+  return set;
+}
+
+function getTaiwanWeekdayLabel(dateKey) {
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return '';
+  const [yy, mm, dd] = dateKey.split('-').map(Number);
+  const d = new Date(Date.UTC(yy, mm - 1, dd));
+  return ['日', '一', '二', '三', '四', '五', '六'][d.getUTCDay()];
 }
 
 function getMidnightCountdownText() {

@@ -154,6 +154,9 @@ function playSfx(type) {
     playTone(520, 0.04, 'triangle', 0.04);
   } else if (type === 'tick') {
     playTone(880, 0.05, 'sine', 0.04);
+  } else if (type === 'countdownGo') {
+    playTone(659.25, 0.14, 'triangle', 0.085, 0);
+    playTone(1046.5, 0.24, 'triangle', 0.095, 0.06);
   } else if (type === 'error') {
     playTone(165, 0.08, 'triangle', 0.055, 0);
     playTone(125, 0.11, 'sine', 0.05, 0.055);

@@ -1,9 +1,12 @@
-const CACHE_NAME = 'slitherlink-tactical-v5';
+const CACHE_NAME = 'slitherlink-tactical-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/apple-touch-icon.png',
   './css/tokens.css',
   './css/layout.css',
   './css/arena.css',
@@ -12,6 +15,7 @@ const CORE_ASSETS = [
   './js/engine.js',
   './js/canvas.js',
   './js/multiplayer.js',
+  './js/share-card.js',
   './js/ui.js',
   './puzzles/beginner.json'
 ];

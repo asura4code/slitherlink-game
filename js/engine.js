@@ -695,7 +695,8 @@ async function startDailyTournament() {
     puzzles,
     stageIdx: 0,
     accumulatedRemainingSec: 0,
-    accumulatedElapsedSec: 0
+    accumulatedElapsedSec: 0,
+    maxCombo: 0
   };
 
   launchDailyStage(0);
@@ -729,6 +730,7 @@ function launchDailyStage(idx) {
 
 async function advanceDailyTournamentStage(remSec) {
   dailySession.accumulatedRemainingSec += remSec;
+  dailySession.maxCombo = Math.max(dailySession.maxCombo || 0, activeGame?.maxCombo || 0);
   const stageElapsed = activeGame
     ? Math.max(0, typeof activeGame.elapsedSec === 'number' ? activeGame.elapsedSec : (activeGame.finalTimeSec - remSec))
     : 0;
@@ -744,6 +746,7 @@ async function advanceDailyTournamentStage(remSec) {
   clearInterval(timerInterval);
   const totalSec = dailySession.accumulatedRemainingSec;
   const totalElapsedSec = dailySession.accumulatedElapsedSec;
+  const maxCombo = dailySession.maxCombo || 0;
   const dateKey = dailySession.dateKey;
   const rewardCoins = 1500 + Math.floor(totalSec * 0.1);
 
@@ -758,6 +761,9 @@ async function advanceDailyTournamentStage(remSec) {
     saveData.dailyTournament.bestStreak = saveData.dailyTournament.streak;
   }
   saveData.dailyTournament.completedDate = dateKey;
+  const hist = new Set(Array.isArray(saveData.dailyTournament.completedDates) ? saveData.dailyTournament.completedDates : []);
+  hist.add(dateKey);
+  saveData.dailyTournament.completedDates = Array.from(hist).sort().slice(-30);
   saveData.dailyTournament.lastScoreSec = totalSec;
   saveData.dailyTournament.lastElapsedSec = totalElapsedSec;
   saveData.coins += rewardCoins;
@@ -766,8 +772,13 @@ async function advanceDailyTournamentStage(remSec) {
   lastSharePayload = {
     type: 'daily',
     dateKey,
+    diffName: '每日 3 題連戰',
     elapsedSec: totalElapsedSec,
-    streak: saveData.dailyTournament.streak
+    maxCombo,
+    starRating: 4,
+    starText: '★★★☆☆ ～ ★★★★★',
+    streak: saveData.dailyTournament.streak,
+    bestStreak: saveData.dailyTournament.bestStreak
   };
   persistSave();
 
@@ -790,7 +801,9 @@ async function advanceDailyTournamentStage(remSec) {
     <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
   `;
   const shareBtn = document.getElementById('btnShareResult');
-  if (shareBtn) shareBtn.style.display = 'inline-block';
+  const shareCardBtn = document.getElementById('btnShareCardResult');
+  if (shareBtn) shareBtn.style.display = 'inline-flex';
+  if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
   if (!activeGame?._victoryFxPlayed) {
     playSfx('win');
     burstConfetti(48);
@@ -894,6 +907,7 @@ async function startDifficultyGame(diffKey) {
 
 function initGameSession(cfg) {
   clearInterval(timerInterval);
+  if (typeof cancelMultiplayerCountdown === 'function') cancelMultiplayerCountdown();
   if (typeof stopVictoryLoopEffect === 'function') stopVictoryLoopEffect();
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   if (typeof resetBoardView === 'function') resetBoardView(false);
@@ -1161,6 +1175,10 @@ function declineTimeCapsulePrompt() {
     <div>• 已使用時間膠囊：<strong>${g.timeCapsuleUsed} / 2 次</strong></div>
     <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
   `;
+  const shareBtn = document.getElementById('btnShareResult');
+  const shareCardBtn = document.getElementById('btnShareCardResult');
+  if (shareBtn) shareBtn.style.display = 'none';
+  if (shareCardBtn) shareCardBtn.style.display = 'none';
   const nextBtn = document.getElementById('btnNextChallenge');
   nextBtn.style.display = 'inline-block';
   nextBtn.textContent = '重新挑戰 →';
@@ -1691,10 +1709,15 @@ function handlePuzzleVictory() {
       flipH: g.flipH ? 1 : 0,
       elapsedSec,
       maxCombo: g.maxCombo || 0,
-      starText: g.starText || ''
+      starRating: g.starRating || 3,
+      starText: g.starText || '',
+      streak: Number(saveData.dailyTournament?.streak || 0),
+      bestStreak: Number(saveData.dailyTournament?.bestStreak || 0)
     };
     const shareBtn = document.getElementById('btnShareResult');
-    if (shareBtn) shareBtn.style.display = 'inline-block';
+    const shareCardBtn = document.getElementById('btnShareCardResult');
+    if (shareBtn) shareBtn.style.display = 'inline-flex';
+    if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
 
     let unlockMsg = '';
     const nextMap = { beginner: 'normal', normal: 'hard', hard: 'master' };
@@ -1729,7 +1752,9 @@ function handlePuzzleVictory() {
 
   if (g.mode === 'tutorial') {
     const shareBtn = document.getElementById('btnShareResult');
+    const shareCardBtn = document.getElementById('btnShareCardResult');
     if (shareBtn) shareBtn.style.display = 'none';
+    if (shareCardBtn) shareCardBtn.style.display = 'none';
   }
   if (!g._victoryFxPlayed) {
     playSfx('win');
@@ -1770,6 +1795,7 @@ function confirmExitArena() {
 function exitToLobby(targetView = 'lobby') {
   clearInterval(timerInterval);
   clearInterval(mpSyncTimer);
+  if (typeof cancelMultiplayerCountdown === 'function') cancelMultiplayerCountdown();
   if (typeof stopVictoryLoopEffect === 'function') stopVictoryLoopEffect();
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   if (typeof resetBoardView === 'function') resetBoardView(false);
@@ -2137,7 +2163,7 @@ async function startBlitzMode(diffKey = 'beginner') {
   const bCfg = getBlitzConfig(validDiff);
   playSfx('click');
   activeGhostChallenge = null;
-  blitzSession = { diffKey: validDiff, cleared: 0, totalElapsedSec: 0 };
+  blitzSession = { diffKey: validDiff, cleared: 0, totalElapsedSec: 0, maxCombo: 0 };
   trackEvent('mode_select', { mode: 'blitz', diff: validDiff });
   if (isStartingGame) return;
   isStartingGame = true;
@@ -2181,6 +2207,7 @@ function advanceBlitzStage() {
   const bCfg = getBlitzConfig(dk);
   blitzSession.cleared += 1;
   blitzSession.totalElapsedSec += (activeGame.elapsedSec || 0);
+  blitzSession.maxCombo = Math.max(blitzSession.maxCombo || 0, activeGame.maxCombo || 0);
   const clearedStarText = activeGame.starText || '';
   const bonusSec = computeBlitzBonusSeconds(activeGame, dk);
   const newTimeLeft = Math.min(bCfg.maxCapSec, (activeGame.timeLeftSec || 0) + bonusSec);
@@ -2199,6 +2226,7 @@ function advanceBlitzStage() {
 function finishBlitzMode() {
   if (!blitzSession) return;
   clearInterval(timerInterval);
+  blitzSession.maxCombo = Math.max(blitzSession.maxCombo || 0, activeGame?.maxCombo || 0);
   const dk = blitzSession.diffKey || 'beginner';
   const cfg = DIFFICULTY_CONFIG[dk] || DIFFICULTY_CONFIG.beginner;
   const bCfg = getBlitzConfig(dk);
@@ -2227,7 +2255,12 @@ function finishBlitzMode() {
     cols: cfg.cols,
     startSec: bCfg.startSec,
     cleared,
-    best: curBest
+    best: curBest,
+    elapsedSec: blitzSession.totalElapsedSec || bCfg.startSec,
+    maxCombo: blitzSession.maxCombo || 0,
+    starText: `${cleared} 題連破`,
+    streak: Number(saveData.dailyTournament?.streak || 0),
+    bestStreak: Number(saveData.dailyTournament?.bestStreak || 0)
   };
   persistSave();
   playSfx('win');
@@ -2245,7 +2278,9 @@ function finishBlitzMode() {
     <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong>（就算 0 題也有保底累積！）</div>
   `;
   const shareBtn = document.getElementById('btnShareResult');
-  if (shareBtn) shareBtn.style.display = 'inline-block';
+  const shareCardBtn = document.getElementById('btnShareCardResult');
+  if (shareBtn) shareBtn.style.display = 'inline-flex';
+  if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
   const nextBtn = document.getElementById('btnNextChallenge');
   nextBtn.style.display = 'inline-block';
   nextBtn.textContent = `🔥 再戰 ${cfg.name} ${bCfg.startSec}s →`;
