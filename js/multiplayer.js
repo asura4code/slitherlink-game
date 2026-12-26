@@ -407,7 +407,7 @@ function copyRoomInviteLink() {
   if (!mmRoom) return;
   const baseUrl = window.location.origin + window.location.pathname;
   const inviteUrl = `${baseUrl}?room=${encodeURIComponent(mmRoom.roomCode)}`;
-  const msg = `來跟我玩一場《數迴・圍籬笆》！點連結直接進房（房號 ${mmRoom.roomCode}）：\n${inviteUrl}`;
+  const msg = `來跟我玩一場【無限數迴】圍籬笆！點連結直接進房（房號 ${mmRoom.roomCode}）：\n${inviteUrl}`;
   navigator.clipboard?.writeText(msg).catch(() => {});
   trackEvent('share_click', { type: 'room_invite', roomCode: mmRoom.roomCode });
   showToast(`🔗 已複製房間邀請連結！快貼到 LINE / Discord 吧`);
@@ -1107,9 +1107,11 @@ function finalizeMultiplayerMatch() {
     : '再接再厲，下場衝擊前四名獎金池！';
   document.getElementById('resBreakdown').innerHTML = rowsHtml;
 
+  const shareCardBtn = document.getElementById('btnShareCardResult');
+  if (shareCardBtn) shareCardBtn.style.display = 'none';
   const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-block';
-  nextBtn.textContent = '返回對戰大廳 →';
+  nextBtn.style.display = 'inline-flex';
+  nextBtn.textContent = '對戰大廳';
 
   mpMatch = null;
   document.getElementById('mpStandingsBar').classList.remove('active');

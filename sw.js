@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slitherlink-tactical-v6';
+const CACHE_NAME = 'slitherlink-tactical-v7';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -962,6 +962,7 @@ function applySmartAssistClueCell(r, c) {
   updateMyMultiplayerProgress();
   checkTutorialStepAutoAdvance();
   evaluateAfterMove(true);
+  if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
   scheduleDrawBoard();
 }
 
@@ -993,6 +994,7 @@ function commitSingleEdge(edge, targetVal, withUndo = true) {
   updateMyMultiplayerProgress();
   checkTutorialStepAutoAdvance();
   evaluateAfterMove(true);
+  if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
   scheduleDrawBoard();
   return true;
 }

@@ -659,7 +659,7 @@ async function renderShareCardCanvas(payload, ratio = '9:16') {
   c.font = `800 36px ${fontDisplay}`;
   c.textAlign = 'left';
   c.textBaseline = 'top';
-  c.fillText('無限數迴・圍籬笆', innerX + 82, headerY + 2);
+  c.fillText('【無限數迴】圍籬笆', innerX + 74, headerY + 2);
 
   c.fillStyle = p.textMuted;
   c.font = `600 24px ${fontSans}`;
@@ -917,7 +917,7 @@ async function shareGeneratedCardPng() {
         try {
           await navigator.share({
             files: [file],
-            title: '無限數迴・圍籬笆戰績卡',
+            title: '【無限數迴】圍籬笆戰績卡',
             text: caption
           });
           showToast('已開啟系統分享視窗！');
