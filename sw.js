@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slitherlink-tactical-v7';
+const CACHE_NAME = 'slitherlink-preview-polish-v1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   './css/tokens.css',
   './css/layout.css',
   './css/arena.css',
+  './js/mock-gas.js',
   './js/api.js',
   './js/audio-fx.js',
   './js/engine.js',
