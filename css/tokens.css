@@ -1,0 +1,289 @@
+/* Design tokens, themes, and base element resets */
+
+:root {
+  --bg-app: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-sub: #f8fafc;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #f59e0b;
+  --star-filled: #f59e0b;
+  --star-empty: #94a3b8;
+  --success: #10b981;
+  --danger: #ef4444;
+  --board-bg: #ffffff;
+  --board-dot: #334155;
+  --board-grid: #cbd5e1;
+  --board-line: #2563eb;
+  --board-draft: #d97706;
+  --board-cross: #94a3b8;
+  --board-clue: #1e293b;
+  --board-clue-done: #10b981;
+  --board-clue-err: #ef4444;
+  --item-reveal-line: #059669;
+  --item-reveal-node: #fbbf24;
+  --item-mine-cross: #e11d48;
+  --item-mine-bg: rgba(225, 29, 72, 0.14);
+  --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="devils_plan_neon"] {
+  --bg-app: #070b14;
+  --bg-card: #0f172a;
+  --bg-sub: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #1e293b;
+  --primary: #06b6d4;
+  --primary-hover: #0891b2;
+  --primary-soft: rgba(6, 182, 212, 0.16);
+  --accent: #fbbf24;
+  --star-filled: #fbbf24;
+  --star-empty: #64748b;
+  --success: #34d399;
+  --danger: #f87171;
+  --board-bg: #0b1120;
+  --board-dot: #64748b;
+  --board-grid: #1e293b;
+  --board-line: #00f0ff;
+  --board-draft: #fbbf24;
+  --board-cross: #475569;
+  --board-clue: #e2e8f0;
+  --board-clue-done: #34d399;
+  --board-clue-err: #fb7185;
+  --item-reveal-line: #00ff9d;
+  --item-reveal-node: #fde047;
+  --item-mine-cross: #ff4d6d;
+  --item-mine-bg: rgba(255, 77, 109, 0.22);
+  --shadow: 0 8px 28px rgba(0, 240, 255, 0.12);
+}
+
+[data-theme="pink_bubble"] {
+  --bg-app: #fadce9;
+  --bg-card: #fff7fa;
+  --bg-sub: #fce7f2;
+  --text-main: #4a0e2e;
+  --text-muted: #883961;
+  --border-color: #f4b8d4;
+  --primary: #db2777;
+  --primary-hover: #be185d;
+  --primary-soft: rgba(219, 39, 119, 0.14);
+  --accent: #f59e0b;
+  --star-filled: #d97706;
+  --star-empty: #b36b8e;
+  --success: #059669;
+  --danger: #dc2626;
+  --board-bg: #fff9fc;
+  --board-dot: #500724;
+  --board-grid: #f3bfd7;
+  --board-line: #be185d;
+  --board-draft: #d97706;
+  --board-cross: #9d5c7c;
+  --board-clue: #3b0722;
+  --board-clue-done: #059669;
+  --board-clue-err: #dc2626;
+  --item-reveal-line: #059669;
+  --item-reveal-node: #f59e0b;
+  --item-mine-cross: #e11d48;
+  --item-mine-bg: rgba(225, 29, 72, 0.14);
+  --shadow: 0 4px 16px rgba(190, 24, 93, 0.12);
+}
+
+/* New Gen Z Themes */
+[data-theme="cyber_violet"] {
+  --bg-app: #0d0618;
+  --bg-card: #180c2e;
+  --bg-sub: #251347;
+  --text-main: #f5f3ff;
+  --text-muted: #a78bfa;
+  --border-color: #3b1f6e;
+  --primary: #d946ef;
+  --primary-hover: #c026d3;
+  --primary-soft: rgba(217, 70, 239, 0.2);
+  --accent: #facc15;
+  --star-filled: #facc15;
+  --star-empty: #6d28d9;
+  --success: #4ade80;
+  --danger: #fb7185;
+  --board-bg: #120824;
+  --board-dot: #c4b5fd;
+  --board-grid: #2e1854;
+  --board-line: #f0abfc;
+  --board-draft: #facc15;
+  --board-cross: #7c3aed;
+  --board-clue: #ede9fe;
+  --board-clue-done: #4ade80;
+  --board-clue-err: #fb7185;
+  --item-reveal-line: #34d399;
+  --item-reveal-node: #facc15;
+  --item-mine-cross: #fb7185;
+  --item-mine-bg: rgba(251, 113, 133, 0.16);
+  --shadow: 0 6px 24px rgba(139, 92, 246, 0.24);
+}
+[data-theme="matcha_latte"] {
+  --bg-app: #f3f0e6;
+  --bg-card: #fcfaf4;
+  --bg-sub: #eae5d5;
+  --text-main: #2d3a2c;
+  --text-muted: #687765;
+  --border-color: #d6ceb9;
+  --primary: #4f772d;
+  --primary-hover: #3b5a22;
+  --primary-soft: #dce8cf;
+  --accent: #d4a373;
+  --star-filled: #c98a3f;
+  --star-empty: #b7b19f;
+  --success: #386641;
+  --danger: #bc4749;
+  --board-bg: #fffdf8;
+  --board-dot: #4a5748;
+  --board-grid: #ddd6c5;
+  --board-line: #386641;
+  --board-draft: #b5651d;
+  --board-cross: #a7a08d;
+  --board-clue: #2d3a2c;
+  --board-clue-done: #588157;
+  --board-clue-err: #bc4749;
+  --item-reveal-line: #2a9d8f;
+  --item-reveal-node: #e9c46a;
+  --item-mine-cross: #bc4749;
+  --item-mine-bg: rgba(188, 71, 73, 0.12);
+  --shadow: 0 4px 16px rgba(45, 58, 44, 0.08);
+}
+[data-theme="retro_terminal"] {
+  --bg-app: #030a04;
+  --bg-card: #071409;
+  --bg-sub: #0d2411;
+  --text-main: #7dff8b;
+  --text-muted: #3d9e49;
+  --border-color: #194d21;
+  --primary: #22c55e;
+  --primary-hover: #16a34a;
+  --primary-soft: rgba(34, 197, 94, 0.16);
+  --accent: #facc15;
+  --star-filled: #facc15;
+  --star-empty: #1e5c27;
+  --success: #4ade80;
+  --danger: #ff5c5c;
+  --board-bg: #040d05;
+  --board-dot: #4ade80;
+  --board-grid: #133b19;
+  --board-line: #86efac;
+  --board-draft: #facc15;
+  --board-cross: #2f7d3a;
+  --board-clue: #bbf7d0;
+  --board-clue-done: #4ade80;
+  --board-clue-err: #ff5c5c;
+  --item-reveal-line: #2dd4bf;
+  --item-reveal-node: #facc15;
+  --item-mine-cross: #ff5c5c;
+  --item-mine-bg: rgba(255, 92, 92, 0.16);
+  --shadow: 0 4px 20px rgba(34, 197, 94, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+html, body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", sans-serif;
+  background: var(--bg-app);
+  color: var(--text-main);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.25s, color 0.25s;
+  overscroll-behavior: none;
+}
+
+body.in-arena {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+button {
+  font-family: inherit;
+  color: var(--text-main);
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+}
+
+select {
+  font-family: inherit;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+/* Unified Golden Coin SVG Icon */
+.coin-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  vertical-align: -2px;
+  display: inline-block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+}
+
+/* V2 mobile guards & base input selection rules */
+
+/* ===== V2 MODERN UX, MOBILE GUARDS & JUICE ===== */
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  background-color: var(--bg-app);
+}
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+  -webkit-overflow-scrolling: touch;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  background-color: var(--bg-app);
+}
+
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
