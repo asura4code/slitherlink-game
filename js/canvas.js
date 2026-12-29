@@ -39,7 +39,6 @@ let isPanToolActive = false;
 let panDragState = null;
 let lastShadeCellKey = null;
 let shadeTargetState = 1;
-let activeTouchPoint = null;
 
 function toggleBoardPanMode() {
   isPanToolActive = !isPanToolActive;
@@ -865,39 +864,6 @@ function drawBoard() {
     ctx.stroke();
   }
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  // 6b. Anti-Occlusion Floating Touch Preview Pill for small cells
-  if (
-    activeTouchPoint &&
-    activePressEdge &&
-    !solutionRevealed &&
-    !isPinching &&
-    !isPanToolActive &&
-    metrics.cellSize * boardView.scale < 36
-  ) {
-    const curVal = getEdgeValue(activePressEdge);
-    const label = toolMode === 'cross'
-      ? (curVal === 2 ? '清除' : '打叉')
-      : (toolMode === 'cycle' ? '切換' : (curVal === 1 ? '清除' : '畫線'));
-    const pillX = Math.max(34, Math.min(width - 34, activeTouchPoint.sx));
-    const pillY = Math.max(20, activeTouchPoint.sy - 44);
-    ctx.save();
-    ctx.fillStyle = isNeon ? 'rgba(12, 24, 41, 0.94)' : 'rgba(22, 25, 34, 0.9)';
-    const pw = 52;
-    const ph = 24;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(pillX - pw / 2, pillY - ph / 2, pw, ph, 12);
-    else ctx.rect(pillX - pw / 2, pillY - ph / 2, pw, ph);
-    ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 11px "Noto Sans TC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, pillX, pillY + 0.5);
-    ctx.restore();
-  }
-
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   // 7. Victory Energy Stream Sequence
@@ -1259,10 +1225,6 @@ canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
   } catch (_) {}
 
-  if (e.pointerType === 'touch') {
-    activeTouchPoint = { sx, sy };
-  }
-
   // 1-Finger Pan mode when zoomed in
   if (isPanToolActive && boardView.scale > 1.02) {
     panDragState = {
@@ -1365,9 +1327,6 @@ canvas.addEventListener('pointermove', e => {
   const { sx, sy } = getCanvasLocalPoint(e);
   if (activePointers.has(e.pointerId)) {
     activePointers.set(e.pointerId, { sx, sy, pointerType: e.pointerType });
-  }
-  if (e.pointerType === 'touch') {
-    activeTouchPoint = { sx, sy };
   }
 
   // Handle two-finger pinch-to-zoom and drag pan
@@ -1487,7 +1446,6 @@ canvas.addEventListener('pointerup', e => {
     }
     if (activePointers.size === 0) {
       pinchCooldown = false;
-      activeTouchPoint = null;
     }
     return;
   }
@@ -1509,7 +1467,6 @@ canvas.addEventListener('pointerup', e => {
   activePressEdge = null;
   if (activePointers.size === 0) {
     pinchCooldown = false;
-    activeTouchPoint = null;
   }
   scheduleDrawBoard();
 });
@@ -1522,7 +1479,6 @@ canvas.addEventListener('pointercancel', e => {
   lastDraggedEdgeKey = null;
   lastShadeCellKey = null;
   activePressEdge = null;
-  activeTouchPoint = null;
   hoverEdge = null;
   if (activePointers.size < 2) {
     isPinching = false;
