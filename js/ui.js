@@ -1836,6 +1836,9 @@ function buildShareUrl(payload) {
   if (payload.type === 'tower') {
     return `${baseUrl}?mode=tower`;
   }
+  if (payload.type === 'multiplayer') {
+    return `${baseUrl}?mode=multiplayer`;
+  }
   if (payload.type === 'blitz') {
     const dk = payload.diffKey || 'beginner';
     return `${baseUrl}?mode=blitz&diff=${encodeURIComponent(dk)}`;
@@ -1862,6 +1865,13 @@ function buildShareText(payload) {
       `🔥 本次突破：第 ${payload.clearedFloors} 層（最高 ${payload.bestFloor} 層）`,
       `⏱️ 累計耗時：${formatSeconds(payload.elapsedSec)}`,
       `來挑戰 3 心生存爬塔 👉 ${shareUrl}`
+    ].join('\n');
+  }
+  if (payload.type === 'multiplayer') {
+    return [
+      `⚔️ 【無限數迴】圍籬笆｜多人對戰第 ${payload.myRank} 名`,
+      `🏆 房號 ${payload.roomCode || ''}（${payload.stageCount || 3} 題賽）・獎金 +${formatCompactNumber(payload.myPrize || 0)}`,
+      `開房來跟我單挑 👉 ${shareUrl}`
     ].join('\n');
   }
   if (payload.type === 'blitz') {

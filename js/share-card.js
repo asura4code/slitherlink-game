@@ -586,6 +586,22 @@ function resolvePayloadMetrics(payload) {
       nick
     };
   }
+  if (payload?.type === 'multiplayer') {
+    return {
+      modeLabel: '多人對戰結算',
+      subLabel: `房號 ${payload.roomCode || '—'}・${payload.stageCount || 3} 題賽`,
+      starLabel: `第 ${payload.myRank || 1} 名`,
+      starSub: `獎金 +${formatCompactNumber(payload.myPrize || 0)} 金幣`,
+      primaryLabel: '總獎金池',
+      primaryValue: `${formatCompactNumber(payload.prizePool || 0)} 幣`,
+      comboValue: `#${payload.myRank || 1}`,
+      streakValue: `${streak} 天`,
+      streakSub: `最佳 ${bestStreak} 天`,
+      seedStr: `MP_${payload.roomCode || 'ROOM'}`,
+      ranked: Array.isArray(payload.ranked) ? payload.ranked : [],
+      nick
+    };
+  }
   return {
     modeLabel: '單機邏輯破關',
     subLabel: `${payload?.diffName || '入門'} ${payload?.rows || 5}×${payload?.cols || 5}`,
@@ -599,6 +615,80 @@ function resolvePayloadMetrics(payload) {
     seedStr: `${payload?.puzzleId || 'solo'}_${payload?.rows || 5}_${payload?.elapsedSec || 0}`,
     nick
   };
+}
+
+function drawMultiplayerPodiumOnCard(c, box, ranked, p, fontDisplay, fontSans) {
+  c.save();
+  drawRoundedRectPath(c, box.x, box.y, box.w, box.h, 34);
+  c.fillStyle = p.boardBg;
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = p.border;
+  c.stroke();
+
+  c.textAlign = 'center';
+  c.textBaseline = 'top';
+  c.fillStyle = p.textMuted;
+  c.font = `700 26px ${fontSans}`;
+  c.fillText('最終頒獎台 TOP 3', box.x + box.w / 2, box.y + 34);
+
+  const slots = [];
+  if (ranked[1]) slots.push({ rank: 2, entry: ranked[1], col: 0, hRatio: 0.42, color: '#94a3b8' });
+  if (ranked[0]) slots.push({ rank: 1, entry: ranked[0], col: 1, hRatio: 0.56, color: p.accent });
+  if (ranked[2]) slots.push({ rank: 3, entry: ranked[2], col: 2, hRatio: 0.32, color: '#d97706' });
+
+  const colCount = 3;
+  const colGap = 24;
+  const padX = 48;
+  const usableW = box.w - padX * 2 - colGap * (colCount - 1);
+  const colW = usableW / colCount;
+  const baseY = box.y + box.h - 42;
+  const maxPillarH = box.h - 210;
+
+  slots.forEach(s => {
+    const cx = box.x + padX + s.col * (colW + colGap) + colW / 2;
+    const pillarH = Math.round(maxPillarH * s.hRatio);
+    const pillarY = baseY - pillarH;
+
+    drawRoundedRectPath(c, cx - colW / 2, pillarY, colW, pillarH, 20);
+    c.fillStyle = s.rank === 1 ? p.primary : p.bgSub;
+    c.fill();
+    c.strokeStyle = s.color;
+    c.lineWidth = s.rank === 1 ? 4 : 3;
+    c.stroke();
+
+    c.fillStyle = s.rank === 1 ? '#ffffff' : p.textMain;
+    c.font = `800 58px ${fontDisplay}`;
+    c.textBaseline = 'middle';
+    c.fillText(String(s.rank), cx, pillarY + pillarH / 2 - 14);
+
+    c.font = `700 22px ${fontSans}`;
+    c.fillStyle = s.rank === 1 ? 'rgba(255,255,255,0.9)' : p.textMuted;
+    c.fillText(`剩 ${formatSeconds(s.entry.remainingSec || 0)}`, cx, pillarY + pillarH / 2 + 30);
+
+    // Avatar orb above pillar
+    const avY = pillarY - 52;
+    c.beginPath();
+    c.arc(cx, avY, 34, 0, Math.PI * 2);
+    c.fillStyle = s.entry.isMe ? p.primary : p.bgCard;
+    c.fill();
+    c.lineWidth = 4;
+    c.strokeStyle = s.color;
+    c.stroke();
+    c.fillStyle = s.entry.isMe ? '#ffffff' : p.textMain;
+    c.font = `800 30px ${fontDisplay}`;
+    const ini = String(s.entry.name || '玩').trim().slice(0, 1).toUpperCase();
+    c.fillText(ini, cx, avY + 1);
+
+    // Name label
+    const nm = String(s.entry.name || '選手').slice(0, 8);
+    c.fillStyle = s.entry.isMe ? p.primary : p.textMain;
+    c.font = `700 23px ${fontSans}`;
+    c.textBaseline = 'bottom';
+    c.fillText(nm + (s.entry.isMe ? ' (你)' : ''), cx, avY - 40);
+  });
+
+  c.restore();
 }
 
 async function renderShareCardCanvas(payload, ratio = '9:16') {
@@ -704,7 +794,7 @@ async function renderShareCardCanvas(payload, ratio = '9:16') {
   c.fillText(info.subLabel, innerX, titleY);
 
   // Spoiler-free badge
-  const spText = '無劇透戰績圖卡';
+  const spText = payload?.type === 'multiplayer' ? '多人派對戰報' : '無劇透戰績圖卡';
   c.font = `700 24px ${fontSans}`;
   const spW = c.measureText(spText).width + 36;
   const spX = innerX + innerW - spW;
@@ -716,10 +806,14 @@ async function renderShareCardCanvas(payload, ratio = '9:16') {
   c.textBaseline = 'middle';
   c.fillText(spText, spX + spW / 2, titleY + (isStory ? 31 : 27));
 
-  // Abstract Spoiler-Free Loop Silhouette Centerpiece
+  // Centerpiece: Multiplayer Podium OR Abstract Spoiler-Free Loop
   const loopY = titleY + (isStory ? 96 : 64);
   const loopH = isStory ? 620 : 380;
-  drawAbstractSpoilerFreeLoop(c, { x: innerX, y: loopY, w: innerW, h: loopH }, info.seedStr, p);
+  if (payload?.type === 'multiplayer' && Array.isArray(info.ranked) && info.ranked.length > 0) {
+    drawMultiplayerPodiumOnCard(c, { x: innerX, y: loopY, w: innerW, h: loopH }, info.ranked, p, fontDisplay, fontSans);
+  } else {
+    drawAbstractSpoilerFreeLoop(c, { x: innerX, y: loopY, w: innerW, h: loopH }, info.seedStr, p);
+  }
 
   // 4 Metric Tiles (2x2 Grid)
   const gridY = loopY + loopH + (isStory ? 48 : 30);
@@ -728,9 +822,9 @@ async function renderShareCardCanvas(payload, ratio = '9:16') {
   const tileH = isStory ? 186 : 144;
 
   const tiles = [
-    { label: '難度星等', value: info.starLabel, sub: info.starSub, accent: p.accent, isFlame: false },
+    { label: payload?.type === 'multiplayer' ? '對戰名次' : '難度星等', value: info.starLabel, sub: info.starSub, accent: p.accent, isFlame: false },
     { label: info.primaryLabel, value: info.primaryValue, sub: '台灣標準計時', accent: p.primary, isFlame: false },
-    { label: '最高連擊', value: info.comboValue, sub: '五聲音階連鎖', accent: p.success, isFlame: false },
+    { label: payload?.type === 'multiplayer' ? '本局順位' : '最高連擊', value: info.comboValue, sub: payload?.type === 'multiplayer' ? '同題競速對決' : '五聲音階連鎖', accent: p.success, isFlame: false },
     { label: '每日連勝', value: info.streakValue, sub: info.streakSub, accent: p.coinText, isFlame: true }
   ];
 
@@ -769,7 +863,7 @@ async function renderShareCardCanvas(payload, ratio = '9:16') {
     c.fillText(tile.sub, tx + 28, ty + tileH - (isStory ? 44 : 34));
   });
 
-  // Footer Challenge Strip with real Scannable QR Code
+  // Footer Challenge Strip with Player Cosmetics (Frame + Badges) & Scannable QR Code
   const qrSize = isStory ? 252 : 216;
   const footH = qrSize + 40;
   const footY = cardY + cardH - footH - (isStory ? 54 : 42);
@@ -785,28 +879,90 @@ async function renderShareCardCanvas(payload, ratio = '9:16') {
   const qrY = footY + 20;
   drawQrOnCanvas(c, qrMatrix, qrX, qrY, qrSize);
 
-  const ftx = innerX + 32;
-  const maxTextW = qrX - ftx - 24;
+  const activeFrameKey = (typeof saveData !== 'undefined' && saveData.cosmetics?.activeFrame) || 'none';
+  const frameMeta = typeof getFrameStyleMeta === 'function' ? getFrameStyleMeta(activeFrameKey) : { ringColor: p.primary };
+  const equippedBadges = (typeof saveData !== 'undefined' && Array.isArray(saveData.cosmetics?.equippedBadges))
+    ? saveData.cosmetics.equippedBadges.slice(0, 3)
+    : [];
+
+  // Framed avatar badge on footer left
+  const avRadius = isStory ? 34 : 28;
+  const avCx = innerX + 32 + avRadius;
+  const avCy = footY + (isStory ? 72 : 58);
+  c.save();
+  c.beginPath();
+  c.arc(avCx, avCy, avRadius, 0, Math.PI * 2);
+  c.fillStyle = p.primary;
+  c.fill();
+  if (activeFrameKey !== 'none') {
+    c.lineWidth = 6;
+    c.strokeStyle = frameMeta.ringColor || p.accent;
+    c.stroke();
+    if (activeFrameKey === 'prism_crown') {
+      c.beginPath();
+      c.arc(avCx, avCy, avRadius + 6, 0, Math.PI * 2);
+      c.lineWidth = 2.5;
+      c.strokeStyle = '#00d4e6';
+      c.stroke();
+    }
+  }
+  c.fillStyle = '#ffffff';
+  c.font = `800 ${isStory ? 30 : 25}px ${fontDisplay}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(String(info.nick || '玩').slice(0, 1).toUpperCase(), avCx, avCy + 1);
+  c.restore();
+
+  const ftx = avCx + avRadius + 20;
+  const maxTextW = qrX - ftx - 20;
   c.textAlign = 'left';
   c.textBaseline = 'top';
   c.fillStyle = p.textMuted;
-  c.font = `600 ${isStory ? 24 : 21}px ${fontSans}`;
-  c.fillText('挑戰者', ftx, footY + (isStory ? 40 : 30));
+  c.font = `600 ${isStory ? 22 : 19}px ${fontSans}`;
+  c.fillText('挑戰者', ftx, footY + (isStory ? 36 : 26));
 
   c.fillStyle = p.textMain;
-  c.font = `800 ${isStory ? 40 : 34}px ${fontDisplay}`;
-  const nickTrim = info.nick.length > 12 ? `${info.nick.slice(0, 12)}…` : info.nick;
-  c.fillText(nickTrim, ftx, footY + (isStory ? 74 : 60), maxTextW);
+  c.font = `800 ${isStory ? 38 : 32}px ${fontDisplay}`;
+  const nickTrim = info.nick.length > 10 ? `${info.nick.slice(0, 10)}…` : info.nick;
+  c.fillText(nickTrim, ftx, footY + (isStory ? 66 : 52), maxTextW);
 
+  // Equipped badge chips row
+  const badgeStartX = innerX + 32;
+  let badgeX = badgeStartX;
+  const badgeY = footY + (isStory ? 132 : 108);
+  if (equippedBadges.length > 0 && typeof getAchievementMeta === 'function') {
+    c.font = `700 ${isStory ? 19 : 16}px ${fontSans}`;
+    equippedBadges.forEach(bid => {
+      const bm = getAchievementMeta(bid);
+      if (!bm) return;
+      const bText = bm.name.slice(0, 4);
+      const bw = c.measureText(bText).width + 24;
+      if (badgeX + bw > qrX - 18) return;
+      drawRoundedRectPath(c, badgeX, badgeY, bw, isStory ? 34 : 28, 16);
+      c.fillStyle = p.bgCard;
+      c.fill();
+      c.strokeStyle = p.primary;
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.fillStyle = p.primary;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(bText, badgeX + bw / 2, badgeY + (isStory ? 17 : 14));
+      badgeX += bw + 10;
+    });
+  }
+
+  c.textAlign = 'left';
+  c.textBaseline = 'top';
   c.fillStyle = p.primary;
-  c.font = `700 ${isStory ? 26 : 22}px ${fontSans}`;
-  c.fillText('掃描 QR 立即挑戰同題', ftx, footY + (isStory ? 142 : 118), maxTextW);
+  c.font = `700 ${isStory ? 24 : 20}px ${fontSans}`;
+  c.fillText('掃描 QR 立即挑戰', badgeStartX, footY + footH - (isStory ? 96 : 80), qrX - badgeStartX - 18);
 
   c.fillStyle = p.textMuted;
-  c.font = `500 ${isStory ? 20 : 18}px ${fontSans}`;
+  c.font = `500 ${isStory ? 19 : 17}px ${fontSans}`;
   const shortUrl = challengeUrl.replace(/^https?:\/\//, '');
-  const displayUrl = shortUrl.length > 36 ? `${shortUrl.slice(0, 36)}…` : shortUrl;
-  c.fillText(displayUrl, ftx, footY + footH - (isStory ? 62 : 52), maxTextW);
+  const displayUrl = shortUrl.length > 34 ? `${shortUrl.slice(0, 34)}…` : shortUrl;
+  c.fillText(displayUrl, badgeStartX, footY + footH - (isStory ? 56 : 46), qrX - badgeStartX - 18);
 
   return { canvas: outCanvas, url: challengeUrl, caption };
 }

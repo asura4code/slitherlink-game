@@ -600,10 +600,70 @@ async function hostStartMultiplayerMatch() {
   await beginMultiplayerMatchFromRoom(mmRoom);
 }
 
+const MP_REACTIONS = [
+  { id: 'gg', text: '漂亮！', icon: 'sparkles' },
+  { id: 'sweat', text: '卡關了…', icon: 'hourglass' },
+  { id: 'fire', text: '連擊中！', icon: 'flame' },
+  { id: 'rush', text: '衝刺！', icon: 'zap' },
+  { id: 'wow', text: '好快！', icon: 'bolt' },
+  { id: 'clap', text: '佩服！', icon: 'award' }
+];
+
+let lastMpRoomConfig = null;
+let mpRematchPollTimer = null;
+let mpLastReactionSentAt = 0;
+
+function renderMpStickerPopoverContent() {
+  const pop = document.getElementById('mpStickerPopover');
+  if (!pop) return;
+  pop.innerHTML = MP_REACTIONS.map(r => `
+    <button type="button" class="mp-sticker-btn" onclick="sendMultiplayerReaction('${r.id}')">
+      ${uiIcon(r.icon, 13)}<span>${escapeHtml(r.text)}</span>
+    </button>
+  `).join('');
+}
+
+function toggleMpStickerPopover() {
+  const pop = document.getElementById('mpStickerPopover');
+  if (!pop) return;
+  if (!pop.innerHTML.trim()) renderMpStickerPopoverContent();
+  pop.classList.toggle('active');
+}
+
+function sendMultiplayerReaction(reactionId) {
+  if (!mpMatch || !activeGame || activeGame.mode !== 'multiplayer') return;
+  const now = Date.now();
+  if (now - mpLastReactionSentAt < 3000) {
+    showToast('貼圖冷卻中（請稍候 3 秒）');
+    return;
+  }
+  const spec = MP_REACTIONS.find(r => r.id === reactionId);
+  const me = mpMatch.participants.find(p => p.isMe);
+  if (!spec || !me) return;
+  mpLastReactionSentAt = now;
+  me.reaction = { id: spec.id, text: spec.text, ts: now };
+  const pop = document.getElementById('mpStickerPopover');
+  if (pop) pop.classList.remove('active');
+  playSfx('click');
+  triggerHaptic(8);
+  renderMultiplayerStandings();
+  syncMultiplayerProgressNow();
+}
+
+function emitBotReaction(bot, reactionId) {
+  const spec = MP_REACTIONS.find(r => r.id === reactionId);
+  if (!spec || !bot) return;
+  bot.reaction = { id: spec.id, text: spec.text, ts: Date.now() };
+}
+
 async function beginMultiplayerMatchFromRoom(roomObj) {
+  if (mpRematchPollTimer) {
+    clearInterval(mpRematchPollTimer);
+    mpRematchPollTimer = null;
+  }
   const stages = roomObj.stages || parseStagesFromFormatKey(roomObj.formatKey);
   const prizePool = computeStagesPrizePool(stages);
-  const activeSlots = roomObj.slots.filter(Boolean);
+  const activeSlots = (roomObj.slots || []).filter(Boolean);
 
   const sharedRng = hashStringToSeed(roomObj.matchSeed);
   await ensurePuzzleBanksLoaded(stages.map(st => st.diffKey));
@@ -623,20 +683,25 @@ async function beginMultiplayerMatchFromRoom(roomObj) {
       stageProgressPct: 0,
       accumulatedRemainingSec: 0,
       finishedAll: false,
+      reaction: null,
       botStepTimer: 0,
       botNextStepSec: 2.0,
       botStallSec: 0
     };
   });
 
-  document.getElementById('matchmakingCard').style.display = 'none';
+  const mmCard = document.getElementById('matchmakingCard');
+  if (mmCard) mmCard.style.display = 'none';
   const roomCode = roomObj.roomCode;
-  const isHost = roomObj.isHost;
+  const isHost = Boolean(roomObj.isHost);
   mmRoom = null;
 
   mpMatch = {
     roomCode,
     isHost,
+    formatKey: roomObj.formatKey,
+    matchSeed: roomObj.matchSeed,
+    initialSlots: activeSlots.map(s => ({ ...s, stageIdx: 0, stageProgressPct: 0, accumulatedRemainingSec: 0, finishedAll: false, reaction: null })),
     stages,
     prizePool,
     puzzles,
@@ -644,6 +709,7 @@ async function beginMultiplayerMatchFromRoom(roomObj) {
     hintsRemaining: 2
   };
 
+  renderMpStickerPopoverContent();
   startMultiplayerProgressSync();
   launchMultiplayerStage(0, true);
 }
@@ -733,6 +799,9 @@ async function syncMultiplayerProgressNow() {
   const me = mpMatch.participants.find(p => p.isMe);
   if (!me) return;
 
+  const now = Date.now();
+  const myReaction = (me.reaction && now - Number(me.reaction.ts || 0) < 4500) ? me.reaction : null;
+
   const botUpdates = mpMatch.isHost
     ? mpMatch.participants.filter(p => p.isBot).map(b => ({
         id: b.id,
@@ -740,7 +809,8 @@ async function syncMultiplayerProgressNow() {
         stageIdx: b.stageIdx,
         stageProgressPct: b.stageProgressPct,
         accumulatedRemainingSec: b.accumulatedRemainingSec,
-        finishedAll: b.finishedAll
+        finishedAll: b.finishedAll,
+        reaction: (b.reaction && now - Number(b.reaction.ts || 0) < 4500) ? b.reaction : null
       }))
     : null;
 
@@ -753,7 +823,8 @@ async function syncMultiplayerProgressNow() {
       stageIdx: me.stageIdx,
       stageProgressPct: me.stageProgressPct,
       accumulatedRemainingSec: me.accumulatedRemainingSec,
-      finishedAll: me.finishedAll
+      finishedAll: me.finishedAll,
+      reaction: myReaction
     },
     botUpdates
   }, true);
@@ -771,6 +842,9 @@ async function syncMultiplayerProgressNow() {
       localP.stageProgressPct = Number(remoteSlot.stageProgressPct) || 0;
       localP.accumulatedRemainingSec = Number(remoteSlot.accumulatedRemainingSec) || 0;
       localP.finishedAll = Boolean(remoteSlot.finishedAll);
+      if (remoteSlot.reaction && remoteSlot.reaction.ts) {
+        localP.reaction = remoteSlot.reaction;
+      }
     }
     renderMultiplayerStandings();
     checkMultiplayerAllFinished();
@@ -841,6 +915,7 @@ function stepBotsSimulation() {
       if (bot.stageProgressPct > 20 && bot.stageProgressPct < 90 && Math.random() < bot.mistakeRate) {
         bot.stageProgressPct = Math.max(10, bot.stageProgressPct - Math.floor(6 + Math.random() * 8));
         bot.botStallSec = Math.floor(bot.minStall + Math.random() * (bot.maxStall - bot.minStall + 1));
+        if (Math.random() < 0.45) emitBotReaction(bot, 'sweat');
         continue;
       }
 
@@ -861,8 +936,10 @@ function stepBotsSimulation() {
         if (bot.stageIdx + 1 < totalStages) {
           bot.stageIdx++;
           bot.stageProgressPct = 0;
+          if (Math.random() < 0.5) emitBotReaction(bot, Math.random() < 0.5 ? 'fire' : 'rush');
         } else {
           bot.finishedAll = true;
+          emitBotReaction(bot, 'gg');
         }
       }
     }
@@ -913,6 +990,7 @@ function renderMultiplayerStandings() {
     ? 'repeat(2, 1fr)'
     : `repeat(${Math.min(3, count)}, 1fr)`;
   const totalStages = mpMatch.puzzles.length;
+  const now = Date.now();
 
   const sorted = [...mpMatch.participants].sort((a, b) => {
     if (a.finishedAll !== b.finishedAll) return a.finishedAll ? -1 : 1;
@@ -924,8 +1002,12 @@ function renderMultiplayerStandings() {
   bar.innerHTML = sorted.map((p, idx) => {
     const stageText = p.finishedAll ? '已完賽' : `第${p.stageIdx + 1}/${totalStages}題`;
     const pct = p.finishedAll ? 100 : p.stageProgressPct;
+    const bubbleHtml = (p.reaction && now - Number(p.reaction.ts || 0) < 4200)
+      ? `<span class="mp-reaction-bubble">${escapeHtml(p.reaction.text)}</span>`
+      : '';
     return `
       <div class="mp-racer ${p.isMe ? 'is-me' : ''} ${p.finishedAll ? 'finished' : ''}">
+        ${bubbleHtml}
         <div class="mp-racer-top">
           <span class="mp-racer-name">#${idx + 1} ${escapeHtml(p.name)}</span>
           <span style="color:var(--primary); flex-shrink:0;">${stageText}</span>
@@ -977,12 +1059,12 @@ function useMultiplayerEmergencyHint() {
   updateTimerUI();
   updateMyMultiplayerProgress();
   drawBoard();
-  showToast('🚨 已揭示並鎖定 1 條確定邊（扣除剩餘時間 30 秒）');
+  showToast('已揭示並鎖定 1 條確定邊（扣除剩餘時間 30 秒）');
 }
 
 function skipMultiplayerStage() {
   if (!mpMatch || !activeGame || activeGame.mode !== 'multiplayer' || activeGame.isPaused || mpCountdownActive) return;
-  showToast('⏭ 已放棄此題（本題剩餘秒數記為 0）');
+  showToast('已放棄此題（本題剩餘秒數記為 0）');
   advanceMultiplayerPlayerStage(0);
 }
 
@@ -992,7 +1074,7 @@ function advanceMultiplayerPlayerStage(earnedRemainingSec) {
   const nextStage = me.stageIdx + 1;
 
   if (nextStage < mpMatch.puzzles.length) {
-    showToast(`✅ 本題剩餘 ${formatSeconds(earnedRemainingSec)}！進入第 ${nextStage + 1}/${mpMatch.puzzles.length} 題`);
+    showToast(`本題剩餘 ${formatSeconds(earnedRemainingSec)}！進入第 ${nextStage + 1}/${mpMatch.puzzles.length} 題`);
     syncMultiplayerProgressNow();
     launchMultiplayerStage(nextStage);
   } else {
@@ -1034,6 +1116,7 @@ function fastForwardBotsFinish() {
     }
     bot.finishedAll = true;
     bot.stageProgressPct = 100;
+    emitBotReaction(bot, 'gg');
   }
   renderMultiplayerStandings();
   checkMultiplayerAllFinished();
@@ -1046,10 +1129,116 @@ function checkMultiplayerAllFinished() {
   }
 }
 
+async function requestMultiplayerRematch() {
+  const modal = document.getElementById('resultModal');
+  if (modal) modal.classList.remove('active');
+  if (!lastMpRoomConfig) {
+    exitToLobby('multiplayer');
+    return;
+  }
+  const newSeed = `REMATCH_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const cfg = lastMpRoomConfig;
+
+  if (!getGasUrl()) {
+    await beginMultiplayerMatchFromRoom({
+      roomCode: cfg.roomCode,
+      isHost: true,
+      formatKey: cfg.formatKey,
+      matchSeed: newSeed,
+      stages: cfg.stages,
+      slots: cfg.slots
+    });
+    showToast('已開始新一局 AI 再戰');
+    return;
+  }
+
+  if (cfg.isHost) {
+    const res = await postToGas({
+      action: 'rematchRoom',
+      roomCode: cfg.roomCode,
+      playerUUID: saveData.playerUUID,
+      newSeed
+    }, false);
+    if (res && res.status === 'ok' && res.room) {
+      await beginMultiplayerMatchFromRoom({
+        ...res.room,
+        isHost: true,
+        stages: cfg.stages,
+        slots: normalizeSixSlots(res.room.slots)
+      });
+      showToast('已同房重開再戰');
+      return;
+    }
+    // Graceful fallback when running against v1 GAS
+    const fallbackCode = String(Math.floor(10000 + Math.random() * 90000));
+    const fallbackSlots = normalizeSixSlots(cfg.slots);
+    const createRes = await postToGas({
+      action: 'createRoom',
+      roomCode: fallbackCode,
+      hostUUID: saveData.playerUUID,
+      hostName: saveData.nickname || '房主',
+      formatKey: cfg.formatKey,
+      matchSeed: newSeed,
+      stages: cfg.stages,
+      slots: fallbackSlots
+    }, false);
+    if (createRes && createRes.status === 'ok') {
+      await postToGas({
+        action: 'startRoomMatch',
+        roomCode: fallbackCode,
+        hostUUID: saveData.playerUUID,
+        slots: fallbackSlots
+      }, true);
+    }
+    showToast('已建立新房間供再戰');
+    await beginMultiplayerMatchFromRoom({
+      roomCode: fallbackCode,
+      isHost: true,
+      formatKey: cfg.formatKey,
+      matchSeed: newSeed,
+      stages: cfg.stages,
+      slots: fallbackSlots
+    });
+    return;
+  }
+
+  // Guest polls for host rematch
+  showToast('已送出再戰意願，等待房主開局...');
+  let tries = 0;
+  clearInterval(mpRematchPollTimer);
+  mpRematchPollTimer = setInterval(async () => {
+    tries++;
+    if (tries > 15) {
+      clearInterval(mpRematchPollTimer);
+      mpRematchPollTimer = null;
+      showToast('等待房主再戰逾時，返回對戰大廳');
+      exitToLobby('multiplayer');
+      return;
+    }
+    try {
+      const res = await fetchRoomFromGas(cfg.roomCode);
+      if (res && res.status === 'ok' && res.room && res.room.status === 'playing' && res.room.matchSeed && res.room.matchSeed !== cfg.matchSeed) {
+        clearInterval(mpRematchPollTimer);
+        mpRematchPollTimer = null;
+        await beginMultiplayerMatchFromRoom({
+          ...res.room,
+          isHost: false,
+          stages: res.room.stages || cfg.stages,
+          slots: normalizeSixSlots(res.room.slots)
+        });
+      }
+    } catch (_) {}
+  }, 2000);
+}
+
 function finalizeMultiplayerMatch() {
   clearInterval(timerInterval);
   clearInterval(mpSyncTimer);
   document.getElementById('mpWaitingShield').classList.remove('active');
+  const stickerWrap = document.getElementById('mpStickerWrap');
+  if (stickerWrap) stickerWrap.style.display = 'none';
+  const stickerPop = document.getElementById('mpStickerPopover');
+  if (stickerPop) stickerPop.classList.remove('active');
 
   if (mpMatch && getGasUrl()) {
     const me = mpMatch.participants.find(p => p.isMe);
@@ -1086,8 +1275,42 @@ function finalizeMultiplayerMatch() {
 
   const myRank = ranked.findIndex(p => p.isMe) + 1;
   const myPrize = Math.round(pool * (shares[myRank - 1] || 0));
+  const stageCount = mpMatch.puzzles.length;
+  const roomCode = mpMatch.roomCode;
+
+  lastMpRoomConfig = {
+    roomCode: mpMatch.roomCode,
+    isHost: mpMatch.isHost,
+    stages: mpMatch.stages,
+    formatKey: mpMatch.formatKey,
+    matchSeed: mpMatch.matchSeed,
+    slots: mpMatch.initialSlots || mpMatch.participants.map(p => ({ ...p }))
+  };
+
   saveData.coins += myPrize;
+  addPlayerXp(myRank === 1 ? 65 : 35);
   persistSave();
+
+  if (typeof recordProgressionEvent === 'function') {
+    recordProgressionEvent('mp_finish', { rank: myRank, playerCount: ranked.length });
+  }
+
+  lastSharePayload = {
+    type: 'multiplayer',
+    roomCode,
+    stageCount,
+    myRank,
+    myPrize,
+    prizePool: pool,
+    ranked: ranked.slice(0, 3).map((p, i) => ({
+      rank: i + 1,
+      name: p.name,
+      isMe: p.isMe,
+      remainingSec: p.accumulatedRemainingSec
+    })),
+    streak: Number(saveData.dailyTournament?.streak || 0),
+    bestStreak: Number(saveData.dailyTournament?.bestStreak || 0)
+  };
 
   const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣'];
   const rowsHtml = ranked.map((p, idx) => {
@@ -1095,29 +1318,37 @@ function finalizeMultiplayerMatch() {
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; ${p.isMe ? 'color:var(--primary); font-weight:800;' : ''}">
         <span>${medals[idx] || `#${idx + 1}`} ${escapeHtml(p.name)} ${p.isMe ? '(你)' : ''}</span>
-        <span>累計剩餘 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${formatCompactNumber(prize)} ${COIN_SVG})</span>
+        <span class="tabular-num">剩 <strong>${formatSeconds(p.accumulatedRemainingSec)}</strong> (+${formatCompactNumber(prize)} ${COIN_SVG})</span>
       </div>
     `;
   }).join('');
 
-  document.getElementById('resEmoji').innerHTML = uiIcon(myRank === 1 ? 'crown' : 'medal', 32);
-  document.getElementById('resTitle').textContent = `自訂 ${mpMatch.puzzles.length} 題賽・第 ${myRank} 名！`;
-  document.getElementById('resSubtitle').textContent = myPrize > 0
-    ? `恭喜獲得獎金池分紅 +${formatCompactNumber(myPrize)} 金幣！`
-    : '再接再厲，下場衝擊前四名獎金池！';
-  document.getElementById('resBreakdown').innerHTML = rowsHtml;
-
-  const shareCardBtn = document.getElementById('btnShareCardResult');
-  if (shareCardBtn) shareCardBtn.style.display = 'none';
-  const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-flex';
-  nextBtn.textContent = '對戰大廳';
+  if (typeof renderResultModalKpi === 'function') {
+    renderResultModalKpi({
+      icon: myRank === 1 ? 'crown' : 'medal',
+      title: `自訂 ${stageCount} 題賽・第 ${myRank} 名`,
+      subtitle: myPrize > 0
+        ? `獲得獎金池分紅 +${formatCompactNumber(myPrize)} 金幣`
+        : '再接再厲，下場衝擊前四名獎金池',
+      kpis: [
+        { label: '本局名次', value: `#${myRank}`, tone: 'primary' },
+        { label: '總獎金池', value: formatCompactNumber(pool) },
+        { label: '獲得獎金', value: `+${formatCompactNumber(myPrize)}`, tone: 'accent' }
+      ],
+      xpEarned: myRank === 1 ? 65 : 35,
+      detailsHtml: rowsHtml,
+      showShare: true,
+      primaryText: '一鍵再戰',
+      onPrimary: requestMultiplayerRematch,
+      secondaryText: '對戰大廳',
+      onSecondary: () => {
+        document.getElementById('resultModal').classList.remove('active');
+        exitToLobby('multiplayer');
+      }
+    });
+  }
 
   mpMatch = null;
   document.getElementById('mpStandingsBar').classList.remove('active');
   document.getElementById('resultModal').classList.add('active');
-  nextBtn.onclick = () => {
-    document.getElementById('resultModal').classList.remove('active');
-    exitToLobby('multiplayer');
-  };
 }

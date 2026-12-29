@@ -402,7 +402,8 @@ let cloudCache = {
   globalScores: [],
   weeklyScores: [],
   dailyScores: [],
-  blitzScores: []
+  blitzScores: [],
+  towerScores: []
 };
 let selectedLbDiff = 'beginner';
 let selectedLbType = 'weekly';
@@ -644,6 +645,7 @@ async function syncCloudLeaderboards(showNotify = false) {
       cloudCache.weeklyScores = data.weeklyScores || [];
       cloudCache.dailyScores = data.dailyScores || [];
       cloudCache.blitzScores = data.blitzScores || [];
+      cloudCache.towerScores = data.towerScores || [];
       updateCloudBadgeUI('online');
       renderCloudLeaderboardTable();
       renderDailyTournamentView();
@@ -667,6 +669,19 @@ const MIN_ELAPSED_SEC_BY_DIFF = {
   master: 45
 };
 
+async function uploadTowerStatToCloud(bestFloor, bestElapsedSec = 0) {
+  if (!getGasUrl() || bestFloor <= 0) return;
+  await postToGas({
+    action: 'submitTowerScore',
+    playerUUID: saveData.playerUUID,
+    nickname: saveData.nickname || '圍籬挑戰者',
+    bestFloor: Math.max(0, Math.floor(Number(bestFloor) || 0)),
+    bestElapsedSec: Math.max(0, Math.floor(Number(bestElapsedSec) || 0)),
+    avatarFrame: saveData.cosmetics?.activeFrame || 'none',
+    badges: (saveData.cosmetics?.equippedBadges || []).slice(0, 3)
+  }, true);
+}
+
 async function uploadBlitzStatToCloud(diffKey, bestCleared) {
   if (!getGasUrl() || bestCleared <= 0) return;
   await postToGas({
@@ -674,7 +689,9 @@ async function uploadBlitzStatToCloud(diffKey, bestCleared) {
     playerUUID: saveData.playerUUID,
     nickname: saveData.nickname || '圍籬挑戰者',
     difficulty: diffKey,
-    bestCleared: Number(bestCleared) || 0
+    bestCleared: Number(bestCleared) || 0,
+    avatarFrame: saveData.cosmetics?.activeFrame || 'none',
+    badges: (saveData.cosmetics?.equippedBadges || []).slice(0, 3)
   }, true);
 }
 
@@ -706,7 +723,9 @@ async function uploadSoloStatToCloud(diffKey, runElapsedSec = null) {
     totalElapsedSec: st.totalElapsedSec || 0,
     avgElapsedSec,
     bestElapsedSec,
-    runElapsedSec: typeof runElapsedSec === 'number' ? Math.round(runElapsedSec) : null
+    runElapsedSec: typeof runElapsedSec === 'number' ? Math.round(runElapsedSec) : null,
+    avatarFrame: saveData.cosmetics?.activeFrame || 'none',
+    badges: (saveData.cosmetics?.equippedBadges || []).slice(0, 3)
   });
 }
 
