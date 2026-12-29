@@ -680,12 +680,13 @@ function drawMultiplayerPodiumOnCard(c, box, ranked, p, fontDisplay, fontSans) {
     const ini = String(s.entry.name || '玩').trim().slice(0, 1).toUpperCase();
     c.fillText(ini, cx, avY + 1);
 
-    // Name label
-    const nm = String(s.entry.name || '選手').slice(0, 8);
+    // Name label (clamped to column width to avoid clipping)
+    const rawName = String(s.entry.name || '選手').replace(/\[.*\]$/, '').trim();
+    const nm = rawName.length > 7 ? `${rawName.slice(0, 6)}…` : rawName;
     c.fillStyle = s.entry.isMe ? p.primary : p.textMain;
-    c.font = `700 23px ${fontSans}`;
+    c.font = `700 22px ${fontSans}`;
     c.textBaseline = 'bottom';
-    c.fillText(nm + (s.entry.isMe ? ' (你)' : ''), cx, avY - 40);
+    c.fillText(nm + (s.entry.isMe ? ' (你)' : ''), cx, avY - 40, colW + 12);
   });
 
   c.restore();

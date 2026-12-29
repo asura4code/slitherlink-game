@@ -2398,6 +2398,7 @@ body.in-arena .toast {
 .lb-type-scroll {
   overflow-x: auto;
   flex-wrap: nowrap;
+  justify-content: flex-start;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -2418,6 +2419,10 @@ body.in-arena .toast {
   gap: 12px;
   border-color: rgba(45, 91, 255, 0.24);
   background: linear-gradient(135deg, var(--bg-card) 55%, var(--primary-soft) 100%);
+}
+.freeze-status-card > button {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .freeze-status-left {
   display: flex;

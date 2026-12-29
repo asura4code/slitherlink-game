@@ -671,10 +671,29 @@ function computeLevelInfo(xpVal = 0) {
     req = Math.round(100 + (lv - 1) * 35);
   }
   let title = LEVEL_TITLES[0].title;
-  for (const t of LEVEL_TITLES) {
-    if (lv >= t.minLv) title = t.title;
+  let iconName = LEVEL_TITLES[0].iconName || 'medal';
+  let tier = 0;
+  let nextTier = null;
+  for (let i = 0; i < LEVEL_TITLES.length; i++) {
+    const t = LEVEL_TITLES[i];
+    if (lv >= t.minLv) {
+      title = t.title;
+      iconName = t.iconName || 'medal';
+      tier = i + 1;
+      nextTier = LEVEL_TITLES[i + 1] || null;
+    }
   }
-  return { lv, title, curXp: rem, nextXp: req, pct: Math.min(100, Math.round((rem / req) * 100)) };
+  return {
+    lv,
+    title,
+    iconName,
+    tier,
+    nextTierMinLv: nextTier ? nextTier.minLv : null,
+    nextTierTitle: nextTier ? nextTier.title : '',
+    curXp: rem,
+    nextXp: req,
+    pct: Math.min(100, Math.round((rem / req) * 100))
+  };
 }
 
 function addPlayerXp(amount) {
