@@ -81,7 +81,24 @@ const UI_ICONS = {
   recenter: '<circle cx="12" cy="12" r="2.8"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5"/>',
   repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-6 6-2-2-5 5"/>',
-  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  lightbulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.6 1.2-2.1A6 6 0 0 0 12 3Z"/>',
+  heart: '<path fill="currentColor" stroke="currentColor" d="M12 20.5s-7-4.4-9.2-8.7A5.3 5.3 0 0 1 12 6.6a5.3 5.3 0 0 1 9.2 5.2c-2.2 4.3-9.2 8.7-9.2 8.7Z"/>',
+  'heart-outline': '<path d="M12 20.5s-7-4.4-9.2-8.7A5.3 5.3 0 0 1 12 6.6a5.3 5.3 0 0 1 9.2 5.2c-2.2 4.3-9.2 8.7-9.2 8.7Z"/>',
+  paint: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/>',
+  hand: '<path d="M18 11V6a1.5 1.5 0 0 0-3 0v4M15 10V4.5a1.5 1.5 0 0 0-3 0V10M12 10V5.5a1.5 1.5 0 0 0-3 0V12M9 12V8.5a1.5 1.5 0 0 0-3 0V15a6 6 0 0 0 12 0v-4a1.5 1.5 0 0 0-3 0"/>',
+  more: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  award: '<circle cx="12" cy="9" r="5.5"/><path d="M8.6 13.4 7.5 21l4.5-2.4L16.5 21l-1.1-7.6"/>',
+  gift: '<rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M2.5 9h19v3h-19zM12 9v11"/><path d="M12 9C10 5 6 5.2 6.5 7.6 6.8 8.7 9 9 12 9Zm0 0c2-4 6-3.8 5.5-1.4C17.2 8.7 15 9 12 9Z"/>',
+  'shield-check': '<path d="M12 3 4.5 6v5.5c0 4.8 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.7 7.5-9.5V6L12 3Z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.4"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/>',
+  tower: '<path d="M6 21h12M7.5 21V9.5L12 4l4.5 5.5V21M9.5 14h5M9.5 17.5h5M10.5 9.5h3"/>',
+  star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+  zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
+  'check-circle': '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-4.8"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z"/>',
+  diamond: '<path d="M6 4h12l3 5-9 11L3 9l3-5Z"/><path d="M3 9h18M9 4l3 16 3-16"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>'
 };
 
 function uiIcon(name, size = 16, extraClass = '') {
@@ -112,8 +129,9 @@ const DEFAULT_BOARD_ASSIST = {
   autoCrossSatisfied: true,
   inputMode: 'dual',
   longPressCross: true,
-  showBranchHint: false,
-  showLooseEnds: false
+  showBranchHint: true,
+  showLooseEnds: true,
+  enableCellShading: false
 };
 
 const DEFAULT_SAVE = {
@@ -121,6 +139,7 @@ const DEFAULT_SAVE = {
   nickname: '',
   coins: 150,
   xp: 0,
+  onboardingDone: false,
   soundEnabled: true,
   boardAssist: { ...DEFAULT_BOARD_ASSIST },
   blitzBestCleared: 0,
@@ -130,31 +149,50 @@ const DEFAULT_SAVE = {
     hard: 0,
     master: 0
   },
+  towerBestFloor: 0,
+  towerBestElapsedSec: 0,
+  towerRun: null,
   analyticsLocal: {},
   tutorialCompleted: [],
   dailyTournament: {
     completedDate: '',
+    streakDate: '',
     completedDates: [],
+    frozenDates: [],
     lastScoreSec: 0,
     lastElapsedSec: null,
     streak: 0,
     bestStreak: 0,
-    inProgress: null
+    inProgress: null,
+    dailySlotsByDate: {}
   },
   unlocks: {
-    difficulties: ['beginner'],
+    difficulties: ['beginner', 'normal', 'hard', 'master'],
     features: {
-      draftCheckpoint: false
+      draftCheckpoint: true
     },
     themes: ['default_light'],
     activeTheme: 'default_light'
   },
+  cosmetics: {
+    activeLineFx: 'classic',
+    unlockedLineFx: ['classic'],
+    activeAvatar: 'fox',
+    unlockedAvatars: ['fox', 'owl', 'bolt', 'star'],
+    activeFrame: 'none',
+    unlockedFrames: ['none'],
+    equippedBadges: []
+  },
+  quests: null,
+  weeklyPass: null,
+  achievements: [],
   inventory: {
     revealEdge: 2,
     markThreeX: 2,
     logicRadar: 1,
     boardCheckup: 1,
-    timeCapsule: 1
+    timeCapsule: 1,
+    streakFreeze: 0
   },
   stats: {
     beginner: { cleared: 0, totalRemainingSec: 0, bestRemainingSec: 0, totalElapsedSec: 0, bestElapsedSec: 0 },
@@ -169,7 +207,10 @@ const VALID_THEME_KEYS = new Set([
   'devils_plan_neon',
   'matcha_latte',
   'pink_bubble',
-  'retro_terminal'
+  'retro_terminal',
+  'cyber_sunset',
+  'midnight_atlas',
+  'kyoto_washi'
 ]);
 
 function migrateThemeKey(key) {
@@ -194,15 +235,26 @@ function loadSave() {
     const rawCompletedDates = Array.isArray(parsed.dailyTournament?.completedDates)
       ? parsed.dailyTournament.completedDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-30)
       : [];
+    const rawFrozenDates = Array.isArray(parsed.dailyTournament?.frozenDates)
+      ? parsed.dailyTournament.frozenDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-14)
+      : [];
     const todayKey = getTaiwanDateKey();
     const completedDate = typeof parsed.dailyTournament?.completedDate === 'string' ? parsed.dailyTournament.completedDate : '';
+    const streakDate = typeof parsed.dailyTournament?.streakDate === 'string' && parsed.dailyTournament.streakDate
+      ? parsed.dailyTournament.streakDate
+      : completedDate;
     const sanitizedInProgress = completedDate === todayKey
       ? null
       : sanitizeDailyInProgress(parsed.dailyTournament?.inProgress, todayKey);
+    const rawSlots = (parsed.dailyTournament?.dailySlotsByDate && typeof parsed.dailyTournament.dailySlotsByDate === 'object')
+      ? parsed.dailyTournament.dailySlotsByDate
+      : {};
+    const parsedCos = (parsed.cosmetics && typeof parsed.cosmetics === 'object') ? parsed.cosmetics : {};
 
     const result = {
       ...structuredClone(DEFAULT_SAVE),
       ...parsed,
+      onboardingDone: Boolean(parsed.onboardingDone),
       boardAssist: {
         ...DEFAULT_BOARD_ASSIST,
         ...(parsed.boardAssist || {}),
@@ -211,16 +263,33 @@ function loadSave() {
       dailyTournament: {
         ...DEFAULT_SAVE.dailyTournament,
         ...(parsed.dailyTournament || {}),
+        streakDate,
         completedDates: rawCompletedDates,
-        inProgress: sanitizedInProgress
+        frozenDates: rawFrozenDates,
+        inProgress: sanitizedInProgress,
+        dailySlotsByDate: rawSlots
       },
       unlocks: {
         ...DEFAULT_SAVE.unlocks,
         ...(parsed.unlocks || {}),
+        difficulties: ['beginner', 'normal', 'hard', 'master'],
         themes: migratedThemes,
         activeTheme: migratedActiveTheme,
-        features: { ...DEFAULT_SAVE.unlocks.features, ...(parsed.unlocks?.features || {}) }
+        features: { ...DEFAULT_SAVE.unlocks.features, ...(parsed.unlocks?.features || {}), draftCheckpoint: true }
       },
+      cosmetics: {
+        activeLineFx: typeof parsedCos.activeLineFx === 'string' ? parsedCos.activeLineFx : 'classic',
+        unlockedLineFx: Array.isArray(parsedCos.unlockedLineFx) ? Array.from(new Set(['classic', ...parsedCos.unlockedLineFx])) : ['classic'],
+        activeAvatar: typeof parsedCos.activeAvatar === 'string' ? parsedCos.activeAvatar : 'fox',
+        unlockedAvatars: Array.isArray(parsedCos.unlockedAvatars) ? Array.from(new Set(['fox', 'owl', 'bolt', 'star', ...parsedCos.unlockedAvatars])) : ['fox', 'owl', 'bolt', 'star'],
+        activeFrame: typeof parsedCos.activeFrame === 'string' ? parsedCos.activeFrame : 'none',
+        unlockedFrames: Array.isArray(parsedCos.unlockedFrames) ? Array.from(new Set(['none', ...parsedCos.unlockedFrames])) : ['none'],
+        equippedBadges: Array.isArray(parsedCos.equippedBadges) ? parsedCos.equippedBadges.slice(0, 3) : []
+      },
+      achievements: Array.isArray(parsed.achievements) ? Array.from(new Set(parsed.achievements)) : [],
+      towerBestFloor: Math.max(0, Number(parsed.towerBestFloor) || 0),
+      towerBestElapsedSec: Math.max(0, Number(parsed.towerBestElapsedSec) || 0),
+      towerRun: (parsed.towerRun && typeof parsed.towerRun === 'object') ? parsed.towerRun : null,
       blitzBestByDiff: {
         beginner: Number(parsed.blitzBestByDiff?.beginner ?? parsed.blitzBestCleared ?? 0) || 0,
         normal: Number(parsed.blitzBestByDiff?.normal ?? 0) || 0,
@@ -262,7 +331,8 @@ function getBoardAssist() {
     inputMode: raw.inputMode === 'cycle' ? 'cycle' : 'dual',
     longPressCross: raw.longPressCross !== undefined ? Boolean(raw.longPressCross) : DEFAULT_BOARD_ASSIST.longPressCross,
     showBranchHint: raw.showBranchHint !== undefined ? Boolean(raw.showBranchHint) : DEFAULT_BOARD_ASSIST.showBranchHint,
-    showLooseEnds: raw.showLooseEnds !== undefined ? Boolean(raw.showLooseEnds) : DEFAULT_BOARD_ASSIST.showLooseEnds
+    showLooseEnds: raw.showLooseEnds !== undefined ? Boolean(raw.showLooseEnds) : DEFAULT_BOARD_ASSIST.showLooseEnds,
+    enableCellShading: raw.enableCellShading !== undefined ? Boolean(raw.enableCellShading) : DEFAULT_BOARD_ASSIST.enableCellShading
   };
   if (saveData) saveData.boardAssist = normalized;
   return normalized;

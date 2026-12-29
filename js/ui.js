@@ -603,15 +603,138 @@ function closeCheckupPanel(redraw = true) {
   }
 }
 
+function openConfirmSheet({ title, desc, confirmText = '確認', isDanger = false, onConfirm = null }) {
+  const modal = document.getElementById('confirmActionModal');
+  if (!modal) {
+    if (typeof onConfirm === 'function') onConfirm();
+    return;
+  }
+  const titleEl = document.getElementById('confirmActionTitle');
+  const descEl = document.getElementById('confirmActionDesc');
+  const okBtn = document.getElementById('confirmActionOkBtn');
+  if (titleEl) {
+    titleEl.textContent = title || '請確認操作';
+    titleEl.style.color = isDanger ? 'var(--danger)' : 'var(--text-main)';
+  }
+  if (descEl) descEl.textContent = desc || '';
+  if (okBtn) {
+    okBtn.textContent = confirmText;
+    okBtn.className = isDanger ? 'btn-accent' : 'btn-primary';
+    okBtn.style.background = isDanger ? 'var(--danger)' : '';
+    okBtn.style.color = isDanger ? '#fff' : '';
+    okBtn.onclick = () => {
+      closeModal('confirmActionModal');
+      if (typeof onConfirm === 'function') onConfirm();
+    };
+  }
+  modal.classList.add('active');
+}
+
+function renderArenaQuickThemeStrip() {
+  const strip = document.getElementById('arenaQuickThemeStrip');
+  if (!strip || typeof SHOP_THEMES === 'undefined') return;
+  const activeKey = saveData.unlocks?.activeTheme || 'default_light';
+  const ownedThemes = SHOP_THEMES.filter(t => (t.price || 0) === 0 || (saveData.unlocks?.themes || []).includes(t.key));
+  strip.innerHTML = ownedThemes.map(t => {
+    const isActive = t.key === activeKey;
+    const dotColor = t.swatches?.[2] || 'var(--primary)';
+    const bgDot = t.swatches?.[0] || '#fff';
+    return `
+      <button type="button" class="quick-theme-chip ${isActive ? 'active' : ''}" onclick="buyOrEquipTheme('${t.key}'); renderArenaQuickThemeStrip();">
+        <span class="quick-theme-dot" style="background:linear-gradient(135deg, ${bgDot} 50%, ${dotColor} 50%);"></span>
+        <span>${escapeHtml(t.name)}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function openArenaMenuModal() {
+  if (!activeGame) return;
+  renderArenaQuickThemeStrip();
+  const revealBtn = document.getElementById('btnRevealSol');
+  if (revealBtn) {
+    const canReveal = (activeGame.mode === 'standard' || activeGame.mode === 'tutorial') && !activeGame.solutionRevealed;
+    revealBtn.style.display = canReveal ? 'flex' : 'none';
+  }
+  const resetBtn = document.getElementById('btnMenuResetBoard');
+  if (resetBtn) {
+    resetBtn.style.display = (!activeGame.solutionRevealed && activeGame.mode !== 'onboarding') ? 'flex' : 'none';
+  }
+  document.getElementById('arenaMenuModal')?.classList.add('active');
+}
+
+function renderResultModalKpi({ icon = 'sparkles', title = '', subtitle = '', kpis = [], xpEarned = 0, detailsHtml = '', showShare = false, primaryText = '再來一題', onPrimary = null, secondaryText = '返回大廳', onSecondary = null }) {
+  const emojiEl = document.getElementById('resEmoji');
+  const titleEl = document.getElementById('resTitle');
+  const subEl = document.getElementById('resSubtitle');
+  const kpiEl = document.getElementById('resKpiGrid');
+  const xpEl = document.getElementById('resXpProgress');
+  const bdEl = document.getElementById('resBreakdown');
+  const shareBtn = document.getElementById('btnShareCardResult');
+  const nextBtn = document.getElementById('btnNextChallenge');
+  const secBtn = document.getElementById('btnResultSecondary');
+
+  if (emojiEl) emojiEl.innerHTML = uiIcon(icon, 30);
+  if (titleEl) titleEl.textContent = title;
+  if (subEl) subEl.textContent = subtitle;
+
+  if (kpiEl) {
+    if (Array.isArray(kpis) && kpis.length > 0) {
+      kpiEl.style.display = 'grid';
+      kpiEl.innerHTML = kpis.map(k => `
+        <div class="res-kpi-tile">
+          <span class="res-kpi-label">${escapeHtml(k.label)}</span>
+          <strong class="res-kpi-value tabular-num ${k.tone || ''}">${escapeHtml(k.value)}</strong>
+        </div>
+      `).join('');
+    } else {
+      kpiEl.style.display = 'none';
+      kpiEl.innerHTML = '';
+    }
+  }
+
+  if (xpEl) {
+    if (xpEarned > 0) {
+      const info = computeLevelInfo(saveData.xp || 0);
+      xpEl.style.display = 'block';
+      xpEl.innerHTML = `
+        <div class="res-xp-head">
+          <span>Lv.${info.lv} ${escapeHtml(info.title)}</span>
+          <span class="tabular-num">+${xpEarned} XP（${info.curXp}/${info.nextXp}）</span>
+        </div>
+        <div class="res-xp-track"><div class="res-xp-fill" style="width:${info.pct}%"></div></div>
+      `;
+    } else {
+      xpEl.style.display = 'none';
+      xpEl.innerHTML = '';
+    }
+  }
+
+  if (bdEl) {
+    bdEl.style.display = detailsHtml ? 'block' : 'none';
+    bdEl.innerHTML = detailsHtml || '';
+  }
+
+  if (shareBtn) shareBtn.style.display = showShare ? 'inline-flex' : 'none';
+
+  if (nextBtn) {
+    if (primaryText) {
+      nextBtn.style.display = 'inline-flex';
+      nextBtn.textContent = primaryText;
+      nextBtn.onclick = onPrimary || playNextSameMode;
+    } else {
+      nextBtn.style.display = 'none';
+    }
+  }
+  if (secBtn) {
+    secBtn.textContent = secondaryText || '返回大廳';
+    secBtn.onclick = onSecondary || closeResultAndLobby;
+  }
+}
+
 function updateDraftButtonUI() {
   const btn = document.getElementById('btnDraft');
   if (!btn) return;
-  if (!saveData.unlocks.features.draftCheckpoint) {
-    btn.innerHTML = `${uiIcon('lock', 13)}<span>試錯</span>`;
-    btn.style.borderColor = '';
-    btn.style.color = '';
-    return;
-  }
   if (activeGame && activeGame.draftSnapshot) {
     btn.innerHTML = `${uiIcon('undo', 13)}<span>回溯</span>`;
     btn.style.borderColor = 'var(--accent)';
@@ -888,32 +1011,19 @@ function renderLobbyView() {
   applyTutorialCollapseState();
 
   document.getElementById('difficultyGrid').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
-    const unlocked = saveData.unlocks.difficulties.includes(cfg.key);
     const st = saveData.stats[cfg.key];
     const rangeInfo = getDifficultyRangeSummary(cfg);
-    const prevUnlocked = !cfg.unlockReqPrev || saveData.unlocks.difficulties.includes(cfg.unlockReqPrev);
-    const prevCleared = cfg.unlockReqPrev ? saveData.stats[cfg.unlockReqPrev].cleared : 0;
-    const prevName = cfg.unlockReqPrev ? DIFFICULTY_CONFIG[cfg.unlockReqPrev].name : '';
-
-    const reqMet = prevUnlocked && (prevCleared >= cfg.unlockReqCount);
-    const coinsMet = saveData.coins >= cfg.unlockCoinCost;
-    const canUnlock = reqMet && coinsMet;
-
-    let unlockBtnText = '';
-    if (!reqMet) {
-      unlockBtnText = `${uiIcon('lock', 13)}<span>需先達成「${prevName}」門檻</span>`;
-    } else if (!coinsMet) {
-      unlockBtnText = `${COIN_SVG}<span>需 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖</span>`;
-    } else {
-      unlockBtnText = `${uiIcon('unlock', 13)}<span>花費 ${formatCompactNumber(cfg.unlockCoinCost)} 金幣解鎖</span>`;
-    }
+    const tierTag = cfg.tierTag || '自由挑戰';
 
     return `
-      <div class="diff-card ${unlocked ? '' : 'locked'}">
+      <div class="diff-card">
         <div>
           <div class="diff-header">
             <span class="diff-name">${cfg.name}</span>
             <span class="diff-size tabular-num">${cfg.rows}×${cfg.cols}</span>
+          </div>
+          <div style="margin:-4px 0 8px 0;">
+            <span class="diff-detail-chip">${escapeHtml(tierTag)}</span>
           </div>
           <div class="diff-kpi-grid">
             <div class="diff-kpi-item">
@@ -934,98 +1044,65 @@ function renderLobbyView() {
             </div>
           </div>
         </div>
-        ${unlocked
-          ? `<div class="diff-actions-row">
-              <button class="btn-primary" onclick="startDifficultyGame('${cfg.key}')">${uiIcon('play', 14)}<span>開始挑戰</span></button>
-              <button class="btn-blitz-card" onclick="startBlitzMode('${cfg.key}')">${uiIcon('bolt', 14)}<span class="tabular-num">${getBlitzConfig(cfg.key).startSec}s 閃電戰</span></button>
-            </div>`
-          : `<div style="display:flex; flex-direction:column; gap:8px;">
-              <div class="unlock-req-box">
-                <div class="unlock-req-row ${reqMet ? 'met' : ''}">
-                  <span>${uiIcon(reqMet ? 'check' : 'lock', 12)} 「${prevName}」通關達 ${cfg.unlockReqCount} 題</span>
-                  <strong class="tabular-num">${formatCompactNumber(prevCleared)}/${cfg.unlockReqCount}</strong>
-                </div>
-                <div class="unlock-req-row ${coinsMet ? 'met' : ''}">
-                  <span>${uiIcon(coinsMet ? 'check' : 'lock', 12)} 持有金幣達 ${formatCompactNumber(cfg.unlockCoinCost)}</span>
-                  <strong class="tabular-num">${formatCompactNumber(saveData.coins)}/${formatCompactNumber(cfg.unlockCoinCost)}</strong>
-                </div>
-              </div>
-              <button class="${canUnlock ? 'btn-accent' : 'btn-outline'}" ${canUnlock ? '' : 'disabled'} onclick="unlockDifficultyEarly('${cfg.key}')">
-                ${unlockBtnText}
-              </button>
-            </div>`
-        }
+        <div class="diff-actions-row">
+          <button class="btn-primary" onclick="startDifficultyGame('${cfg.key}')">${uiIcon('play', 14)}<span>開始挑戰</span></button>
+          <button class="btn-blitz-card" onclick="startBlitzMode('${cfg.key}')">${uiIcon('bolt', 14)}<span class="tabular-num">${getBlitzConfig(cfg.key).startSec}s 閃電戰</span></button>
+        </div>
       </div>
     `;
   }).join('');
 }
 
 function renderShopView() {
-  const shopSection = document.getElementById('view-shop');
-  const featuresCard = document.getElementById('shopFeaturesCard');
-  const allFeaturesUnlocked = Object.values(saveData.unlocks.features).every(Boolean);
-  if (shopSection && featuresCard) {
-    if (allFeaturesUnlocked) shopSection.appendChild(featuresCard);
-    else shopSection.prepend(featuresCard);
+  const itemsEl = document.getElementById('shopItemsGrid');
+  if (itemsEl) {
+    itemsEl.innerHTML = SHOP_ITEMS.map(item => {
+      const owned = saveData.inventory[item.key] || 0;
+      const isMaxFreeze = item.key === 'streakFreeze' && owned >= 2;
+      return `
+        <div class="shop-card">
+          <div>
+            <div class="shop-item-head">
+              <span class="shop-item-title">${uiIcon(item.iconName || 'sparkles', 15)} ${item.name}</span>
+              <span class="theme-tag tabular-num">持有 ${formatCompactNumber(owned)}${item.key === 'streakFreeze' ? '/2' : ''}</span>
+            </div>
+            <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${item.desc}</div>
+          </div>
+          <button class="btn-primary" ${isMaxFreeze ? 'disabled' : ''} onclick="buyShopItem('${item.key}')">
+            ${isMaxFreeze ? '已達持有上限' : `${COIN_SVG}<span class="tabular-num">${item.price} 金幣購買 ×1</span>`}
+          </button>
+        </div>
+      `;
+    }).join('');
   }
-  const draftUnlocked = saveData.unlocks.features.draftCheckpoint;
-  document.getElementById('shopFeaturesGrid').innerHTML = `
-    <div class="shop-card">
-      <div>
-        <div class="shop-item-head">
-          <span class="shop-item-title">${uiIcon('pin', 16)} 草稿試錯與一鍵回溯</span>
-          <span class="theme-tag">${draftUnlocked ? '已擁有' : '永久'}</span>
-        </div>
-        <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.45;">
-          解鎖後可在盤面隨時建立「試錯檢查點」，假設推演線段以虛線顯示，失敗可一鍵退回原點。
-        </div>
-      </div>
-      <button class="${draftUnlocked ? 'btn-outline' : 'btn-primary'}" ${draftUnlocked ? 'disabled' : ''} onclick="buyFeatureDraft()">
-        ${draftUnlocked ? `${uiIcon('check', 14)}<span>已永久解鎖</span>` : `${COIN_SVG}<span class="tabular-num">500 金幣永久解鎖</span>`}
-      </button>
-    </div>
-  `;
 
-  document.getElementById('shopItemsGrid').innerHTML = SHOP_ITEMS.map(item => {
-    const owned = saveData.inventory[item.key] || 0;
-    return `
-      <div class="shop-card">
-        <div>
-          <div class="shop-item-head">
-            <span class="shop-item-title">${uiIcon(item.iconName || 'sparkles', 15)} ${item.name}</span>
-            <span class="theme-tag tabular-num">持有 ${formatCompactNumber(owned)}</span>
+  const themesEl = document.getElementById('shopThemesGrid');
+  if (themesEl) {
+    themesEl.innerHTML = SHOP_THEMES.map(theme => {
+      const owned = (theme.price || 0) === 0 || saveData.unlocks.themes.includes(theme.key);
+      const active = saveData.unlocks.activeTheme === theme.key;
+      const swatchesHtml = (theme.swatches || []).map(c =>
+        `<span class="theme-swatch" style="background:${c};" aria-hidden="true"></span>`
+      ).join('');
+      return `
+        <div class="shop-card ${active ? 'is-active-theme' : ''}">
+          <div>
+            <div class="shop-item-head">
+              <span class="shop-item-title">${theme.name}</span>
+              <span class="theme-tag">${escapeHtml(theme.tag || '')}</span>
+            </div>
+            <div class="theme-swatches">${swatchesHtml}</div>
+            <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${theme.desc}</div>
           </div>
-          <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${item.desc}</div>
+          <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipTheme('${theme.key}')">
+            ${active
+              ? `${uiIcon('check', 14)}<span>目前使用中</span>`
+              : (owned ? '套用此主題' : `${COIN_SVG} ${theme.price} 金幣解鎖`)}
+          </button>
         </div>
-        <button class="btn-primary" onclick="buyShopItem('${item.key}')">${COIN_SVG}<span class="tabular-num">${item.price} 金幣購買 ×1</span></button>
-      </div>
-    `;
-  }).join('');
-
-  document.getElementById('shopThemesGrid').innerHTML = SHOP_THEMES.map(theme => {
-    const owned = saveData.unlocks.themes.includes(theme.key);
-    const active = saveData.unlocks.activeTheme === theme.key;
-    const swatchesHtml = (theme.swatches || []).map(c =>
-      `<span class="theme-swatch" style="background:${c};" aria-hidden="true"></span>`
-    ).join('');
-    return `
-      <div class="shop-card ${active ? 'is-active-theme' : ''}">
-        <div>
-          <div class="shop-item-head">
-            <span class="shop-item-title">${theme.name}</span>
-            <span class="theme-tag">${escapeHtml(theme.tag || '')}</span>
-          </div>
-          <div class="theme-swatches">${swatchesHtml}</div>
-          <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${theme.desc}</div>
-        </div>
-        <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipTheme('${theme.key}')">
-          ${active
-            ? `${uiIcon('check', 14)}<span>目前使用中</span>`
-            : (owned ? '套用此主題' : `${COIN_SVG} ${theme.price} 金幣解鎖`)}
-        </button>
-      </div>
-    `;
-  }).join('');
+      `;
+    }).join('');
+  }
 }
 
 function renderStatsView() {
@@ -1364,8 +1441,7 @@ function updateHeroQuickCardUI() {
   if (fillEl) fillEl.style.width = `${info.pct}%`;
 
   if (playLabel) {
-    const unlocked = saveData.unlocks?.difficulties || ['beginner'];
-    const pickKey = unlocked[unlocked.length - 1] || 'beginner';
+    const pickKey = (saveData.lastDiffKey && DIFFICULTY_CONFIG[saveData.lastDiffKey]) ? saveData.lastDiffKey : 'beginner';
     const pickCfg = DIFFICULTY_CONFIG[pickKey] || DIFFICULTY_CONFIG.beginner;
     const totalCleared = Object.values(saveData.stats || {}).reduce((s, st) => s + (st?.cleared || 0), 0);
     playLabel.textContent = totalCleared > 0

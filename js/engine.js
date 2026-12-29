@@ -309,24 +309,24 @@ const TUTORIAL_PUZZLES = [
 
 const DIFFICULTY_CONFIG = {
   beginner: {
-    key: 'beginner', name: '入門', rows: 5, cols: 5,
+    key: 'beginner', name: '入門', tierTag: '推薦新手', rows: 5, cols: 5,
     baseTimeSec: 240, baseCoins: 30, coinMultiplier: 0.1,
     unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   },
   normal: {
-    key: 'normal', name: '普通', rows: 7, cols: 7,
+    key: 'normal', name: '普通', tierTag: '經典進階', rows: 7, cols: 7,
     baseTimeSec: 360, baseCoins: 60, coinMultiplier: 0.15,
-    unlockReqPrev: 'beginner', unlockReqCount: 5, unlockCoinCost: 200
+    unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   },
   hard: {
-    key: 'hard', name: '困難', rows: 10, cols: 10,
+    key: 'hard', name: '困難', tierTag: '燒腦挑戰', rows: 10, cols: 10,
     baseTimeSec: 600, baseCoins: 120, coinMultiplier: 0.2,
-    unlockReqPrev: 'normal', unlockReqCount: 8, unlockCoinCost: 600
+    unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   },
   master: {
-    key: 'master', name: '大師', rows: 12, cols: 12,
+    key: 'master', name: '大師', tierTag: '大師殿堂', rows: 12, cols: 12,
     baseTimeSec: 1200, baseCoins: 220, coinMultiplier: 0.25,
-    unlockReqPrev: 'hard', unlockReqCount: 10, unlockCoinCost: 1500
+    unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   }
 };
 
@@ -955,22 +955,21 @@ function startTutorial(tutId) {
 }
 
 async function startDifficultyGame(diffKey) {
-  if (!saveData.unlocks.difficulties.includes(diffKey)) {
-    showToast('此難度尚未解鎖！');
-    return;
-  }
+  const validKey = DIFFICULTY_CONFIG[diffKey] ? diffKey : 'beginner';
+  saveData.lastDiffKey = validKey;
+  persistSave();
   if (isStartingGame) return;
   isStartingGame = true;
   try {
-    await ensurePuzzleBankLoaded(diffKey);
+    await ensurePuzzleBankLoaded(validKey);
   } finally {
     isStartingGame = false;
   }
-  const pz = buildPuzzleInstance(diffKey);
-  const cfg = DIFFICULTY_CONFIG[diffKey];
+  const pz = buildPuzzleInstance(validKey);
+  const cfg = DIFFICULTY_CONFIG[validKey];
   initGameSession({
     mode: 'standard',
-    diffKey,
+    diffKey: validKey,
     puzzleId: pz.puzzleId || '',
     rot: pz.rot ?? 0,
     flipH: pz.flipH ? 1 : 0,
@@ -1007,6 +1006,7 @@ function initGameSession(cfg) {
     playerV: Array.from({ length: cfg.rows }, () => Array(cfg.cols + 1).fill(0)),
     lockedH: Array.from({ length: cfg.rows + 1 }, () => Array(cfg.cols).fill(null)),
     lockedV: Array.from({ length: cfg.rows }, () => Array(cfg.cols + 1).fill(null)),
+    cellShading: Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(0)),
     undoStack: [],
     redoStack: [],
     draftSnapshot: null,
@@ -1031,17 +1031,31 @@ function initGameSession(cfg) {
   const isMp = cfg.mode === 'multiplayer';
   const isDaily = cfg.mode === 'daily';
   const isTutorial = cfg.mode === 'tutorial';
+  const isOnboarding = cfg.mode === 'onboarding';
   const isBlitz = cfg.mode === 'blitz';
+  const isTower = cfg.mode === 'tower';
   resetComboState();
   activeGame.maxCombo = 0;
   activeGame.completedCluesSet = new Set();
+  activeGame.freeHintUsed = false;
+  activeGame.activeHint = null;
   updateGhostBanner();
   updateBlitzBanner();
-  if (!isTutorial && !isBlitz) {
+  if (typeof updateTowerBanner === 'function') updateTowerBanner();
+  const hintBannerEl = document.getElementById('hintBanner');
+  if (hintBannerEl) hintBannerEl.classList.remove('active');
+  if (!isTutorial && !isOnboarding && !isBlitz && !isTower) {
     trackEvent('game_start', { mode: cfg.mode, diff: cfg.diffKey, star: cfg.starRating || 0 });
   }
   const _tabArenaShow = document.getElementById('tabArena'); if (_tabArenaShow) _tabArenaShow.style.display = 'none';
-  document.getElementById('arenaTitle').textContent = cfg.title;
+  document.getElementById('arenaTitle').textContent = String(cfg.title || '').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\s*/u, '');
+  const metaChip = document.getElementById('arenaMetaChip');
+  if (metaChip) {
+    if (isOnboarding) metaChip.textContent = '新手上手';
+    else if (isTutorial) metaChip.textContent = '技巧學院';
+    else if (isTower) metaChip.textContent = `F${cfg.floorNum || 1}`;
+    else metaChip.textContent = cfg.starRating ? '★'.repeat(Math.max(1, Math.min(5, cfg.starRating))) : '';
+  }
   renderArenaDifficultyBar(cfg);
 
   document.getElementById('pauseShield').classList.remove('active');
@@ -1050,17 +1064,46 @@ function initGameSession(cfg) {
   document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
 
-  const _bp = document.getElementById('btnPause'); if (_bp) { _bp.style.display = (isMp || isDaily || isTutorial || isBlitz) ? 'none' : 'inline-flex'; _bp.innerHTML = `${uiIcon('pause', 14)} 暫停`; }
-  document.getElementById('timerBox').style.display = isTutorial ? 'none' : 'inline-flex';
+  const _bp = document.getElementById('btnPause');
+  if (_bp) {
+    _bp.style.display = (isMp || isDaily || isTutorial || isOnboarding || isBlitz) ? 'none' : 'inline-flex';
+    _bp.innerHTML = uiIcon('pause', 15);
+    _bp.title = '暫停';
+  }
+  const _skipOb = document.getElementById('btnSkipOnboarding');
+  if (_skipOb) _skipOb.style.display = isOnboarding ? 'inline-flex' : 'none';
+  const _menuBtn = document.getElementById('btnArenaMenu');
+  if (_menuBtn) _menuBtn.style.display = isOnboarding ? 'none' : 'inline-flex';
+
+  document.getElementById('timerBox').style.display = (isTutorial || isOnboarding) ? 'none' : 'inline-flex';
   document.getElementById('soloControlDeck').style.display = isMp ? 'none' : 'flex';
   document.getElementById('mpControlDeck').style.display = isMp ? 'flex' : 'none';
-  document.getElementById('btnBag').style.display = (isDaily || isBlitz) ? 'none' : 'flex';
-  document.getElementById('btnRevealSol').style.display = (isDaily || isBlitz) ? 'none' : 'flex';
+
+  const btnDraft = document.getElementById('btnDraft');
+  const btnBag = document.getElementById('btnBag');
+  const btnRevealSol = document.getElementById('btnRevealSol');
+  const btnHint = document.getElementById('btnDeductiveHint');
+  const btnTowerRescue = document.getElementById('btnTowerRescue');
+  const btnTowerSkip = document.getElementById('btnTowerSkip');
+  const btnMenuReset = document.getElementById('btnMenuResetBoard');
+  const stickerWrap = document.getElementById('mpStickerWrap');
+
+  if (btnDraft) btnDraft.style.display = (isTower || isOnboarding) ? 'none' : 'flex';
+  if (btnBag) btnBag.style.display = (isDaily || isBlitz || isTower || isOnboarding || isTutorial) ? 'none' : 'flex';
+  if (btnRevealSol) btnRevealSol.style.display = (isDaily || isBlitz || isTower || isMp || isOnboarding) ? 'none' : 'flex';
+  if (btnHint) btnHint.style.display = (cfg.mode === 'standard') ? 'flex' : 'none';
+  if (btnTowerRescue) btnTowerRescue.style.display = isTower ? 'flex' : 'none';
+  if (btnTowerSkip) btnTowerSkip.style.display = isTower ? 'flex' : 'none';
+  if (btnMenuReset) btnMenuReset.style.display = isOnboarding ? 'none' : 'flex';
+  if (stickerWrap) stickerWrap.style.display = isMp ? 'block' : 'none';
+  const stickerPop = document.getElementById('mpStickerPopover');
+  if (stickerPop) stickerPop.classList.remove('active');
 
   const actionRow = document.getElementById('soloActionRow');
-  const hideBagAndSol = isDaily || isBlitz;
-  actionRow.classList.toggle('solo-6', !hideBagAndSol);
-  actionRow.classList.toggle('solo-4', hideBagAndSol);
+  actionRow.classList.remove('solo-6', 'solo-5', 'solo-4', 'solo-3');
+  if (cfg.mode === 'standard') actionRow.classList.add('solo-5');
+  else if (isTower) actionRow.classList.add('solo-4');
+  else actionRow.classList.add('solo-3');
 
   setSoloControlsDisabled(false);
 
@@ -1072,6 +1115,8 @@ function initGameSession(cfg) {
   }
 
   renderTutorialStepGuide();
+  if (typeof updateDeductiveHintButtonUI === 'function') updateDeductiveHintButtonUI();
+  if (typeof syncShadeModeButtonVisibility === 'function') syncShadeModeButtonVisibility();
 
   const assistCfg = getBoardAssist();
   setToolMode(assistCfg.inputMode === 'cycle' ? 'cycle' : 'line', false);
@@ -1254,20 +1299,23 @@ function declineTimeCapsulePrompt() {
   const cfg = DIFFICULTY_CONFIG[g.diffKey];
   const titleLabel = g.mode === 'tutorial' ? g.tutorialObj?.title || '教學關卡' : `${cfg?.name || ''}謎題`;
 
-  document.getElementById('resEmoji').innerHTML = uiIcon('hourglass', 32);
-  document.getElementById('resTitle').textContent = '時間到，遊戲結束';
-  document.getElementById('resSubtitle').textContent = `${titleLabel}未於限時內完成`;
-  document.getElementById('resBreakdown').innerHTML = `
-    <div>• 本局花費時間：<strong>${formatSeconds(elapsedSec)} (${elapsedSec}s)</strong></div>
-    <div>• 已使用時間膠囊：<strong>${g.timeCapsuleUsed} / 2 次</strong></div>
-    <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-  `;
-  const shareCardBtn = document.getElementById('btnShareCardResult');
-  if (shareCardBtn) shareCardBtn.style.display = 'none';
-  const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-flex';
-  nextBtn.textContent = '重新挑戰';
-  nextBtn.onclick = playNextSameMode;
+  if (typeof renderResultModalKpi === 'function') {
+    renderResultModalKpi({
+      icon: 'hourglass',
+      title: '時間到，遊戲結束',
+      subtitle: `${titleLabel}未於限時內完成`,
+      kpis: [
+        { label: '耗時', value: formatSeconds(elapsedSec), tone: 'primary' },
+        { label: '膠囊使用', value: `${g.timeCapsuleUsed}/2` },
+        { label: '目前金幣', value: formatCompactNumber(saveData.coins), tone: 'accent' }
+      ],
+      showShare: false,
+      primaryText: '重新挑戰',
+      onPrimary: playNextSameMode,
+      secondaryText: '返回大廳',
+      onSecondary: closeResultAndLobby
+    });
+  }
   document.getElementById('resultModal').classList.add('active');
 }
 
@@ -1360,22 +1408,26 @@ function formatSeconds(sec) {
 }
 
 function togglePause() {
-  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' || activeGame.mode === 'tutorial' || activeGame.solutionRevealed) return;
+  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' || activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding' || activeGame.solutionRevealed) return;
   activeGame.isPaused = !activeGame.isPaused;
   const shield = document.getElementById('pauseShield');
   const btn = document.getElementById('btnPause');
   if (activeGame.isPaused) {
     shield.classList.add('active');
-    btn.innerHTML = `${uiIcon('play', 14)} 繼續`;
+    btn.innerHTML = uiIcon('play', 15);
+    btn.title = '繼續';
   } else {
     shield.classList.remove('active');
-    btn.innerHTML = `${uiIcon('pause', 14)} 暫停`;
+    btn.innerHTML = uiIcon('pause', 15);
+    btn.title = '暫停';
   }
   saveDailyInProgress();
 }
 
 function setToolMode(mode, persistChoice = true) {
-  const validMode = (mode === 'cross' || mode === 'cycle') ? mode : 'line';
+  const assist = getBoardAssist();
+  const allowedShade = Boolean(assist.enableCellShading);
+  const validMode = (mode === 'cross' || mode === 'cycle' || (mode === 'shade' && allowedShade)) ? mode : 'line';
   toolMode = validMode;
   ['modeLineBtn', 'mpModeLineBtn'].forEach(id => {
     const el = document.getElementById(id);
@@ -1389,8 +1441,11 @@ function setToolMode(mode, persistChoice = true) {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', validMode === 'cycle');
   });
-  if (persistChoice) {
-    const assist = getBoardAssist();
+  ['modeShadeBtn', 'mpModeShadeBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', validMode === 'shade');
+  });
+  if (persistChoice && validMode !== 'shade') {
     assist.inputMode = validMode === 'cycle' ? 'cycle' : 'dual';
     persistSave();
   }
@@ -1407,8 +1462,12 @@ function syncErrorStateSnapshot() {
   activeGame._prevPrematureLoop = Boolean(st.prematureLoop);
 }
 
-function cloneEdges(h, v) {
-  return { h: h.map(r => [...r]), v: v.map(r => [...r]) };
+function cloneEdges(h, v, shading = null) {
+  const snap = { h: h.map(r => [...r]), v: v.map(r => [...r]) };
+  if (Array.isArray(shading)) {
+    snap.s = shading.map(r => [...r]);
+  }
+  return snap;
 }
 
 function reapplyLockedEdges() {
@@ -1429,7 +1488,7 @@ function reapplyLockedEdges() {
 }
 
 function pushUndoSnapshot() {
-  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
+  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading));
   if (activeGame.undoStack.length > 80) activeGame.undoStack.shift();
   activeGame.redoStack = [];
 }
@@ -1437,37 +1496,65 @@ function pushUndoSnapshot() {
 function undoMove() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.undoStack.length === 0) return;
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
-  activeGame.redoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
+  activeGame.redoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading));
   const prev = activeGame.undoStack.pop();
   activeGame.playerH = prev.h;
   activeGame.playerV = prev.v;
+  if (Array.isArray(prev.s)) activeGame.cellShading = prev.s;
   reapplyLockedEdges();
   syncErrorStateSnapshot();
   updateMyMultiplayerProgress();
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   drawBoard();
 }
 
 function redoMove() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.redoStack.length === 0) return;
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
-  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
+  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading));
   const next = activeGame.redoStack.pop();
   activeGame.playerH = next.h;
   activeGame.playerV = next.v;
+  if (Array.isArray(next.s)) activeGame.cellShading = next.s;
   reapplyLockedEdges();
   syncErrorStateSnapshot();
   updateMyMultiplayerProgress();
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   drawBoard();
 }
 
-function resetBoardConfirm() {
+function hasUserBoardMarks() {
+  if (!activeGame) return false;
+  const { rows, cols, playerH, playerV, lockedH, lockedV, cellShading } = activeGame;
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (playerH[r][c] !== 0 && !lockedH[r][c]) return true;
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= cols; c++) {
+      if (playerV[r][c] !== 0 && !lockedV[r][c]) return true;
+    }
+  }
+  if (Array.isArray(cellShading)) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (cellShading[r]?.[c]) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function performBoardReset() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   pushUndoSnapshot();
   activeGame.playerH = Array.from({ length: activeGame.rows + 1 }, () => Array(activeGame.cols).fill(0));
   activeGame.playerV = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols + 1).fill(0));
+  activeGame.cellShading = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols).fill(0));
   reapplyLockedEdges();
   activeGame.draftSnapshot = null;
   activeGame.completedCluesSet = new Set();
@@ -1477,28 +1564,44 @@ function resetBoardConfirm() {
   updateDraftButtonUI();
   updateMyMultiplayerProgress();
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   requestAnimationFrame(() => {
     resizeCanvas();
     drawBoard();
   });
-  showToast('已清空玩家線段（道具鎖定標記已保留）');
+  showToast('已清空玩家線段（道具鎖定標記已保留，可按復原救回）');
+}
+
+function resetBoardConfirm() {
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+  if (!hasUserBoardMarks()) {
+    showToast('目前盤面已是空的');
+    return;
+  }
+  if (typeof openConfirmSheet === 'function') {
+    openConfirmSheet({
+      title: '確定要清空盤面嗎？',
+      desc: '將清除目前所有已畫實線、叉叉與填色標記（道具鎖定邊會保留，也可隨時按「復原」救回）。',
+      confirmText: '確定清空',
+      isDanger: true,
+      onConfirm: performBoardReset
+    });
+    return;
+  }
+  performBoardReset();
 }
 
 /**
  * ============================================================================
- * 6. DRAFT CHECKPOINT
+ * 6. DRAFT CHECKPOINT (FREE BUILT-IN)
  * ============================================================================
  */
 
 function handleDraftButton() {
-  if (!saveData.unlocks.features.draftCheckpoint) {
-    showToast('請先至「虛擬商城」花費 500 金幣解鎖草稿試錯點功能！');
-    return;
-  }
-  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.mode === 'multiplayer') return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.mode === 'multiplayer' || activeGame.mode === 'tower' || activeGame.mode === 'onboarding') return;
 
   if (!activeGame.draftSnapshot) {
-    activeGame.draftSnapshot = cloneEdges(activeGame.playerH, activeGame.playerV);
+    activeGame.draftSnapshot = cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading);
     document.getElementById('draftBanner').classList.add('active');
     updateDraftButtonUI();
     saveDailyInProgress();
@@ -1506,7 +1609,7 @@ function handleDraftButton() {
       resizeCanvas();
       drawBoard();
     });
-    showToast('📌 已建立試錯點！後續畫線將以虛線標示，隨時可一鍵回溯');
+    showToast('已建立試錯點！後續畫線將以虛線標示，隨時可一鍵回溯');
   } else {
     rollbackDraft();
   }
@@ -1518,6 +1621,9 @@ function rollbackDraft() {
   pushUndoSnapshot();
   activeGame.playerH = activeGame.draftSnapshot.h.map(r => [...r]);
   activeGame.playerV = activeGame.draftSnapshot.v.map(r => [...r]);
+  if (Array.isArray(activeGame.draftSnapshot.s)) {
+    activeGame.cellShading = activeGame.draftSnapshot.s.map(r => [...r]);
+  }
   reapplyLockedEdges();
   activeGame.draftSnapshot = null;
   syncErrorStateSnapshot();
@@ -1528,7 +1634,7 @@ function rollbackDraft() {
     resizeCanvas();
     drawBoard();
   });
-  showToast('↩ 已一鍵回溯至試錯點狀態！');
+  showToast('已一鍵回溯至試錯點狀態');
 }
 
 /**
@@ -1740,29 +1846,33 @@ function handlePuzzleVictory() {
     } else {
       earnedCoins = 0;
     }
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('academy_complete', { tutId: g.tutorialObj.id, firstTime: isFirstTime });
+    }
 
     const remainingTut = TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
-    if (remainingTut) nextBtn.textContent = '下一任務';
-    else nextBtn.style.display = 'none';
-
-    document.getElementById('resTitle').textContent = `完成${g.tutorialObj.title}！`;
-    if (!isFirstTime) {
-      document.getElementById('resSubtitle').textContent = '已完成重複練習！（新手任務獎勵僅限首次領取）';
-      breakdownHtml = `
-        <div>• 任務通關獎勵：<strong>+0 金幣（已領取過）</strong></div>
-        <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-      `;
-    } else {
-      document.getElementById('resSubtitle').textContent = remainingTut
-        ? '新手任務獎勵已發放！'
-        : '🎉 恭喜完成全部新手引導！大廳已為您解鎖自由挑戰。';
-      breakdownHtml = `
-        <div>• 任務通關獎勵：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
-        <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-      `;
+    const doneTutCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
+    if (typeof renderResultModalKpi === 'function') {
+      renderResultModalKpi({
+        icon: 'graduation',
+        title: `完成「${g.tutorialObj.title}」`,
+        subtitle: !isFirstTime
+          ? '已完成重複練習（新手任務獎勵僅限首次領取）'
+          : (remainingTut ? '已掌握此技巧，獎勵已發放！' : '恭喜完成技巧學院全部課程！'),
+        kpis: [
+          { label: '完成進度', value: `${doneTutCount}/${TUTORIAL_PUZZLES.length}`, tone: 'primary' },
+          { label: '金幣獎勵', value: `+${earnedCoins}`, tone: 'accent' },
+          { label: '總金幣', value: formatCompactNumber(saveData.coins) }
+        ],
+        detailsHtml: `<div>• 可隨時從首頁「技巧學院」重溫此定式。</div>`,
+        showShare: false,
+        primaryText: remainingTut ? '下一課程' : '回到大廳',
+        onPrimary: remainingTut ? playNextSameMode : closeResultAndLobby,
+        secondaryText: '返回大廳',
+        onSecondary: closeResultAndLobby
+      });
     }
   } else {
-    nextBtn.textContent = '再來一題';
     const cfg = DIFFICULTY_CONFIG[g.diffKey];
     const remSec = g.isOvertime ? 0 : g.timeLeftSec;
     const basePay = typeof g.baseRewardCoins === 'number' ? g.baseRewardCoins : cfg.baseCoins;
@@ -1784,11 +1894,19 @@ function handlePuzzleVictory() {
 
     uploadSoloStatToCloud(g.diffKey, elapsedSec);
     trackEvent('game_win', { mode: 'standard', diff: g.diffKey, elapsedSec });
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('solo_win', {
+        diffKey: g.diffKey,
+        elapsedSec,
+        maxCombo: g.maxCombo || 0,
+        usedItems: g.usedItemsCount || 0
+      });
+    }
 
     const beatGhostText = (activeGhostChallenge && activeGhostChallenge.targetSec > 0)
       ? (elapsedSec < activeGhostChallenge.targetSec
-        ? `<div style="color:var(--success); font-weight:800; margin-top:6px;">👻 擊敗好友 ${escapeHtml(activeGhostChallenge.name)}！（快了 ${formatSeconds(activeGhostChallenge.targetSec - elapsedSec)}）</div>`
-        : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">👻 好友 ${escapeHtml(activeGhostChallenge.name)} 紀錄為 ${formatSeconds(activeGhostChallenge.targetSec)}，再試一次就能超越！</div>`)
+        ? `<div style="color:var(--success); font-weight:800; margin-top:4px;">擊敗好友 ${escapeHtml(activeGhostChallenge.name)}（快了 ${formatSeconds(activeGhostChallenge.targetSec - elapsedSec)}）</div>`
+        : `<div style="color:var(--primary); font-weight:700; margin-top:4px;">好友 ${escapeHtml(activeGhostChallenge.name)} 紀錄為 ${formatSeconds(activeGhostChallenge.targetSec)}，再試一次就能超越</div>`)
       : '';
     lastSharePayload = {
       type: 'solo',
@@ -1806,50 +1924,40 @@ function handlePuzzleVictory() {
       streak: Number(saveData.dailyTournament?.streak || 0),
       bestStreak: Number(saveData.dailyTournament?.bestStreak || 0)
     };
-    const shareCardBtn = document.getElementById('btnShareCardResult');
-    if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
-
-    let unlockMsg = '';
-    const nextMap = { beginner: 'normal', normal: 'hard', hard: 'master' };
-    const nextKey = nextMap[g.diffKey];
-    if (nextKey && !saveData.unlocks.difficulties.includes(nextKey)) {
-      const nextCfg = DIFFICULTY_CONFIG[nextKey];
-      if (st.cleared >= nextCfg.unlockReqCount) {
-        const hasEnoughCoins = saveData.coins >= nextCfg.unlockCoinCost;
-        unlockMsg = hasEnoughCoins
-          ? `<div style="color:var(--success); font-weight:700; margin-top:6px;">🔓 已達成「${nextCfg.name}難度」通關門檻（${formatCompactNumber(st.cleared)}/${nextCfg.unlockReqCount} 題），且金幣充足！可返回大廳花費 ${formatCompactNumber(nextCfg.unlockCoinCost)} 金幣解鎖。</div>`
-          : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">✅ 已達成「${nextCfg.name}難度」通關門檻（${formatCompactNumber(st.cleared)}/${nextCfg.unlockReqCount} 題）！累積滿 ${formatCompactNumber(nextCfg.unlockCoinCost)} 金幣即可至大廳解鎖。</div>`;
-      }
-    }
-
-    const starInfo = g.starText ? `（${g.starText}・難度分 ${g.difficultyScore}）` : '';
-    document.getElementById('resTitle').textContent = `${cfg.name}謎題破關成功！`;
-    document.getElementById('resSubtitle').textContent = g.isOvertime
-      ? `加時破關${starInfo}（加時 ${formatSeconds(g.overtimeSec)}，速度獎勵計為 0）`
-      : `題目星等：${g.starText || '☆☆☆☆☆'}・剩餘時間：${formatSeconds(remSec)}`;
 
     breakdownHtml = `
-      <div>• 通關獎勵：<strong>+${formatCompactNumber(basePay)} 金幣</strong></div>
-      <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${formatCompactNumber(speedBonus)} 金幣</strong></div>
-      <div>• 無道具加成 (+20%)：<strong>+${formatCompactNumber(noItemBonus)} 金幣</strong></div>
-      <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong></div>
-      <hr style="border:none; border-top:1px solid var(--border-color); margin:6px 0;" />
-      <div style="font-size:1rem; color:var(--accent);">• 本局總計獲得：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
+      <div>• 基礎獎勵 <strong>+${formatCompactNumber(basePay)}</strong>・速度加成 <strong>+${formatCompactNumber(speedBonus)}</strong>・無道具 <strong>+${formatCompactNumber(noItemBonus)}</strong></div>
       ${beatGhostText}
-      ${unlockMsg}
     `;
+
+    if (typeof renderResultModalKpi === 'function') {
+      renderResultModalKpi({
+        icon: 'sparkles',
+        title: `${cfg.name}謎題破關成功`,
+        subtitle: g.isOvertime
+          ? `加時破關・${g.starText || ''}（加時 ${formatSeconds(g.overtimeSec)}）`
+          : `${cfg.name} ${g.rows}×${g.cols}・${g.starText || ''}`,
+        kpis: [
+          { label: '耗時', value: formatSeconds(elapsedSec), tone: 'primary' },
+          { label: '最高連擊', value: (g.maxCombo || 0) > 0 ? `${g.maxCombo}×` : '—' },
+          { label: '金幣', value: `+${formatCompactNumber(earnedCoins)}`, tone: 'accent' }
+        ],
+        xpEarned: earnedXp,
+        detailsHtml: breakdownHtml,
+        showShare: true,
+        primaryText: '再來一題',
+        onPrimary: playNextSameMode,
+        secondaryText: '返回大廳',
+        onSecondary: closeResultAndLobby
+      });
+    }
   }
 
-  if (g.mode === 'tutorial') {
-    const shareCardBtn = document.getElementById('btnShareCardResult');
-    if (shareCardBtn) shareCardBtn.style.display = 'none';
-  }
   if (!g._victoryFxPlayed) {
     playSfx('win');
     burstConfetti(38);
   }
   persistSave();
-  document.getElementById('resBreakdown').innerHTML = breakdownHtml;
   document.getElementById('resultModal').classList.add('active');
 }
 
@@ -1867,6 +1975,8 @@ function playNextSameMode() {
     else exitToLobby('lobby');
   } else if (activeGame.mode === 'blitz') {
     startBlitzMode(activeGame.diffKey || 'beginner');
+  } else if (activeGame.mode === 'tower' && typeof startTowerRun === 'function') {
+    startTowerRun(true);
   } else {
     activeGhostChallenge = null;
     trackEvent('game_retry', { diff: activeGame.diffKey });
@@ -1875,8 +1985,49 @@ function playNextSameMode() {
 }
 
 function confirmExitArena() {
-  const mode = activeGame?.mode;
+  if (!activeGame) {
+    exitToLobby('lobby');
+    return;
+  }
+  const mode = activeGame.mode;
   const targetView = mode === 'multiplayer' ? 'multiplayer' : (mode === 'daily' ? 'daily' : 'lobby');
+  if (activeGame.solutionRevealed || mode === 'tutorial' || mode === 'onboarding') {
+    exitToLobby(targetView);
+    return;
+  }
+  if (mode === 'standard' && (!activeGame.undoStack || activeGame.undoStack.length === 0)) {
+    exitToLobby(targetView);
+    return;
+  }
+  if (mode === 'daily' || mode === 'tower') {
+    saveDailyInProgress();
+    if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
+    if (typeof openConfirmSheet === 'function') {
+      openConfirmSheet({
+        title: '暫時離開挑戰？',
+        desc: '系統已自動保存目前的盤面與剩餘時間，稍後隨時可以回來繼續挑戰。',
+        confirmText: '暫離返回',
+        isDanger: false,
+        onConfirm: () => exitToLobby(targetView)
+      });
+      return;
+    }
+    exitToLobby(targetView);
+    return;
+  }
+  const desc = (mode === 'blitz' || mode === 'multiplayer')
+    ? '中途離開競賽後，本場進度與成績將不會保留。'
+    : '離開後本局尚未完成的盤面進度將不會保留。';
+  if (typeof openConfirmSheet === 'function') {
+    openConfirmSheet({
+      title: '確定要離開目前對局嗎？',
+      desc,
+      confirmText: '確定離開',
+      isDanger: true,
+      onConfirm: () => exitToLobby(targetView)
+    });
+    return;
+  }
   exitToLobby(targetView);
 }
 
@@ -2236,19 +2387,14 @@ function unlockDifficultyEarly(diffKey) {
 
 // Quick Play & 60s Blitz Mode
 async function startQuickPlay() {
-  const unlocked = saveData.unlocks?.difficulties || ['beginner'];
-  const pick = unlocked[unlocked.length - 1] || 'beginner';
+  const lastDiff = (saveData.lastDiffKey && DIFFICULTY_CONFIG[saveData.lastDiffKey]) ? saveData.lastDiffKey : 'beginner';
   playSfx('click');
-  trackEvent('mode_select', { mode: 'quick_play', diff: pick });
-  await startDifficultyGame(pick);
+  trackEvent('mode_select', { mode: 'quick_play', diff: lastDiff });
+  await startDifficultyGame(lastDiff);
 }
 
 async function startBlitzMode(diffKey = 'beginner') {
   const validDiff = DIFFICULTY_CONFIG[diffKey] ? diffKey : 'beginner';
-  if (!saveData.unlocks.difficulties.includes(validDiff)) {
-    showToast('此難度尚未解鎖！');
-    return;
-  }
   const bCfg = getBlitzConfig(validDiff);
   playSfx('click');
   activeGhostChallenge = null;
@@ -2272,7 +2418,7 @@ function launchBlitzPuzzle(timeLeftSec, diffKey = null) {
   initGameSession({
     mode: 'blitz',
     diffKey: dk,
-    title: `🔥 ${bCfg.startSec}s 閃電戰｜${cfg.name} ${pz.rows}×${pz.cols}・第 ${blitzSession.cleared + 1} 題`,
+    title: `${bCfg.startSec}s 閃電戰・${cfg.name} #${blitzSession.cleared + 1}`,
     tutorialHint: '',
     rows: pz.rows,
     cols: pz.cols,
@@ -2300,6 +2446,9 @@ function advanceBlitzStage() {
   const clearedStarText = activeGame.starText || '';
   const bonusSec = computeBlitzBonusSeconds(activeGame, dk);
   const newTimeLeft = Math.min(bCfg.maxCapSec, (activeGame.timeLeftSec || 0) + bonusSec);
+  if (typeof recordProgressionEvent === 'function') {
+    recordProgressionEvent('blitz_clear', { diffKey: dk, cleared: blitzSession.cleared, maxCombo: activeGame.maxCombo || 0 });
+  }
   playSfx('blitzCombo');
   const cx = (metrics.width || 240) / 2;
   const cy = (metrics.height || 240) / 2;
@@ -2309,7 +2458,7 @@ function advanceBlitzStage() {
     spawnSparks(cx, cy, Math.min(24, 12 + blitzSession.cleared * 2));
     burstConfetti(Math.min(56, 22 + blitzSession.cleared * 5));
   });
-  showToast(`⚡ 第 ${blitzSession.cleared} 題破關（${clearedStarText}）！時間 +${bonusSec} 秒`);
+  showToast(`第 ${blitzSession.cleared} 題破關（${clearedStarText}），時間 +${bonusSec} 秒`);
 }
 
 function finishBlitzMode() {
@@ -2336,6 +2485,9 @@ function finishBlitzMode() {
   saveData.coins += earnedCoins;
   addPlayerXp(earnedXp);
   trackEvent('blitz_end', { diff: dk, cleared, isNewBest });
+  if (typeof recordProgressionEvent === 'function') {
+    recordProgressionEvent('blitz_end', { diffKey: dk, cleared, isNewBest, maxCombo: blitzSession.maxCombo || 0 });
+  }
   lastSharePayload = {
     type: 'blitz',
     diffKey: dk,
@@ -2355,26 +2507,30 @@ function finishBlitzMode() {
   playSfx('win');
   if (cleared > 0) burstConfetti(42);
 
-  document.getElementById('resEmoji').innerHTML = uiIcon(cleared >= 3 ? 'flame' : 'bolt', 32);
-  document.getElementById('resTitle').textContent = `${cfg.name} ${bCfg.startSec}s 閃電戰結算！`;
-  document.getElementById('resSubtitle').textContent = isNewBest && cleared > 0
-    ? `🎊 刷新 ${cfg.name} 盤面最高紀錄！`
-    : `${cfg.name} 最高紀錄：${curBest} 題連破`;
-  document.getElementById('resBreakdown').innerHTML = `
-    <div>• 盤面與起始秒數：<strong>${cfg.name} ${cfg.rows}×${cfg.cols}（${bCfg.startSec}s）</strong></div>
-    <div>• 本局連破題數：<strong>${cleared} 題</strong></div>
-    <div>• 閃電戰金幣獎勵：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
-    <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong>（就算 0 題也有保底累積！）</div>
-  `;
-  const shareCardBtn = document.getElementById('btnShareCardResult');
-  if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
-  const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-flex';
-  nextBtn.textContent = '再戰一局';
-  nextBtn.onclick = () => {
-    document.getElementById('resultModal').classList.remove('active');
-    startBlitzMode(dk);
-  };
+  if (typeof renderResultModalKpi === 'function') {
+    renderResultModalKpi({
+      icon: cleared >= 3 ? 'flame' : 'bolt',
+      title: `${cfg.name} ${bCfg.startSec}s 閃電戰結算`,
+      subtitle: isNewBest && cleared > 0
+        ? `刷新 ${cfg.name} 盤面最高紀錄`
+        : `${cfg.name} 最高紀錄：${curBest} 題連破`,
+      kpis: [
+        { label: '連破題數', value: `${cleared} 題`, tone: 'primary' },
+        { label: '最高紀錄', value: `${curBest} 題` },
+        { label: '金幣', value: `+${formatCompactNumber(earnedCoins)}`, tone: 'accent' }
+      ],
+      xpEarned: earnedXp,
+      detailsHtml: `<div>• 盤面：<strong>${cfg.name} ${cfg.rows}×${cfg.cols}（起始 ${bCfg.startSec}s）</strong></div>`,
+      showShare: true,
+      primaryText: '再戰一局',
+      onPrimary: () => {
+        document.getElementById('resultModal').classList.remove('active');
+        startBlitzMode(dk);
+      },
+      secondaryText: '返回大廳',
+      onSecondary: closeResultAndLobby
+    });
+  }
   document.getElementById('resultModal').classList.add('active');
 }
 
