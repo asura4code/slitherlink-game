@@ -539,6 +539,9 @@ function getDailyInProgress(todayKey = getTaiwanDateKey()) {
 function getDailyCompletedDateSet() {
   const dt = saveData?.dailyTournament || {};
   const set = new Set(Array.isArray(dt.completedDates) ? dt.completedDates : []);
+  if (dt.streakDate && /^\d{4}-\d{2}-\d{2}$/.test(dt.streakDate)) {
+    set.add(dt.streakDate);
+  }
   if (dt.completedDate && /^\d{4}-\d{2}-\d{2}$/.test(dt.completedDate)) {
     set.add(dt.completedDate);
     const streak = Math.min(14, Math.max(0, Number(dt.streak || 0)));

@@ -140,7 +140,7 @@
                 <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
                 </svg>
-                <span>每日同題挑戰</span>
+                <span>每日三題挑戰</span>
               </span>
               <span class="streak-chip tabular-num" id="lobbyDailyStreak">
                 <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -149,19 +149,20 @@
                 <span>開啟連勝紀錄</span>
               </span>
             </div>
-            <div class="lobby-daily-title" id="lobbyDailyTitle">3 題連戰・+1,500 金幣</div>
+            <div class="lobby-daily-title" id="lobbyDailyTitle">任破 1 題即打卡・三題全破上日榜</div>
             <div class="lobby-daily-sub">
               <span>重置倒數</span>
               <strong class="tabular-num" id="lobbyDailyCountdown">--:--:--</strong>
             </div>
           </div>
-          <button class="btn-daily-cta" id="btnLobbyDailyAction" onclick="startDailyTournament()">
-            <span>立即挑戰</span>
+          <button class="btn-daily-cta" id="btnLobbyDailyAction" onclick="switchView('daily')">
+            <span>進入今日</span>
             <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m9 18 6-6-6-6"/>
             </svg>
           </button>
         </div>
+        <div class="daily-slot-dots" id="lobbyDailySlotDots" aria-label="今日三題狀態"></div>
         <div class="daily-checkin-strip compact" id="lobbyDailyCheckinStrip" aria-label="近 7 天打卡紀錄"></div>
       </div>
 
@@ -209,19 +210,19 @@
       </div>
     </section>
 
-    <!-- VIEW 2: DAILY ASYNC TOURNAMENT -->
+    <!-- VIEW 2: DAILY ASYNC TOURNAMENT (3 Independent Slots + Leaderboard) -->
     <section id="view-daily" class="view">
-      <div class="card daily-hero-card">
-        <div class="section-title">
-          <span class="section-heading">
-            <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
-            </svg>
-            <span>今日挑戰</span>
-          </span>
-          <span class="pill tabular-num" id="dailyDateBadge">挑戰日期</span>
-        </div>
+      <div class="subview-back-bar">
+        <button type="button" class="btn-outline btn-sm" onclick="switchView('lobby')">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+          <span>返回首頁</span>
+        </button>
+        <span class="pill tabular-num" id="dailyDateBadge">挑戰日期</span>
+      </div>
 
+      <div class="card daily-hero-card">
         <div class="daily-flame-hero" id="dailyFlameHero">
           <div class="flame-badge-orb" id="dailyFlameOrb" aria-hidden="true">
             <svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -230,7 +231,7 @@
           </div>
           <div class="daily-flame-meta">
             <div class="daily-flame-count tabular-num" id="dailyFlameCount">0 天連勝</div>
-            <div class="daily-flame-sub" id="dailyFlameSub">完成今日 3 題點亮連勝火焰</div>
+            <div class="daily-flame-sub" id="dailyFlameSub">通過任 1 題即點亮連勝火焰</div>
           </div>
         </div>
 
@@ -243,13 +244,15 @@
         <div class="daily-checkin-strip" id="dailyCheckinStrip" aria-label="最近 7 天每日挑戰打卡條"></div>
 
         <p class="view-desc">
-          每日台灣時間 <code>00:00</code> 更新題目，共 3 題（<strong>入門 5×5 → 普通 7×7 → 困難 10×10</strong>），每日 <strong>1 次挑戰機會</strong>，完賽後成績同步至全服風雲榜（可使用已解鎖的草稿試錯，不可使用道具與解答）。
+          每日台灣時間 <code>00:00</code> 更新 3 題，可<strong>自選順序獨立挑戰</strong>。通過<strong>任 1 題即點亮連續打卡</strong>並依難度領取金幣；<strong>三題全破</strong>後加碼 <strong>+300 金幣</strong>、登錄全服日榜並解鎖無劇透圖卡！
         </p>
 
-        <div id="dailyActionBox" class="daily-action-box">
+        <div class="daily-slots-grid" id="dailySlotsGrid"></div>
+
+        <div id="dailyActionBox" class="daily-action-box" style="margin-top:12px;">
           <div>
-            <div id="dailyStatusTitle" class="daily-status-title">今日尚未參賽</div>
-            <div id="dailyStatusSub" class="daily-status-sub">完成 3 題連戰即可獲得完賽獎勵 +1500 金幣並登錄全服日榜</div>
+            <div id="dailyStatusTitle" class="daily-status-title">今日進度 0 / 3</div>
+            <div id="dailyStatusSub" class="daily-status-sub">完成全部 3 題即可登錄全服日榜並生成戰績圖卡</div>
           </div>
           <div class="daily-action-btns">
             <button class="btn-share" id="btnShareDailyCard" onclick="openDailyShareCardModal()" style="display:none;">
@@ -1159,6 +1162,23 @@
     </div>
   </div>
 
+  <!-- Tower Floor Timeout Sheet (Non-dismissible) -->
+  <div class="modal-backdrop" id="towerTimeoutModal" data-dismissible="false">
+    <div class="modal-box" style="text-align:center;">
+      <div class="res-hero-icon" style="color:var(--danger); background:var(--danger-soft);">
+        <svg class="ui-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 21h12M7.5 21V9.5L12 4l4.5 5.5V21M9.5 14h5M9.5 17.5h5M10.5 9.5h3"/>
+        </svg>
+      </div>
+      <h3 style="margin:0 0 8px 0;">本層倒數歸零</h3>
+      <p id="towerTimeoutDesc" style="font-size:0.88rem; color:var(--text-muted); line-height:1.55; margin:0 0 16px 0;"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-primary" id="btnTowerTimeoutRetry" onclick="towerRetryAfterTimeout()">超時重來（-1 顆愛心）</button>
+        <button class="btn-danger-soft" onclick="finishTowerRun()">結束並結算成績</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Spoiler-Free PNG Share Card Preview Sheet -->
   <div class="modal-backdrop" id="shareCardModal">
     <div class="modal-box">
@@ -1215,6 +1235,7 @@
   <script src="./js/audio-fx.js"></script>
   <script src="./js/hint-engine.js"></script>
   <script src="./js/engine.js"></script>
+  <script src="./js/tower.js"></script>
   <script src="./js/canvas.js"></script>
   <script src="./js/multiplayer.js"></script>
   <script src="./js/share-card.js"></script>

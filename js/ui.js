@@ -196,32 +196,67 @@ function renderCloudLeaderboardTable() {
 function getDailyStateSummary() {
   const dateKey = getTaiwanDateKey();
   pruneExpiredDailyInProgress(dateKey);
-  const playedToday = saveData.dailyTournament.completedDate === dateKey;
+  const slotSum = typeof getDailySlotsSummary === 'function'
+    ? getDailySlotsSummary(dateKey)
+    : {
+        dateKey,
+        rec: {},
+        clearedCount: saveData.dailyTournament.completedDate === dateKey ? 3 : 0,
+        allCleared: saveData.dailyTournament.completedDate === dateKey,
+        totalElapsedSec: Number(saveData.dailyTournament.lastElapsedSec || 0),
+        totalRemainingSec: Number(saveData.dailyTournament.lastScoreSec || 0),
+        maxCombo: 0
+      };
+  const allCleared = Boolean(slotSum.allCleared) || saveData.dailyTournament.completedDate === dateKey;
+  const clearedCount = allCleared ? 3 : Number(slotSum.clearedCount || 0);
   const dailyBaseTotalSec = DIFFICULTY_CONFIG.beginner.baseTimeSec + DIFFICULTY_CONFIG.normal.baseTimeSec + DIFFICULTY_CONFIG.hard.baseTimeSec;
-  const myDailyElapsed = (typeof saveData.dailyTournament.lastElapsedSec === 'number' && saveData.dailyTournament.lastElapsedSec >= 0)
-    ? Math.round(saveData.dailyTournament.lastElapsedSec)
-    : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)));
+  const myDailyElapsed = allCleared
+    ? (slotSum.totalElapsedSec > 0
+      ? Math.round(slotSum.totalElapsedSec)
+      : ((typeof saveData.dailyTournament.lastElapsedSec === 'number' && saveData.dailyTournament.lastElapsedSec >= 0)
+        ? Math.round(saveData.dailyTournament.lastElapsedSec)
+        : Math.max(0, Math.round(dailyBaseTotalSec - Number(saveData.dailyTournament.lastScoreSec || 0)))))
+    : 0;
   const streak = Number(saveData.dailyTournament.streak || 0);
   const bestStreak = Math.max(streak, Number(saveData.dailyTournament.bestStreak || 0));
-  const inProgress = playedToday ? null : getDailyInProgress(dateKey);
-  return { dateKey, playedToday, dailyBaseTotalSec, myDailyElapsed, streak, bestStreak, inProgress };
+  const streakLitToday = clearedCount > 0 || saveData.dailyTournament.streakDate === dateKey || saveData.dailyTournament.completedDate === dateKey;
+  return {
+    dateKey,
+    rec: slotSum.rec || {},
+    clearedCount,
+    allCleared,
+    playedToday: allCleared,
+    streakLitToday,
+    dailyBaseTotalSec,
+    myDailyElapsed,
+    streak,
+    bestStreak
+  };
 }
 
 function renderDailyCheckinStrip(containerId, compact = false) {
   const el = document.getElementById(containerId);
   if (!el) return;
   const doneSet = getDailyCompletedDateSet();
+  const frozenSet = new Set(Array.isArray(saveData.dailyTournament?.frozenDates) ? saveData.dailyTournament.frozenDates : []);
   const cells = [];
   for (let offset = -6; offset <= 0; offset++) {
     const key = getTaiwanDateKeyOffset(offset);
     const checked = doneSet.has(key);
+    const frozen = !checked && frozenSet.has(key);
     const isToday = offset === 0;
     const wk = isToday ? '今' : getTaiwanWeekdayLabel(key);
     const dayNum = Number(key.slice(8, 10));
+    const title = checked
+      ? `${key} 已打卡`
+      : (frozen ? `${key} 已由連勝保盾守護` : (isToday ? `${key} 今日待打卡` : key));
+    const dotContent = checked
+      ? uiIcon('check', compact ? 11 : 13)
+      : (frozen ? uiIcon('shield-check', compact ? 11 : 13) : dayNum);
     cells.push(`
-      <div class="checkin-day ${checked ? 'checked' : ''} ${isToday ? 'is-today' : ''}" title="${key}${checked ? ' 已完成' : (isToday ? ' 今日待挑戰' : '')}">
+      <div class="checkin-day ${checked ? 'checked' : ''} ${frozen ? 'frozen' : ''} ${isToday ? 'is-today' : ''}" title="${title}">
         <span class="checkin-wk">${wk}</span>
-        <span class="checkin-dot tabular-num">${checked ? uiIcon('check', compact ? 11 : 13) : dayNum}</span>
+        <span class="checkin-dot tabular-num">${dotContent}</span>
       </div>
     `);
   }
@@ -229,11 +264,12 @@ function renderDailyCheckinStrip(containerId, compact = false) {
 }
 
 function updateLobbyDailyCardUI() {
-  const { playedToday, myDailyElapsed, streak, bestStreak, inProgress } = getDailyStateSummary();
+  const { rec, clearedCount, allCleared, streakLitToday, myDailyElapsed, streak, bestStreak } = getDailyStateSummary();
   const streakEl = document.getElementById('lobbyDailyStreak');
   const titleEl = document.getElementById('lobbyDailyTitle');
   const cdEl = document.getElementById('lobbyDailyCountdown');
   const btnEl = document.getElementById('btnLobbyDailyAction');
+  const dotsEl = document.getElementById('lobbyDailySlotDots');
 
   if (streakEl) {
     streakEl.innerHTML = `${uiIcon('flame', 13)}<span>${streak > 0 ? `連勝 ${streak} 天` : (bestStreak > 0 ? `最長 ${bestStreak} 天` : '開啟連勝紀錄')}</span>`;
@@ -242,34 +278,53 @@ function updateLobbyDailyCardUI() {
     cdEl.textContent = getMidnightCountdownText();
   }
   if (titleEl) {
-    if (playedToday) {
-      titleEl.textContent = `今日已完成・累計 ${formatSeconds(myDailyElapsed)}`;
-    } else if (inProgress) {
-      titleEl.textContent = `進行中・第 ${inProgress.stageIdx + 1}/3 題（剩 ${formatSeconds(inProgress.timeLeftSec)}）`;
+    if (allCleared) {
+      titleEl.textContent = `今日 3/3 全破・累計 ${formatSeconds(myDailyElapsed)}`;
+    } else if (streakLitToday || clearedCount > 0) {
+      titleEl.textContent = `今日已打卡（${clearedCount}/3）・再破 ${3 - clearedCount} 題入日榜`;
     } else {
-      titleEl.textContent = '3 題連戰・完賽領 +1,500 金幣';
+      titleEl.textContent = '任破 1 題即打卡・三題全破上日榜';
     }
   }
   if (btnEl) {
-    if (playedToday) {
+    if (allCleared) {
       btnEl.classList.remove('primary');
       btnEl.innerHTML = `<span>查看日榜</span>${uiIcon('chevron-right', 15)}`;
       btnEl.onclick = () => switchView('daily');
-    } else if (inProgress) {
+    } else if (clearedCount > 0) {
       btnEl.classList.add('primary');
-      btnEl.innerHTML = `<span>繼續挑戰</span>${uiIcon('chevron-right', 15)}`;
-      btnEl.onclick = () => startDailyTournament();
+      btnEl.innerHTML = `<span>繼續今日</span>${uiIcon('chevron-right', 15)}`;
+      btnEl.onclick = () => switchView('daily');
     } else {
       btnEl.classList.add('primary');
-      btnEl.innerHTML = `<span>立即挑戰</span>${uiIcon('chevron-right', 15)}`;
-      btnEl.onclick = () => startDailyTournament();
+      btnEl.innerHTML = `<span>進入今日</span>${uiIcon('chevron-right', 15)}`;
+      btnEl.onclick = () => switchView('daily');
     }
+  }
+  if (dotsEl && typeof DAILY_SLOT_ORDER !== 'undefined') {
+    dotsEl.innerHTML = DAILY_SLOT_ORDER.map(dk => {
+      const slot = rec[dk] || {};
+      const rw = DAILY_SLOT_REWARDS[dk] || { label: dk, coins: 0 };
+      const isDone = Boolean(slot.cleared);
+      const isProg = !isDone && Boolean(slot.inProgress);
+      const subText = isDone
+        ? `✓ ${formatSeconds(slot.elapsedSec || 0)}`
+        : (isProg ? '進行中' : `+${rw.coins} 幣`);
+      const cls = isDone ? 'done' : (isProg ? 'progress' : '');
+      const action = isDone ? `switchView('daily')` : `startDailySlot('${dk}')`;
+      return `
+        <button type="button" class="daily-slot-dot ${cls}" onclick="${action}">
+          <span>${rw.label}</span>
+          <span class="slot-dot-sub tabular-num">${subText}</span>
+        </button>
+      `;
+    }).join('');
   }
   renderDailyCheckinStrip('lobbyDailyCheckinStrip', true);
 }
 
 function renderDailyTournamentView() {
-  const { dateKey, playedToday, dailyBaseTotalSec, myDailyElapsed, streak, bestStreak, inProgress } = getDailyStateSummary();
+  const { dateKey, rec, clearedCount, allCleared, playedToday, streakLitToday, dailyBaseTotalSec, myDailyElapsed, streak, bestStreak } = getDailyStateSummary();
   const countdown = getMidnightCountdownText();
 
   document.getElementById('dailyDateBadge').textContent = dateKey;
@@ -279,9 +334,9 @@ function renderDailyTournamentView() {
   if (flameOrb) flameOrb.classList.toggle('is-lit', streak > 0);
   if (flameCount) flameCount.textContent = streak > 0 ? `${streak} 天連勝` : '尚未點燃連勝';
   if (flameSub) {
-    flameSub.textContent = playedToday
-      ? `今日已打卡！最長紀錄 ${bestStreak} 天，明日 00:00 繼續保持`
-      : (streak > 0 ? `今日完成 3 題即可推進至 ${streak + 1} 天連勝（最長 ${bestStreak} 天）` : '完成今日 3 題即可點亮連勝火焰');
+    flameSub.textContent = streakLitToday
+      ? `今日已打卡！最長紀錄 ${bestStreak} 天（已完成 ${clearedCount}/3 題）`
+      : (streak > 0 ? `通過任 1 題即可推進至 ${streak + 1} 天連勝（最長 ${bestStreak} 天）` : '通過任 1 題即可點亮今日連勝火焰');
   }
 
   const streakBadge = document.getElementById('dailyStreakBadge');
@@ -292,31 +347,61 @@ function renderDailyTournamentView() {
   if (cdBadge) cdBadge.innerHTML = `${uiIcon('clock', 12)}<span>${countdown}</span>`;
   renderDailyCheckinStrip('dailyCheckinStrip', false);
 
+  const slotsGrid = document.getElementById('dailySlotsGrid');
+  if (slotsGrid && typeof DAILY_SLOT_ORDER !== 'undefined') {
+    slotsGrid.innerHTML = DAILY_SLOT_ORDER.map(dk => {
+      const slot = rec[dk] || {};
+      const rw = DAILY_SLOT_REWARDS[dk] || { label: dk, coins: 0, xp: 0 };
+      const isDone = Boolean(slot.cleared);
+      const isProg = !isDone && Boolean(slot.inProgress);
+      const cardCls = isDone ? 'cleared' : (isProg ? 'in-progress' : '');
+      const chipText = isDone
+        ? `已完成 ${formatSeconds(slot.elapsedSec || 0)}`
+        : (isProg ? '進行中' : '待挑戰');
+      const btnText = isDone ? '已完成' : (isProg ? '繼續解題' : '開始挑戰');
+      return `
+        <div class="daily-slot-card ${cardCls}">
+          <div class="daily-slot-card-top">
+            <span class="daily-slot-card-title">${rw.label}</span>
+            <span class="daily-slot-status-chip tabular-num">${chipText}</span>
+          </div>
+          <div class="daily-slot-card-meta">
+            <span>獎勵</span>
+            <strong class="tabular-num">${COIN_SVG} +${rw.coins}・+${rw.xp} XP</strong>
+          </div>
+          <button type="button" class="${isDone ? 'btn-outline' : 'btn-primary'} btn-sm" style="width:100%;" ${isDone ? 'disabled' : `onclick="startDailySlot('${dk}')"`}>
+            ${isDone ? `${uiIcon('check', 14)}<span>${btnText}</span>` : `${uiIcon('play', 14)}<span>${btnText}</span>`}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
   const btn = document.getElementById('btnStartDaily');
   const titleEl = document.getElementById('dailyStatusTitle');
   const subEl = document.getElementById('dailyStatusSub');
   const shareDailyBtn = document.getElementById('btnShareDaily');
   const shareDailyCardBtn = document.getElementById('btnShareDailyCard');
   if (shareDailyBtn) {
-    shareDailyBtn.style.display = playedToday ? 'inline-flex' : 'none';
+    shareDailyBtn.style.display = allCleared ? 'inline-flex' : 'none';
   }
   if (shareDailyCardBtn) {
-    shareDailyCardBtn.style.display = playedToday ? 'inline-flex' : 'none';
+    shareDailyCardBtn.style.display = allCleared ? 'inline-flex' : 'none';
   }
 
-  if (playedToday) {
-    titleEl.textContent = `已完成今日挑戰・累計 ${formatSeconds(myDailyElapsed)}`;
-    subEl.textContent = `距離明日題目更新還剩 ${countdown}（台灣時間 00:00 重置）`;
+  if (allCleared) {
+    titleEl.textContent = `今日 3/3 全破・累計 ${formatSeconds(myDailyElapsed)}`;
+    subEl.textContent = `已登錄全服日榜並領取 +300 全破加碼，距離明日更新還剩 ${countdown}`;
     btn.disabled = true;
     btn.innerHTML = `${uiIcon('check', 15)}<span>今日已完賽</span>`;
-  } else if (inProgress) {
-    titleEl.textContent = `今日挑戰進行中（第 ${inProgress.stageIdx + 1}/3 題）`;
-    subEl.textContent = `已保存作答進度與剩餘時間 ${formatSeconds(inProgress.timeLeftSec)}，點擊接續答題（倒數 ${countdown}）`;
+  } else if (clearedCount > 0) {
+    titleEl.textContent = `今日進度 ${clearedCount} / 3（已打卡）`;
+    subEl.textContent = `再完成 ${3 - clearedCount} 題即可加領 +300 金幣並登錄全服日榜（倒數 ${countdown}）`;
     btn.disabled = false;
-    btn.innerHTML = `${uiIcon('play', 15)}<span>繼續挑戰</span>`;
+    btn.innerHTML = `${uiIcon('play', 15)}<span>繼續下一題</span>`;
   } else {
-    titleEl.textContent = '今日挑戰開放中（3 題連戰）';
-    subEl.textContent = `連續完成入門 → 普通 → 困難三題，領 +1,500 金幣與 XP（倒數 ${countdown}）`;
+    titleEl.textContent = '今日進度 0 / 3';
+    subEl.textContent = `任選上方難度獨立開玩，通過任 1 題即打卡、3 題全破上日榜（倒數 ${countdown}）`;
     btn.disabled = false;
     btn.innerHTML = `${uiIcon('play', 15)}<span>開始挑戰</span>`;
   }
@@ -472,7 +557,7 @@ function renderTutorialStepGuide() {
 }
 
 function setSoloControlsDisabled(disabled) {
-  ['btnUndo', 'btnRedo', 'btnDraft', 'btnReset', 'btnBag', 'btnRevealSol'].forEach(id => {
+  ['btnUndo', 'btnRedo', 'btnDraft', 'btnDeductiveHint', 'btnBag', 'btnTowerRescue', 'btnTowerSkip', 'btnMenuResetBoard', 'btnRevealSol'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.disabled = disabled;
   });
@@ -489,7 +574,7 @@ function updateTimerUI() {
   const box = document.getElementById('timerBox');
   const disp = document.getElementById('timerDisplay');
   const icon = document.getElementById('timerIcon');
-  if (activeGame.mode === 'tutorial') {
+  if (activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding') {
     box.style.display = 'none';
     box.classList.remove('overtime');
     return;
@@ -826,8 +911,9 @@ function switchView(viewName) {
   if (activeTab) activeTab.classList.add('active');
 
   document.body.classList.toggle('in-arena', viewName === 'arena');
-  if (viewName !== 'arena' && typeof saveDailyInProgress === 'function') {
-    saveDailyInProgress();
+  if (viewName !== 'arena') {
+    if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
+    if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   }
   const tabArena = document.getElementById('tabArena');
   if (tabArena) {
@@ -1487,6 +1573,8 @@ async function handleUrlDeepLinks() {
       showToast(`已帶入房號 ${room}，點擊「加入」即可進房！`);
     } else if (mode === 'daily') {
       switchView('daily');
+    } else if (mode === 'tower') {
+      await startTowerRun(false);
     } else if (mode === 'blitz') {
       await startBlitzMode(params.get('diff') || 'beginner');
     } else if (chDiff && DIFFICULTY_CONFIG[chDiff] && params.get('id')) {
@@ -1508,6 +1596,9 @@ function buildShareUrl(payload) {
   if (payload.type === 'daily') {
     return `${baseUrl}?mode=daily`;
   }
+  if (payload.type === 'tower') {
+    return `${baseUrl}?mode=tower`;
+  }
   if (payload.type === 'blitz') {
     const dk = payload.diffKey || 'beginner';
     return `${baseUrl}?mode=blitz&diff=${encodeURIComponent(dk)}`;
@@ -1526,6 +1617,14 @@ function buildShareText(payload) {
       `⏱️ 完賽耗時：${formatSeconds(payload.elapsedSec)}`,
       `🟩🟨🟦 三題全破・零劇透`,
       `來挑戰今天的同題 👉 ${shareUrl}`
+    ].join('\n');
+  }
+  if (payload.type === 'tower') {
+    return [
+      `🗼 【無限數迴】圍籬笆｜無盡爬塔`,
+      `🔥 本次突破：第 ${payload.clearedFloors} 層（最高 ${payload.bestFloor} 層）`,
+      `⏱️ 累計耗時：${formatSeconds(payload.elapsedSec)}`,
+      `來挑戰 3 心生存爬塔 👉 ${shareUrl}`
     ].join('\n');
   }
   if (payload.type === 'blitz') {
@@ -1616,14 +1715,14 @@ async function bootstrapApp() {
   registerPwaServiceWorker();
   prefetchUnlockedPuzzleBanks();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && typeof saveDailyInProgress === 'function') {
-      saveDailyInProgress();
+    if (document.visibilityState === 'hidden') {
+      if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
+      if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
     }
   });
   window.addEventListener('pagehide', () => {
-    if (typeof saveDailyInProgress === 'function') {
-      saveDailyInProgress();
-    }
+    if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
+    if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   });
   await handleUrlDeepLinks();
   const params = new URLSearchParams(window.location.search);

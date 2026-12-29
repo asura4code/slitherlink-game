@@ -2237,3 +2237,147 @@ body.in-arena .toast {
   overflow-y: auto;
   padding-right: 2px;
 }
+
+/* ===== Phase 3: Subview Back Bar, 3-Slot Daily & Frozen Streak ===== */
+.subview-back-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.daily-slot-dots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.daily-slot-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.daily-slot-dot .slot-dot-sub {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.daily-slot-dot.done {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.daily-slot-dot.done .slot-dot-sub {
+  color: var(--success);
+}
+
+.daily-slot-dot.progress {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--coin-text);
+}
+
+.daily-slot-dot.progress .slot-dot-sub {
+  color: var(--coin-text);
+}
+
+.daily-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 560px) {
+  .daily-slots-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+.daily-slot-card {
+  background: var(--bg-sub);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.daily-slot-card.cleared {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.daily-slot-card.in-progress {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.daily-slot-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.daily-slot-card-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.daily-slot-card-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.daily-slot-status-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.daily-slot-card.cleared .daily-slot-status-chip {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.daily-slot-card.in-progress .daily-slot-status-chip {
+  color: var(--coin-text);
+  border-color: var(--accent);
+}
+
+.checkin-day.frozen .checkin-dot {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+

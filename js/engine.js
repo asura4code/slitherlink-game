@@ -711,23 +711,99 @@ function computeBlitzBonusSeconds(pz, diffKey = null) {
   return Math.max(bCfg.bonusMin, Math.min(bCfg.bonusMax, Math.round(baseByStar + scoreAdj)));
 }
 
+const DAILY_SLOT_ORDER = ['beginner', 'normal', 'hard'];
+const DAILY_SLOT_REWARDS = {
+  beginner: { coins: 250, xp: 40, label: '入門 5×5' },
+  normal: { coins: 450, xp: 65, label: '普通 7×7' },
+  hard: { coins: 800, xp: 100, label: '困難 10×10' }
+};
+const DAILY_FULL_CLEAR_BONUS_COINS = 300;
+const DAILY_FULL_CLEAR_BONUS_XP = 60;
+
+function ensureDailyDateRecord(dateKey = getTaiwanDateKey()) {
+  if (!saveData.dailyTournament || typeof saveData.dailyTournament !== 'object') {
+    saveData.dailyTournament = structuredClone(DEFAULT_SAVE.dailyTournament);
+  }
+  if (!saveData.dailyTournament.dailySlotsByDate || typeof saveData.dailyTournament.dailySlotsByDate !== 'object') {
+    saveData.dailyTournament.dailySlotsByDate = {};
+  }
+  const map = saveData.dailyTournament.dailySlotsByDate;
+  if (!map[dateKey] || typeof map[dateKey] !== 'object') {
+    map[dateKey] = {
+      beginner: { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null },
+      normal: { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null },
+      hard: { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null },
+      fullBonusClaimed: false,
+      submittedCloud: false
+    };
+  }
+  // Ensure each slot exists
+  for (const dk of DAILY_SLOT_ORDER) {
+    if (!map[dateKey][dk] || typeof map[dateKey][dk] !== 'object') {
+      map[dateKey][dk] = { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null };
+    }
+  }
+  // Prune records older than 7 days
+  const keepKeys = new Set();
+  for (let i = -6; i <= 0; i++) keepKeys.add(getTaiwanDateKeyOffset(i));
+  Object.keys(map).forEach(k => {
+    if (!keepKeys.has(k)) delete map[k];
+  });
+  return map[dateKey];
+}
+
+function getDailySlotsSummary(dateKey = getTaiwanDateKey()) {
+  const rec = ensureDailyDateRecord(dateKey);
+  const clearedCount = DAILY_SLOT_ORDER.filter(dk => Boolean(rec[dk]?.cleared)).length;
+  const allCleared = clearedCount === DAILY_SLOT_ORDER.length;
+  const totalElapsedSec = DAILY_SLOT_ORDER.reduce((s, dk) => s + (rec[dk]?.cleared ? Number(rec[dk].elapsedSec || 0) : 0), 0);
+  const totalRemainingSec = DAILY_SLOT_ORDER.reduce((s, dk) => s + (rec[dk]?.cleared ? Number(rec[dk].remainingSec || 0) : 0), 0);
+  const maxCombo = Math.max(0, ...DAILY_SLOT_ORDER.map(dk => Number(rec[dk]?.maxCombo || 0)));
+  return { dateKey, rec, clearedCount, allCleared, totalElapsedSec, totalRemainingSec, maxCombo };
+}
+
+function getDailyPuzzlesForDate(dateKey) {
+  const rng = hashStringToSeed(`DAILY_TOURNAMENT_${dateKey}`);
+  return DAILY_SLOT_ORDER.map(diffKey => buildPuzzleInstance(diffKey, rng, { minStar: 3 }));
+}
+
+function lightDailyStreakForDate(dateKey) {
+  const dt = saveData.dailyTournament;
+  const prevDate = dt.streakDate || dt.completedDate || '';
+  const yesterdayKey = getTaiwanDateKeyOffset(-1);
+  if (prevDate !== dateKey) {
+    if (prevDate === yesterdayKey || (Array.isArray(dt.frozenDates) && dt.frozenDates.includes(yesterdayKey))) {
+      dt.streak = Number(dt.streak || 0) + 1;
+    } else {
+      dt.streak = 1;
+    }
+    dt.streakDate = dateKey;
+    if (dt.streak > Number(dt.bestStreak || 0)) {
+      dt.bestStreak = dt.streak;
+    }
+    const hist = new Set(Array.isArray(dt.completedDates) ? dt.completedDates : []);
+    hist.add(dateKey);
+    dt.completedDates = Array.from(hist).sort().slice(-30);
+    return true;
+  }
+  return false;
+}
+
 function saveDailyInProgress() {
   if (typeof activeGame === 'undefined' || !activeGame || activeGame.mode !== 'daily') return;
   if (typeof dailySession === 'undefined' || !dailySession) return;
   if (activeGame.solutionRevealed || activeGame._victoryAnimating) return;
   const todayKey = getTaiwanDateKey();
-  if (saveData.dailyTournament?.completedDate === dailySession.dateKey) return;
-  if (dailySession.dateKey !== todayKey) {
-    clearDailyInProgress(true);
-    return;
-  }
-  const pz = dailySession.puzzles?.[dailySession.stageIdx];
-  const snapshot = {
-    dateKey: dailySession.dateKey,
-    stageIdx: dailySession.stageIdx,
-    diffKey: activeGame.diffKey || pz?.diffKey || 'beginner',
-    puzzleId: String(activeGame.puzzleId ?? pz?.puzzleId ?? ''),
-    rot: Number.isInteger(activeGame.rot) ? activeGame.rot : (pz?.rot ?? 0),
+  if (dailySession.dateKey !== todayKey) return;
+  const slotKey = dailySession.slotKey || activeGame.diffKey || 'beginner';
+  const rec = ensureDailyDateRecord(todayKey);
+  if (rec[slotKey]?.cleared) return;
+
+  rec[slotKey].inProgress = {
+    dateKey: todayKey,
+    slotKey,
+    puzzleId: String(activeGame.puzzleId ?? ''),
+    rot: Number.isInteger(activeGame.rot) ? activeGame.rot : 0,
     flipH: activeGame.flipH ? 1 : 0,
     rows: activeGame.rows,
     cols: activeGame.cols,
@@ -735,83 +811,88 @@ function saveDailyInProgress() {
     playerV: activeGame.playerV.map(r => [...r]),
     lockedH: activeGame.lockedH.map(r => [...r]),
     lockedV: activeGame.lockedV.map(r => [...r]),
+    cellShading: Array.isArray(activeGame.cellShading)
+      ? activeGame.cellShading.map(r => [...r])
+      : Array.from({ length: activeGame.rows }, () => Array(activeGame.cols).fill(0)),
     draftSnapshot: activeGame.draftSnapshot
       ? { h: activeGame.draftSnapshot.h.map(r => [...r]), v: activeGame.draftSnapshot.v.map(r => [...r]) }
       : null,
     timeLeftSec: Math.max(0, Math.floor(Number(activeGame.timeLeftSec) || 0)),
     elapsedSec: Math.max(0, Math.floor(Number(activeGame.elapsedSec) || 0)),
-    accumulatedRemainingSec: Math.max(0, Math.floor(Number(dailySession.accumulatedRemainingSec) || 0)),
-    accumulatedElapsedSec: Math.max(0, Math.floor(Number(dailySession.accumulatedElapsedSec) || 0)),
+    isOvertime: Boolean(activeGame.isOvertime),
+    overtimeSec: Math.max(0, Math.floor(Number(activeGame.overtimeSec) || 0)),
     stageMaxCombo: Math.max(0, Math.floor(Number(activeGame.maxCombo) || 0)),
-    sessionMaxCombo: Math.max(0, Math.floor(Math.max(dailySession.maxCombo || 0, activeGame.maxCombo || 0))),
     completedClues: Array.from(activeGame.completedCluesSet || []),
     updatedAt: Date.now()
   };
-  if (!saveData.dailyTournament || typeof saveData.dailyTournament !== 'object') {
-    saveData.dailyTournament = structuredClone(DEFAULT_SAVE.dailyTournament);
-  }
-  saveData.dailyTournament.inProgress = snapshot;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
   } catch (_) {}
 }
 
 async function startDailyTournament() {
-  const dateKey = getTaiwanDateKey();
-  pruneExpiredDailyInProgress(dateKey);
-  if (saveData.dailyTournament.completedDate === dateKey) {
-    showToast('您今日已完成過每日錦標賽囉！');
+  const { rec, allCleared } = getDailySlotsSummary();
+  if (allCleared) {
+    switchView('daily');
     return;
   }
+  const nextSlot = DAILY_SLOT_ORDER.find(dk => !rec[dk]?.cleared) || 'beginner';
+  await startDailySlot(nextSlot);
+}
 
-  const rng = hashStringToSeed(`DAILY_TOURNAMENT_${dateKey}`);
-  const stages = ['beginner', 'normal', 'hard'];
+async function startDailySlot(slotKey) {
+  const validSlot = DAILY_SLOT_ORDER.includes(slotKey) ? slotKey : 'beginner';
+  const dateKey = getTaiwanDateKey();
+  const rec = ensureDailyDateRecord(dateKey);
+  if (rec[validSlot]?.cleared) {
+    showToast(`今日「${DAILY_SLOT_REWARDS[validSlot].label}」已完成`);
+    switchView('daily');
+    return;
+  }
   if (isStartingGame) return;
   isStartingGame = true;
   try {
-    await ensurePuzzleBanksLoaded(stages);
+    await ensurePuzzleBanksLoaded(DAILY_SLOT_ORDER);
   } finally {
     isStartingGame = false;
   }
-  const puzzles = stages.map(diffKey => buildPuzzleInstance(diffKey, rng, { minStar: 3 }));
-  const saved = getDailyInProgress(dateKey);
+  const puzzles = getDailyPuzzlesForDate(dateKey);
+  const idx = DAILY_SLOT_ORDER.indexOf(validSlot);
+  const pz = puzzles[idx];
+  const saved = rec[validSlot]?.inProgress || null;
   const canResume = Boolean(
     saved &&
-    saved.stageIdx >= 0 &&
-    saved.stageIdx < puzzles.length &&
-    saved.rows === puzzles[saved.stageIdx].rows &&
-    saved.cols === puzzles[saved.stageIdx].cols &&
-    (!saved.puzzleId || saved.puzzleId === String(puzzles[saved.stageIdx].puzzleId || ''))
+    saved.dateKey === dateKey &&
+    saved.rows === pz.rows &&
+    saved.cols === pz.cols &&
+    (!saved.puzzleId || saved.puzzleId === String(pz.puzzleId || ''))
   );
-
-  if (saved && !canResume) {
-    clearDailyInProgress(true);
-  }
 
   dailySession = {
     dateKey,
-    puzzles,
-    stageIdx: canResume ? saved.stageIdx : 0,
-    accumulatedRemainingSec: canResume ? saved.accumulatedRemainingSec : 0,
-    accumulatedElapsedSec: canResume ? saved.accumulatedElapsedSec : 0,
-    maxCombo: canResume ? saved.sessionMaxCombo : 0
+    slotKey: validSlot,
+    stageIdx: idx,
+    puzzles
   };
-
-  launchDailyStage(dailySession.stageIdx, canResume ? saved : null);
+  launchDailyStage(idx, canResume ? saved : null);
 }
 
 function launchDailyStage(idx, resumeState = null) {
   dailySession.stageIdx = idx;
+  const slotKey = DAILY_SLOT_ORDER[idx] || 'beginner';
+  dailySession.slotKey = slotKey;
   const pz = dailySession.puzzles[idx];
   const cfg = DIFFICULTY_CONFIG[pz.diffKey];
+  const rw = DAILY_SLOT_REWARDS[slotKey] || DAILY_SLOT_REWARDS.beginner;
 
   initGameSession({
     mode: 'daily',
+    dailySlotKey: slotKey,
     diffKey: pz.diffKey,
     puzzleId: pz.puzzleId || '',
     rot: pz.rot ?? 0,
     flipH: pz.flipH ? 1 : 0,
-    title: `每日 ${idx + 1}/3・${cfg.name} ${pz.rows}×${pz.cols}`,
+    title: `每日・${cfg.name} ${pz.rows}×${pz.cols}`,
     tutorialHint: '',
     rows: pz.rows,
     cols: pz.cols,
@@ -824,8 +905,8 @@ function launchDailyStage(idx, resumeState = null) {
     difficultyScore: pz.difficultyScore,
     clueDensity: pz.clueDensity,
     bifurcationDepth: pz.bifurcationDepth,
-    baseRewardCoins: pz.baseRewardCoins,
-    coinMultiplier: pz.coinMultiplier
+    baseRewardCoins: rw.coins,
+    coinMultiplier: 0
   });
 
   if (resumeState && activeGame) {
@@ -833,12 +914,19 @@ function launchDailyStage(idx, resumeState = null) {
     activeGame.playerV = resumeState.playerV.map(r => [...r]);
     activeGame.lockedH = resumeState.lockedH.map(r => [...r]);
     activeGame.lockedV = resumeState.lockedV.map(r => [...r]);
+    if (Array.isArray(resumeState.cellShading)) {
+      activeGame.cellShading = resumeState.cellShading.map(r => [...r]);
+    }
     activeGame.draftSnapshot = resumeState.draftSnapshot
       ? { h: resumeState.draftSnapshot.h.map(r => [...r]), v: resumeState.draftSnapshot.v.map(r => [...r]) }
       : null;
     const draftBanner = document.getElementById('draftBanner');
     if (draftBanner) draftBanner.classList.toggle('active', Boolean(activeGame.draftSnapshot));
-    activeGame.timeLeftSec = Math.max(1, Math.min(pz.finalTimeSec, Number(resumeState.timeLeftSec) || pz.finalTimeSec));
+    activeGame.isOvertime = Boolean(resumeState.isOvertime);
+    activeGame.overtimeSec = Math.max(0, Number(resumeState.overtimeSec) || 0);
+    activeGame.timeLeftSec = activeGame.isOvertime
+      ? 0
+      : Math.max(1, Math.min(pz.finalTimeSec, Number(resumeState.timeLeftSec) || pz.finalTimeSec));
     activeGame.elapsedSec = Math.max(0, Number(resumeState.elapsedSec) || 0);
     activeGame.maxCombo = Math.max(0, Number(resumeState.stageMaxCombo) || 0);
     activeGame.completedCluesSet = new Set(Array.isArray(resumeState.completedClues) ? resumeState.completedClues : []);
@@ -849,102 +937,150 @@ function launchDailyStage(idx, resumeState = null) {
       resizeCanvas();
       drawBoard();
     });
-    showToast(`已恢復今日每日挑戰進度：第 ${idx + 1}/3 題`);
+    showToast(`已恢復今日「${rw.label}」作答進度`);
   }
 
   saveDailyInProgress();
 }
 
 async function advanceDailyTournamentStage(remSec) {
-  dailySession.accumulatedRemainingSec += remSec;
-  dailySession.maxCombo = Math.max(dailySession.maxCombo || 0, activeGame?.maxCombo || 0);
+  if (!dailySession) return;
+  clearInterval(timerInterval);
+  const dateKey = dailySession.dateKey;
+  const slotKey = dailySession.slotKey || activeGame?.diffKey || 'beginner';
+  const rec = ensureDailyDateRecord(dateKey);
   const stageElapsed = activeGame
     ? Math.max(0, typeof activeGame.elapsedSec === 'number' ? activeGame.elapsedSec : (activeGame.finalTimeSec - remSec))
     : 0;
-  dailySession.accumulatedElapsedSec = (dailySession.accumulatedElapsedSec || 0) + stageElapsed;
+  const stageCombo = Number(activeGame?.maxCombo || 0);
+  const rw = DAILY_SLOT_REWARDS[slotKey] || DAILY_SLOT_REWARDS.beginner;
 
-  const nextIdx = dailySession.stageIdx + 1;
-  if (nextIdx < dailySession.puzzles.length) {
-    showToast(`✅ 本題花費 ${formatSeconds(stageElapsed)}！進入每日賽第 ${nextIdx + 1}/3 題`);
-    launchDailyStage(nextIdx);
-    return;
-  }
-
-  clearInterval(timerInterval);
-  const totalSec = dailySession.accumulatedRemainingSec;
-  const totalElapsedSec = dailySession.accumulatedElapsedSec;
-  const maxCombo = dailySession.maxCombo || 0;
-  const dateKey = dailySession.dateKey;
-  const rewardCoins = 1500 + Math.floor(totalSec * 0.1);
-
-  const prevDate = saveData.dailyTournament.completedDate;
-  const yesterdayKey = getTaiwanDateKeyOffset(-1);
-  if (prevDate === yesterdayKey) {
-    saveData.dailyTournament.streak = Number(saveData.dailyTournament.streak || 0) + 1;
-  } else if (prevDate !== dateKey) {
-    saveData.dailyTournament.streak = 1;
-  }
-  if (saveData.dailyTournament.streak > Number(saveData.dailyTournament.bestStreak || 0)) {
-    saveData.dailyTournament.bestStreak = saveData.dailyTournament.streak;
-  }
-  saveData.dailyTournament.completedDate = dateKey;
-  const hist = new Set(Array.isArray(saveData.dailyTournament.completedDates) ? saveData.dailyTournament.completedDates : []);
-  hist.add(dateKey);
-  saveData.dailyTournament.completedDates = Array.from(hist).sort().slice(-30);
-  saveData.dailyTournament.lastScoreSec = totalSec;
-  saveData.dailyTournament.lastElapsedSec = totalElapsedSec;
-  clearDailyInProgress(false);
-  saveData.coins += rewardCoins;
-  addPlayerXp(120 + Math.min(80, saveData.dailyTournament.streak * 10));
-  trackEvent('daily_win', { dateKey, elapsedSec: totalElapsedSec, streak: saveData.dailyTournament.streak });
-  lastSharePayload = {
-    type: 'daily',
-    dateKey,
-    diffName: '每日 3 題連戰',
-    elapsedSec: totalElapsedSec,
-    maxCombo,
-    starRating: 4,
-    starText: '★★★☆☆ ～ ★★★★★',
-    streak: saveData.dailyTournament.streak,
-    bestStreak: saveData.dailyTournament.bestStreak
+  rec[slotKey] = {
+    cleared: true,
+    elapsedSec: stageElapsed,
+    remainingSec: Math.max(0, remSec),
+    maxCombo: stageCombo,
+    inProgress: null
   };
+
+  const streakJustLit = lightDailyStreakForDate(dateKey);
+  const summary = getDailySlotsSummary(dateKey);
+  let totalCoins = rw.coins;
+  let totalXp = rw.xp;
+
+  if (summary.allCleared && !rec.fullBonusClaimed) {
+    rec.fullBonusClaimed = true;
+    totalCoins += DAILY_FULL_CLEAR_BONUS_COINS + Math.floor(summary.totalRemainingSec * 0.1);
+    totalXp += DAILY_FULL_CLEAR_BONUS_XP + Math.min(60, Number(saveData.dailyTournament.streak || 0) * 5);
+    saveData.dailyTournament.completedDate = dateKey;
+    saveData.dailyTournament.lastScoreSec = summary.totalRemainingSec;
+    saveData.dailyTournament.lastElapsedSec = summary.totalElapsedSec;
+  }
+
+  saveData.coins += totalCoins;
+  addPlayerXp(totalXp);
+  clearDailyInProgress(false);
+
+  if (typeof recordProgressionEvent === 'function') {
+    recordProgressionEvent('daily_slot_win', {
+      slotKey,
+      allCleared: summary.allCleared,
+      streak: saveData.dailyTournament.streak,
+      maxCombo: stageCombo
+    });
+  }
+
+  if (summary.allCleared) {
+    lastSharePayload = {
+      type: 'daily',
+      dateKey,
+      diffName: '每日 3 題全破',
+      elapsedSec: summary.totalElapsedSec,
+      maxCombo: summary.maxCombo,
+      starRating: 4,
+      starText: '★★★☆☆ ～ ★★★★★',
+      streak: saveData.dailyTournament.streak,
+      bestStreak: saveData.dailyTournament.bestStreak
+    };
+    if (!rec.submittedCloud) {
+      rec.submittedCloud = true;
+      await postToGas({
+        action: 'submitDailyTournament',
+        dateKey,
+        playerUUID: saveData.playerUUID,
+        nickname: saveData.nickname || '圍籬挑戰者',
+        remainingSec: summary.totalRemainingSec,
+        elapsedSec: summary.totalElapsedSec,
+        avatarFrame: saveData.cosmetics?.activeFrame || 'none',
+        badges: (saveData.cosmetics?.equippedBadges || []).slice(0, 3)
+      });
+    }
+    trackEvent('daily_win', { dateKey, elapsedSec: summary.totalElapsedSec, streak: saveData.dailyTournament.streak });
+  }
+
   persistSave();
-
-  await postToGas({
-    action: 'submitDailyTournament',
-    dateKey,
-    playerUUID: saveData.playerUUID,
-    nickname: saveData.nickname || '圍籬挑戰者',
-    remainingSec: totalSec,
-    elapsedSec: totalElapsedSec
-  });
-
   dailySession = null;
-  document.getElementById('resEmoji').innerHTML = uiIcon('calendar', 32);
-  document.getElementById('resTitle').textContent = '每日錦標賽完賽！';
-  document.getElementById('resSubtitle').textContent = `賽程日期：${dateKey}・成績已同步至全服日榜`;
-  document.getElementById('resBreakdown').innerHTML = `
-    <div>• 三題累計花費時間：<strong>${formatSeconds(totalElapsedSec)} (${totalElapsedSec}s)</strong></div>
-    <div>• 錦標賽完賽獎勵：<strong>+${formatCompactNumber(rewardCoins)} 金幣</strong> &nbsp;|&nbsp; <strong>+${120 + Math.min(80, saveData.dailyTournament.streak * 10)} XP</strong></div>
-    <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-  `;
-  const shareCardBtn = document.getElementById('btnShareCardResult');
-  if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
+
   if (!activeGame?._victoryFxPlayed) {
     playSfx('win');
-    burstConfetti(48);
+    burstConfetti(summary.allCleared ? 52 : 34);
   } else {
-    burstConfetti(24);
+    burstConfetti(22);
   }
 
-  const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-flex';
-  nextBtn.textContent = '查看日榜';
-  nextBtn.onclick = () => {
-    document.getElementById('resultModal').classList.remove('active');
-    exitToLobby('daily');
-    syncCloudLeaderboards(false);
-  };
+  const nextUncleared = DAILY_SLOT_ORDER.find(dk => !rec[dk]?.cleared);
+  if (typeof renderResultModalKpi === 'function') {
+    if (summary.allCleared) {
+      renderResultModalKpi({
+        icon: 'calendar',
+        title: '今日 3 題全破完賽',
+        subtitle: `賽程 ${dateKey}・已登錄全服日榜並解鎖戰績圖卡`,
+        kpis: [
+          { label: '總耗時', value: formatSeconds(summary.totalElapsedSec), tone: 'primary' },
+          { label: '連勝天數', value: `${saveData.dailyTournament.streak} 天` },
+          { label: '金幣', value: `+${formatCompactNumber(totalCoins)}`, tone: 'accent' }
+        ],
+        xpEarned: totalXp,
+        detailsHtml: `<div>• 本題「${rw.label}」+${rw.coins} 金幣・三題全破加碼 +${DAILY_FULL_CLEAR_BONUS_COINS} 金幣</div>`,
+        showShare: true,
+        primaryText: '查看日榜',
+        onPrimary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          exitToLobby('daily');
+          syncCloudLeaderboards(false);
+        },
+        secondaryText: '返回首頁',
+        onSecondary: closeResultAndLobby
+      });
+    } else {
+      renderResultModalKpi({
+        icon: 'check-circle',
+        title: `完成今日「${rw.label}」`,
+        subtitle: streakJustLit
+          ? `已點亮今日連續打卡（連勝 ${saveData.dailyTournament.streak} 天）・再破 ${3 - summary.clearedCount} 題入日榜`
+          : `今日進度 ${summary.clearedCount}/3・三題全破後登錄全服日榜`,
+        kpis: [
+          { label: '本題耗時', value: formatSeconds(stageElapsed), tone: 'primary' },
+          { label: '今日進度', value: `${summary.clearedCount} / 3` },
+          { label: '金幣', value: `+${formatCompactNumber(totalCoins)}`, tone: 'accent' }
+        ],
+        xpEarned: totalXp,
+        detailsHtml: `<div>• 三題全破再領 +${DAILY_FULL_CLEAR_BONUS_COINS} 金幣並解鎖無劇透每日圖卡。</div>`,
+        showShare: false,
+        primaryText: nextUncleared ? `挑戰 ${DAILY_SLOT_REWARDS[nextUncleared].label}` : '今日總覽',
+        onPrimary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          if (nextUncleared) startDailySlot(nextUncleared);
+          else exitToLobby('daily');
+        },
+        secondaryText: '今日總覽',
+        onSecondary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          exitToLobby('daily');
+        }
+      });
+    }
+  }
   document.getElementById('resultModal').classList.add('active');
 }
 
@@ -1436,11 +1572,33 @@ function tickTimer() {
       activeGame.timeLeftSec--;
       activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
       if (activeGame.timeLeftSec === 0) {
-        showToast('⏰ 每日賽本題時間歸零！自動進入下一題');
-        advanceDailyTournamentStage(0);
+        activeGame.isOvertime = true;
+        showToast('已超過建議時間，進入加時（總耗時仍照常計入日榜）');
+      }
+    } else {
+      activeGame.isOvertime = true;
+      activeGame.overtimeSec = (activeGame.overtimeSec || 0) + 1;
+      activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
+    }
+    saveDailyInProgress();
+    updateTimerUI();
+    return;
+  }
+
+  if (activeGame.mode === 'tower') {
+    if (activeGame.timeLeftSec > 0) {
+      activeGame.timeLeftSec--;
+      activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
+      if (activeGame.timeLeftSec <= 10 && activeGame.timeLeftSec > 0) {
+        playSfx('tick');
+      }
+      if (activeGame.timeLeftSec === 0) {
+        updateTimerUI();
+        triggerHaptic([30, 40, 30]);
+        if (typeof openTowerTimeoutModal === 'function') openTowerTimeoutModal();
         return;
       }
-      saveDailyInProgress();
+      if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
     }
     updateTimerUI();
     return;
@@ -1905,6 +2063,11 @@ function handlePuzzleVictory() {
     return;
   }
 
+  if (activeGame.mode === 'tower') {
+    if (typeof advanceTowerFloor === 'function') advanceTowerFloor();
+    return;
+  }
+
   clearInterval(timerInterval);
   const g = activeGame;
   let breakdownHtml = '';
@@ -2143,6 +2306,7 @@ function confirmExitArena() {
 
 function exitToLobby(targetView = 'lobby') {
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   clearInterval(timerInterval);
   clearInterval(mpSyncTimer);
   if (typeof cancelMultiplayerCountdown === 'function') cancelMultiplayerCountdown();
@@ -2156,10 +2320,14 @@ function exitToLobby(targetView = 'lobby') {
   mpMatch = null;
   dailySession = null;
   blitzSession = null;
+  if (typeof towerSession !== 'undefined') towerSession = null;
   activeGhostChallenge = null;
   resetComboState();
   updateGhostBanner();
   updateBlitzBanner();
+  if (typeof updateTowerBanner === 'function') updateTowerBanner();
+  const hintBannerEl = document.getElementById('hintBanner');
+  if (hintBannerEl) hintBannerEl.classList.remove('active');
   const _tabArenaHide = document.getElementById('tabArena'); if (_tabArenaHide) _tabArenaHide.style.display = 'none';
   document.getElementById('mpStandingsBar').classList.remove('active');
   document.getElementById('solutionBanner').classList.remove('active');

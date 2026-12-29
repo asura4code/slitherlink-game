@@ -571,6 +571,21 @@ function resolvePayloadMetrics(payload) {
       nick
     };
   }
+  if (payload?.type === 'tower') {
+    return {
+      modeLabel: '無盡爬塔',
+      subLabel: `個人最高 ${payload.bestFloor || payload.clearedFloors || 0} 層`,
+      starLabel: `突破 ${payload.clearedFloors || 0} 層`,
+      starSub: '3 心生存極限',
+      primaryLabel: '累計耗時',
+      primaryValue: formatSeconds(Number(payload.elapsedSec || 0)),
+      comboValue: maxCombo > 0 ? `${maxCombo}×` : '—',
+      streakValue: `${streak} 天`,
+      streakSub: `最佳 ${bestStreak} 天`,
+      seedStr: `TOWER_${payload.clearedFloors || 0}_${payload.elapsedSec || 0}`,
+      nick
+    };
+  }
   return {
     modeLabel: '單機邏輯破關',
     subLabel: `${payload?.diffName || '入門'} ${payload?.rows || 5}×${payload?.cols || 5}`,
