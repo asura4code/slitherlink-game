@@ -447,7 +447,9 @@ function drawBoard() {
   const cItemRevealNode = themeColorCache.itemRevealNode;
   const cItemMine = themeColorCache.itemMine;
   const cItemMineBg = themeColorCache.itemMineBg;
-  const isNeon = saveData.unlocks.activeTheme === 'devils_plan_neon' || saveData.unlocks.activeTheme === 'retro_terminal';
+  const isNeon = typeof isDarkThemeKey === 'function'
+    ? isDarkThemeKey(saveData.unlocks.activeTheme)
+    : (saveData.unlocks.activeTheme === 'devils_plan_neon' || saveData.unlocks.activeTheme === 'retro_terminal');
 
   // 0.5 Optional Cell Shading (Inside / Outside loop markers)
   if (Array.isArray(activeGame.cellShading)) {

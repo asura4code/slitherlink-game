@@ -2379,7 +2379,8 @@ const SHOP_ITEMS = [
   { key: 'markThreeX', iconName: 'cross-mark', name: '排雷標記 (X×3)', price: 60, desc: '在玩家尚未標註的空白處標記 3 條確定排除邊（珊瑚紅徽）。' },
   { key: 'logicRadar', iconName: 'radar', name: '邏輯雷達', price: 100, desc: '框出盤面上一個 3×3 區域，提示此處存在必然推理步驟。' },
   { key: 'boardCheckup', iconName: 'stethoscope', name: '盤面體檢', price: 120, desc: '完整掃描盤面錯誤並顯示可縮放體檢報告（持續標紅直到關閉）。' },
-  { key: 'timeCapsule', iconName: 'hourglass', name: '時間膠囊 (+60s)', price: 90, desc: '單機模式專用，立即增加 60 秒剩餘時間（每局限用 2 次）。' }
+  { key: 'timeCapsule', iconName: 'hourglass', name: '時間膠囊 (+60s)', price: 90, desc: '單機模式專用，立即增加 60 秒剩餘時間（每局限用 2 次）。' },
+  { key: 'streakFreeze', iconName: 'shield-check', name: '連勝保盾', price: 300, passive: true, maxHold: 2, desc: '被動生效：漏打卡 1 天時自動消耗 1 面保盾守護每日連勝（最多持有 2 面）。' }
 ];
 
 const SHOP_THEMES = [
@@ -2422,6 +2423,30 @@ const SHOP_THEMES = [
     price: 0,
     desc: '經典 CRT 暗綠黑底搭配磷光綠圍籬與琥珀警示，懷舊感拉滿。',
     swatches: ['#040b06', '#09160c', '#22c55e', '#f5c542']
+  },
+  {
+    key: 'cyber_sunset',
+    name: '賽博夕陽',
+    tag: '精品暗色',
+    price: 450,
+    desc: '深暮紫底映照落日珊瑚橘線條與暖琥珀節點，夜晚氛圍極佳。',
+    swatches: ['#120b18', '#1d1226', '#ff6b4a', '#ffb830']
+  },
+  {
+    key: 'midnight_atlas',
+    name: '星圖深藍',
+    tag: '典藏暗色',
+    price: 600,
+    desc: '天文星圖藍黑底色搭配香檳金細節與清晰星藍圍籬，高貴沉穩。',
+    swatches: ['#09101d', '#111c30', '#5ea0ff', '#e5b95c']
+  },
+  {
+    key: 'kyoto_washi',
+    name: '京都和紙',
+    tag: '雅緻亮色',
+    price: 500,
+    desc: '仿和紙暖米質感搭配鳥居朱砂紅圍籬與古銅金點綴，古典優雅。',
+    swatches: ['#f5efe6', '#fdfaf5', '#b83b32', '#c98a2c']
   }
 ];
 
@@ -2606,12 +2631,17 @@ function buyFeatureDraft() {
 function buyShopItem(key) {
   const item = SHOP_ITEMS.find(i => i.key === key);
   if (!item) return;
+  const cur = Number(saveData.inventory[key] || 0);
+  if (item.maxHold && cur >= item.maxHold) {
+    showToast(`「${item.name}」已達持有上限（${item.maxHold}）`);
+    return;
+  }
   if (saveData.coins < item.price) {
     showToast(`金幣不足（需要 ${item.price} 金幣）！`);
     return;
   }
   saveData.coins -= item.price;
-  saveData.inventory[key] = (saveData.inventory[key] || 0) + 1;
+  saveData.inventory[key] = cur + 1;
   persistSave();
   renderShopView();
   showToast(`已購買「${item.name}」×1`);
@@ -2620,16 +2650,21 @@ function buyShopItem(key) {
 function buyOrEquipTheme(key) {
   const theme = SHOP_THEMES.find(t => t.key === key);
   if (!theme) return;
-  if (!saveData.unlocks.themes.includes(key)) {
+  const isFree = (theme.price || 0) === 0;
+  if (!isFree && !saveData.unlocks.themes.includes(key)) {
     if (saveData.coins < theme.price) {
       showToast(`金幣不足（需要 ${theme.price} 金幣）！`);
       return;
     }
     saveData.coins -= theme.price;
     saveData.unlocks.themes.push(key);
-    showToast(`🎨 已解鎖並套用「${theme.name}」！`);
+    showToast(`已解鎖並套用「${theme.name}」`);
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('cosmetic_unlock', { kind: 'theme', key });
+    }
   } else {
-    showToast(`🎨 已切換為「${theme.name}」`);
+    if (!saveData.unlocks.themes.includes(key)) saveData.unlocks.themes.push(key);
+    showToast(`已切換為「${theme.name}」`);
   }
   saveData.unlocks.activeTheme = key;
   applyTheme();

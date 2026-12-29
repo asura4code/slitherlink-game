@@ -219,6 +219,10 @@ function migrateThemeKey(key) {
   return VALID_THEME_KEYS.has(key) ? key : 'default_light';
 }
 
+function isDarkThemeKey(t) {
+  return t === 'devils_plan_neon' || t === 'retro_terminal' || t === 'cyber_sunset' || t === 'midnight_atlas';
+}
+
 let saveData = loadSave();
 
 function loadSave() {

@@ -13,6 +13,10 @@ function selectLeaderboardType(typeKey, btn) {
   selectedLbType = typeKey;
   document.querySelectorAll('#lbTypeTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
+  const diffTabs = document.getElementById('lbDiffTabs');
+  if (diffTabs) {
+    diffTabs.style.display = (typeKey === 'daily' || typeKey === 'tower') ? 'none' : 'flex';
+  }
   renderCloudLeaderboardTable();
 }
 
@@ -21,9 +25,18 @@ function getAvatarInitial(name) {
   return cleaned ? cleaned.slice(0, 1).toUpperCase() : '玩';
 }
 
+function renderMiniBadgesHtml(badgeIds) {
+  if (!Array.isArray(badgeIds) || badgeIds.length === 0 || typeof getAchievementMeta !== 'function') return '';
+  return badgeIds.slice(0, 2).map(id => {
+    const m = getAchievementMeta(id);
+    if (!m) return '';
+    return `<span class="badge-chip mini">${uiIcon(m.icon, 9)}<span>${escapeHtml(m.shortLabel || m.name.slice(0, 2))}</span></span>`;
+  }).join('');
+}
+
 /**
  * Shared Top-3 Podium + Player Card List renderer.
- * items: [{ playerUUID, nickname, isMe, primaryText, secondaryText, unitText }]
+ * items: [{ playerUUID, nickname, isMe, primaryText, secondaryText, unitText, avatarFrame, badges }]
  */
 function renderPodiumLeaderboard(container, items, emptyMessage) {
   if (!container) return;
@@ -48,16 +61,21 @@ function renderPodiumLeaderboard(container, items, emptyMessage) {
 
   const podiumHtml = `
     <div class="lb-podium">
-      ${podiumOrder.map(({ rank, item }) => `
+      ${podiumOrder.map(({ rank, item }) => {
+        const frameCls = item.avatarFrame && item.avatarFrame !== 'none' ? `frame-${escapeHtml(item.avatarFrame)}` : '';
+        const badgesHtml = renderMiniBadgesHtml(item.badges);
+        return `
         <div class="lb-podium-slot rank-${rank} ${item.isMe ? 'is-me' : ''}">
           ${rank === 1 ? `<div class="lb-podium-crown">${uiIcon('crown', 18)}</div>` : ''}
-          <div class="lb-avatar">${escapeHtml(getAvatarInitial(item.nickname))}</div>
+          <div class="lb-avatar ${frameCls}">${escapeHtml(getAvatarInitial(item.nickname))}</div>
           <div class="lb-podium-name">${escapeHtml(item.nickname)}${item.isMe ? ' (你)' : ''}</div>
+          ${badgesHtml ? `<div style="display:flex; gap:3px; justify-content:center; flex-wrap:wrap;">${badgesHtml}</div>` : ''}
           <div class="lb-podium-score tabular-num">${escapeHtml(item.primaryText)}</div>
           <div class="lb-podium-sub tabular-num">${escapeHtml(item.secondaryText || '')}</div>
           <div class="lb-pillar">${rank}</div>
         </div>
-      `).join('')}
+      `;
+      }).join('')}
     </div>
   `;
 
@@ -65,13 +83,15 @@ function renderPodiumLeaderboard(container, items, emptyMessage) {
     <div class="lb-card-list">
       ${rest.map((item, idx) => {
         const rank = idx + 4;
+        const frameCls = item.avatarFrame && item.avatarFrame !== 'none' ? `frame-${escapeHtml(item.avatarFrame)}` : '';
+        const badgesHtml = renderMiniBadgesHtml(item.badges);
         return `
           <div class="lb-row-card ${item.isMe ? 'is-me' : ''}">
             <div class="lb-row-left">
               <div class="lb-rank-num tabular-num">#${rank}</div>
-              <div class="lb-avatar">${escapeHtml(getAvatarInitial(item.nickname))}</div>
+              <div class="lb-avatar ${frameCls}">${escapeHtml(getAvatarInitial(item.nickname))}</div>
               <div class="lb-row-info">
-                <div class="lb-row-name">${escapeHtml(item.nickname)}${item.isMe ? ' (你)' : ''}</div>
+                <div class="lb-row-name">${escapeHtml(item.nickname)}${item.isMe ? ' (你)' : ''} ${badgesHtml}</div>
                 <div class="lb-row-meta tabular-num">${escapeHtml(item.secondaryText || '')}</div>
               </div>
             </div>
@@ -92,6 +112,85 @@ function renderCloudLeaderboardTable() {
   const container = document.getElementById('cloudLeaderboardContainer');
   if (!container) return;
 
+  const diffTabs = document.getElementById('lbDiffTabs');
+  if (diffTabs) {
+    diffTabs.style.display = (selectedLbType === 'daily' || selectedLbType === 'tower') ? 'none' : 'flex';
+  }
+
+  const myFrame = saveData.cosmetics?.activeFrame || 'none';
+  const myBadges = (saveData.cosmetics?.equippedBadges || []).slice(0, 2);
+
+  if (selectedLbType === 'daily') {
+    const { dateKey, allCleared, dailyBaseTotalSec, myDailyElapsed } = getDailyStateSummary();
+    const resolveDailyElapsed = (r) => {
+      if (typeof r.elapsedSec === 'number' && !Number.isNaN(r.elapsedSec) && r.elapsedSec >= 0) return Math.round(r.elapsedSec);
+      return Math.max(0, Math.round(dailyBaseTotalSec - Number(r.remainingSec || 0)));
+    };
+    const rows = (cloudCache.dailyScores || []).map(r => ({ ...r }));
+    if (allCleared && !rows.some(r => r.playerUUID === saveData.playerUUID)) {
+      rows.push({
+        dateKey,
+        playerUUID: saveData.playerUUID,
+        nickname: saveData.nickname || '圍籬挑戰者',
+        elapsedSec: myDailyElapsed,
+        avatarFrame: myFrame,
+        badges: myBadges
+      });
+    }
+    rows.sort((a, b) => resolveDailyElapsed(a) - resolveDailyElapsed(b));
+    const items = rows.slice(0, 30).map(r => ({
+      playerUUID: r.playerUUID,
+      nickname: r.nickname,
+      isMe: r.playerUUID === saveData.playerUUID,
+      avatarFrame: r.playerUUID === saveData.playerUUID ? myFrame : r.avatarFrame,
+      badges: r.playerUUID === saveData.playerUUID ? myBadges : r.badges,
+      primaryText: formatSeconds(resolveDailyElapsed(r)),
+      secondaryText: '3/3 全破',
+      unitText: '累計耗時'
+    }));
+    renderPodiumLeaderboard(container, items, '今日尚無 3 題全破紀錄，快搶下今日第一');
+    return;
+  }
+
+  if (selectedLbType === 'tower') {
+    const list = (cloudCache.towerScores || []).map(r => ({ ...r }));
+    const myBestFloor = Number(saveData.towerBestFloor || 0);
+    if (myBestFloor > 0) {
+      const existing = list.find(r => r.playerUUID === saveData.playerUUID);
+      if (existing) {
+        if (myBestFloor >= Number(existing.bestFloor || 0)) {
+          existing.bestFloor = myBestFloor;
+          existing.bestElapsedSec = Number(saveData.towerBestElapsedSec || existing.bestElapsedSec || 0);
+        }
+        existing.nickname = saveData.nickname || existing.nickname;
+        existing.avatarFrame = myFrame;
+        existing.badges = myBadges;
+      } else {
+        list.push({
+          playerUUID: saveData.playerUUID,
+          nickname: saveData.nickname || '圍籬挑戰者',
+          bestFloor: myBestFloor,
+          bestElapsedSec: Number(saveData.towerBestElapsedSec || 0),
+          avatarFrame: myFrame,
+          badges: myBadges
+        });
+      }
+    }
+    list.sort((a, b) => Number(b.bestFloor || 0) - Number(a.bestFloor || 0) || Number(a.bestElapsedSec || 99999) - Number(b.bestElapsedSec || 99999));
+    const items = list.slice(0, 30).map(row => ({
+      playerUUID: row.playerUUID,
+      nickname: row.nickname,
+      isMe: row.playerUUID === saveData.playerUUID,
+      avatarFrame: row.playerUUID === saveData.playerUUID ? myFrame : row.avatarFrame,
+      badges: row.playerUUID === saveData.playerUUID ? myBadges : row.badges,
+      primaryText: `第 ${formatCompactNumber(row.bestFloor || 0)} 層`,
+      secondaryText: row.bestElapsedSec > 0 ? `耗時 ${formatSeconds(row.bestElapsedSec)}` : '生存闖關',
+      unitText: '最高樓層'
+    }));
+    renderPodiumLeaderboard(container, items, '尚無爬塔生存紀錄，立即挑戰無盡爬塔');
+    return;
+  }
+
   if (selectedLbType === 'blitz') {
     const bCfg = getBlitzConfig(selectedLbDiff);
     const list = (cloudCache.blitzScores || []).filter(r => r.difficulty === selectedLbDiff).map(r => ({ ...r }));
@@ -101,12 +200,16 @@ function renderCloudLeaderboardTable() {
       if (existing) {
         existing.bestCleared = Math.max(Number(existing.bestCleared || 0), myBest);
         existing.nickname = saveData.nickname || existing.nickname;
+        existing.avatarFrame = myFrame;
+        existing.badges = myBadges;
       } else {
         list.push({
           playerUUID: saveData.playerUUID,
           nickname: saveData.nickname || '圍籬挑戰者',
           difficulty: selectedLbDiff,
-          bestCleared: myBest
+          bestCleared: myBest,
+          avatarFrame: myFrame,
+          badges: myBadges
         });
       }
     }
@@ -115,6 +218,8 @@ function renderCloudLeaderboardTable() {
       playerUUID: row.playerUUID,
       nickname: row.nickname,
       isMe: row.playerUUID === saveData.playerUUID,
+      avatarFrame: row.playerUUID === saveData.playerUUID ? myFrame : row.avatarFrame,
+      badges: row.playerUUID === saveData.playerUUID ? myBadges : row.badges,
       primaryText: `${formatCompactNumber(row.bestCleared || 0)} 題連破`,
       secondaryText: `起始 ${bCfg.startSec}s`,
       unitText: '閃電戰紀錄'
@@ -146,6 +251,8 @@ function renderCloudLeaderboardTable() {
       cleared: myLocal.cleared,
       avgRemainingSec: myAvgRem,
       bestRemainingSec: myLocal.bestRemainingSec,
+      avatarFrame: myFrame,
+      badges: myBadges,
       avgElapsedSec: myLocal.totalElapsedSec > 0
         ? Number((myLocal.totalElapsedSec / myLocal.cleared).toFixed(1))
         : Math.max(0, baseLimitSec - myAvgRem),
@@ -170,11 +277,14 @@ function renderCloudLeaderboardTable() {
   const items = filtered.slice(0, 30).map(row => {
     const avgElapsed = resolveRowAvgElapsed(row);
     const bestElapsed = resolveRowBestElapsed(row);
+    const isMe = row.playerUUID === saveData.playerUUID;
     if (selectedLbType === 'speed') {
       return {
         playerUUID: row.playerUUID,
         nickname: row.nickname,
-        isMe: row.playerUUID === saveData.playerUUID,
+        isMe,
+        avatarFrame: isMe ? myFrame : row.avatarFrame,
+        badges: isMe ? myBadges : row.badges,
         primaryText: formatSeconds(avgElapsed),
         secondaryText: `${formatCompactNumber(row.cleared)} 題・最佳 ${formatSeconds(bestElapsed)}`,
         unitText: '平均耗時'
@@ -183,7 +293,9 @@ function renderCloudLeaderboardTable() {
     return {
       playerUUID: row.playerUUID,
       nickname: row.nickname,
-      isMe: row.playerUUID === saveData.playerUUID,
+      isMe,
+      avatarFrame: isMe ? myFrame : row.avatarFrame,
+      badges: isMe ? myBadges : row.badges,
       primaryText: `${formatCompactNumber(row.cleared)} 題`,
       secondaryText: `均 ${formatSeconds(avgElapsed)}・佳 ${formatSeconds(bestElapsed)}`,
       unitText: '累計通關'
@@ -828,7 +940,7 @@ function openBagModal() {
 
 function renderBagModalContent() {
   document.getElementById('bagCoinsDisplay').textContent = formatCompactNumber(saveData.coins);
-  document.getElementById('bagListContainer').innerHTML = SHOP_ITEMS.map(item => {
+  document.getElementById('bagListContainer').innerHTML = SHOP_ITEMS.filter(item => !item.passive).map(item => {
     const count = saveData.inventory[item.key] || 0;
     const isCapsuleMaxed = item.key === 'timeCapsule' && activeGame && activeGame.timeCapsuleUsed >= 2;
     return `
@@ -876,7 +988,9 @@ function applyTheme() {
   }
   const appleStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
   if (appleStatus) {
-    const isDark = t === 'devils_plan_neon' || t === 'retro_terminal';
+    const isDark = typeof isDarkThemeKey === 'function'
+      ? isDarkThemeKey(t)
+      : (t === 'devils_plan_neon' || t === 'retro_terminal');
     appleStatus.setAttribute('content', isDark ? 'black-translucent' : 'default');
   }
   if (typeof activeGame !== 'undefined' && activeGame && typeof scheduleDrawBoard === 'function') {
@@ -907,7 +1021,8 @@ function switchView(viewName) {
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
 
   document.getElementById(`view-${viewName}`).classList.add('active');
-  const activeTab = document.querySelector(`.nav-tab[data-view="${viewName}"]`);
+  const navKey = viewName === 'daily' ? 'lobby' : viewName;
+  const activeTab = document.querySelector(`.nav-tab[data-view="${navKey}"]`);
   if (activeTab) activeTab.classList.add('active');
 
   document.body.classList.toggle('in-arena', viewName === 'arena');
@@ -921,6 +1036,7 @@ function switchView(viewName) {
   }
 
   if (viewName === 'lobby') renderLobbyView();
+  if (viewName === 'quests' && typeof renderQuestsView === 'function') renderQuestsView();
   if (viewName === 'daily') {
     renderDailyTournamentView();
     syncCloudLeaderboards(false);
@@ -1135,33 +1251,30 @@ function renderLobbyView() {
   }).join('');
 }
 
-function renderShopView() {
-  const itemsEl = document.getElementById('shopItemsGrid');
-  if (itemsEl) {
-    itemsEl.innerHTML = SHOP_ITEMS.map(item => {
-      const owned = saveData.inventory[item.key] || 0;
-      const isMaxFreeze = item.key === 'streakFreeze' && owned >= 2;
-      return `
-        <div class="shop-card">
-          <div>
-            <div class="shop-item-head">
-              <span class="shop-item-title">${uiIcon(item.iconName || 'sparkles', 15)} ${item.name}</span>
-              <span class="theme-tag tabular-num">持有 ${formatCompactNumber(owned)}${item.key === 'streakFreeze' ? '/2' : ''}</span>
-            </div>
-            <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${item.desc}</div>
-          </div>
-          <button class="btn-primary" ${isMaxFreeze ? 'disabled' : ''} onclick="buyShopItem('${item.key}')">
-            ${isMaxFreeze ? '已達持有上限' : `${COIN_SVG}<span class="tabular-num">${item.price} 金幣購買 ×1</span>`}
-          </button>
-        </div>
-      `;
-    }).join('');
-  }
+let selectedShopCategory = 'themes';
 
-  const themesEl = document.getElementById('shopThemesGrid');
-  if (themesEl) {
-    themesEl.innerHTML = SHOP_THEMES.map(theme => {
-      const owned = (theme.price || 0) === 0 || saveData.unlocks.themes.includes(theme.key);
+function selectShopCategory(catKey, btn = null) {
+  selectedShopCategory = ['themes', 'linefx', 'identity', 'items'].includes(catKey) ? catKey : 'themes';
+  document.querySelectorAll('#shopCategoryTabs .sub-tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === selectedShopCategory);
+  });
+  if (btn) btn.classList.add('active');
+  renderShopView();
+}
+
+function renderShopView() {
+  const host = document.getElementById('shopCategoryContent');
+  if (!host) return;
+  const cos = typeof ensureCosmeticsState === 'function' ? ensureCosmeticsState() : (saveData.cosmetics || {});
+
+  document.querySelectorAll('#shopCategoryTabs .sub-tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === selectedShopCategory);
+  });
+
+  if (selectedShopCategory === 'themes') {
+    host.innerHTML = `<div class="shop-grid theme-grid">${SHOP_THEMES.map(theme => {
+      const isFree = (theme.price || 0) === 0;
+      const owned = isFree || (saveData.unlocks.themes || []).includes(theme.key);
       const active = saveData.unlocks.activeTheme === theme.key;
       const swatchesHtml = (theme.swatches || []).map(c =>
         `<span class="theme-swatch" style="background:${c};" aria-hidden="true"></span>`
@@ -1170,11 +1283,11 @@ function renderShopView() {
         <div class="shop-card ${active ? 'is-active-theme' : ''}">
           <div>
             <div class="shop-item-head">
-              <span class="shop-item-title">${theme.name}</span>
+              <span class="shop-item-title">${escapeHtml(theme.name)}</span>
               <span class="theme-tag">${escapeHtml(theme.tag || '')}</span>
             </div>
             <div class="theme-swatches">${swatchesHtml}</div>
-            <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${theme.desc}</div>
+            <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${escapeHtml(theme.desc)}</div>
           </div>
           <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipTheme('${theme.key}')">
             ${active
@@ -1183,34 +1296,136 @@ function renderShopView() {
           </button>
         </div>
       `;
-    }).join('');
+    }).join('')}</div>`;
+    return;
   }
+
+  if (selectedShopCategory === 'linefx' && typeof SHOP_LINE_FX !== 'undefined') {
+    host.innerHTML = `<div class="shop-grid">${SHOP_LINE_FX.map(fx => {
+      const owned = fx.price === 0 || (cos.unlockedLineFx || []).includes(fx.key);
+      const active = (cos.activeLineFx || 'classic') === fx.key;
+      return `
+        <div class="shop-card ${active ? 'is-active-theme' : ''}">
+          <div>
+            <div class="shop-item-head">
+              <span class="shop-item-title">${escapeHtml(fx.name)}</span>
+              <span class="theme-tag">${escapeHtml(fx.tag || '')}</span>
+            </div>
+            <div class="linefx-preview-bar fx-${escapeHtml(fx.key)}" aria-hidden="true"></div>
+            <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${escapeHtml(fx.desc)}</div>
+          </div>
+          <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipLineFx('${fx.key}')">
+            ${active
+              ? `${uiIcon('check', 14)}<span>目前套用中</span>`
+              : (owned ? '套用此特效' : `${COIN_SVG} ${fx.price} 金幣解鎖`)}
+          </button>
+        </div>
+      `;
+    }).join('')}</div>`;
+    return;
+  }
+
+  if (selectedShopCategory === 'identity' && typeof SHOP_AVATARS !== 'undefined' && typeof SHOP_FRAMES !== 'undefined') {
+    const avatarsHtml = SHOP_AVATARS.map(av => {
+      const owned = av.price === 0 || (cos.unlockedAvatars || []).includes(av.key);
+      const active = (cos.activeAvatar || 'fox') === av.key;
+      return `
+        <div class="cosmetic-avatar-card ${active ? 'active' : ''}">
+          ${renderAvatarHtml(av.key, active ? cos.activeFrame : 'none', getAvatarInitial(saveData.nickname), 'md')}
+          <div style="font-size:0.8rem; font-weight:800;">${escapeHtml(av.name)}</div>
+          <button type="button" class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')} btn-sm" style="width:100%;" ${active ? 'disabled' : ''} onclick="buyOrEquipAvatar('${av.key}')">
+            ${active ? '使用中' : (owned ? '換上' : `${COIN_SVG}${av.price}`)}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    const framesHtml = SHOP_FRAMES.map(fr => {
+      const owned = fr.price === 0 || (cos.unlockedFrames || []).includes(fr.key);
+      const active = (cos.activeFrame || 'none') === fr.key;
+      return `
+        <div class="shop-card ${active ? 'is-active-theme' : ''}">
+          <div style="display:flex; align-items:center; gap:10px;">
+            ${renderAvatarHtml(cos.activeAvatar || 'fox', fr.key, getAvatarInitial(saveData.nickname), 'md')}
+            <div style="min-width:0; flex:1;">
+              <div class="shop-item-head" style="margin-bottom:2px;">
+                <span class="shop-item-title">${escapeHtml(fr.name)}</span>
+                <span class="theme-tag">${escapeHtml(fr.tag || '')}</span>
+              </div>
+              <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.35;">${escapeHtml(fr.desc)}</div>
+            </div>
+          </div>
+          <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipFrame('${fr.key}')">
+            ${active
+              ? `${uiIcon('check', 14)}<span>目前套用中</span>`
+              : (owned ? '套用外框' : `${COIN_SVG} ${fr.price} 金幣解鎖`)}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    host.innerHTML = `
+      <div class="cosmetic-section-sub" style="margin-top:4px;">向量頭像（點擊切換或解鎖）</div>
+      <div class="cosmetic-avatar-grid">${avatarsHtml}</div>
+      <div class="cosmetic-section-sub">榮耀頭像外框（展示於排行榜與戰績卡）</div>
+      <div class="shop-grid">${framesHtml}</div>
+    `;
+    return;
+  }
+
+  host.innerHTML = `<div class="shop-grid">${SHOP_ITEMS.map(item => {
+    const owned = saveData.inventory[item.key] || 0;
+    const isMaxed = Boolean(item.maxHold && owned >= item.maxHold);
+    return `
+      <div class="shop-card">
+        <div>
+          <div class="shop-item-head">
+            <span class="shop-item-title">${uiIcon(item.iconName || 'sparkles', 15)} ${escapeHtml(item.name)}</span>
+            <span class="theme-tag tabular-num">持有 ${formatCompactNumber(owned)}${item.maxHold ? `/${item.maxHold}` : ''}</span>
+          </div>
+          <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${escapeHtml(item.desc)}</div>
+        </div>
+        <button class="btn-primary" ${isMaxed ? 'disabled' : ''} onclick="buyShopItem('${item.key}')">
+          ${isMaxed ? '已達持有上限' : `${COIN_SVG}<span class="tabular-num">${item.price} 金幣購買 ×1</span>`}
+        </button>
+      </div>
+    `;
+  }).join('')}</div>`;
 }
 
 function renderStatsView() {
   const info = computeLevelInfo(saveData.xp || 0);
   const diffList = Object.values(DIFFICULTY_CONFIG);
   const totalCleared = diffList.reduce((s, cfg) => s + (saveData.stats[cfg.key]?.cleared || 0), 0);
-  const qualifiedCount = diffList.filter(cfg => (saveData.stats[cfg.key]?.cleared || 0) >= 10).length;
   const bestStreak = Math.max(Number(saveData.dailyTournament.streak || 0), Number(saveData.dailyTournament.bestStreak || 0));
   const bestBlitz = Math.max(0, ...diffList.map(cfg => Number(saveData.blitzBestByDiff?.[cfg.key] || 0)));
+  const bestTower = Number(saveData.towerBestFloor || 0);
+  const cos = typeof ensureCosmeticsState === 'function' ? ensureCosmeticsState() : (saveData.cosmetics || {});
+  const pinnedBadges = Array.isArray(cos.equippedBadges) ? cos.equippedBadges.slice(0, 3) : [];
+  const badgesRowHtml = (typeof getAchievementMeta === 'function' && pinnedBadges.length > 0)
+    ? `<div class="profile-badges-row">${pinnedBadges.map(id => {
+        const m = getAchievementMeta(id);
+        return m ? `<span class="badge-chip">${uiIcon(m.icon, 11)}<span>${escapeHtml(m.name)}</span></span>` : '';
+      }).join('')}</div>`
+    : `<div class="profile-tier-line" style="margin-top:3px;">前往下方成就牆釘選最多 3 枚展示徽章</div>`;
 
   const profileHub = document.getElementById('personalProfileHub');
   if (profileHub) {
     const nextHint = info.nextTierMinLv
       ? `距「${info.nextTierTitle}」尚差 ${info.nextTierMinLv - info.lv} 級`
       : '已達最高殿堂段位';
+    const avatarHtml = typeof renderAvatarHtml === 'function'
+      ? renderAvatarHtml(cos.activeAvatar || 'fox', cos.activeFrame || 'none', getAvatarInitial(saveData.nickname), 'lg')
+      : `<div class="rank-badge-emblem">${uiIcon(info.iconName || 'medal', 22)}</div>`;
     profileHub.innerHTML = `
       <div class="profile-rank-card">
         <div class="profile-rank-top">
           <div class="profile-identity">
-            <div class="rank-badge-emblem ${info.tier >= 5 ? 'tier-high' : ''}">
-              ${uiIcon(info.iconName || 'medal', 22)}
-              <span class="rank-badge-lv tabular-num">Lv.${info.lv}</span>
-            </div>
+            ${avatarHtml}
             <div>
               <div class="profile-name">${escapeHtml(saveData.nickname || '圍籬挑戰者')}</div>
-              <div class="profile-tier-line">${escapeHtml(info.title)}・${escapeHtml(nextHint)}</div>
+              <div class="profile-tier-line">Lv.${info.lv} ${escapeHtml(info.title)}・${escapeHtml(nextHint)}</div>
+              ${badgesRowHtml}
             </div>
           </div>
           <button class="btn-outline btn-sm" onclick="openTitlesModal()">
@@ -1240,12 +1455,34 @@ function renderStatsView() {
             <strong class="profile-kpi-val tabular-num">${formatCompactNumber(bestBlitz)} 題</strong>
           </div>
           <div class="profile-kpi-tile">
-            <span class="profile-kpi-label">極速榜資格</span>
-            <strong class="profile-kpi-val tabular-num">${qualifiedCount} / 4</strong>
+            <span class="profile-kpi-label">無盡爬塔最高</span>
+            <strong class="profile-kpi-val tabular-num">${bestTower} 層</strong>
           </div>
         </div>
       </div>
     `;
+  }
+
+  const achGrid = document.getElementById('achievementsGrid');
+  const achPill = document.getElementById('achievementsCountPill');
+  if (achGrid && typeof ACHIEVEMENTS_CATALOG !== 'undefined') {
+    if (typeof evaluateAchievements === 'function') evaluateAchievements();
+    const unlockedSet = new Set(Array.isArray(saveData.achievements) ? saveData.achievements : []);
+    if (achPill) achPill.textContent = `${unlockedSet.size} / ${ACHIEVEMENTS_CATALOG.length}`;
+    achGrid.innerHTML = ACHIEVEMENTS_CATALOG.map(ach => {
+      const unlocked = unlockedSet.has(ach.id);
+      const pinned = pinnedBadges.includes(ach.id);
+      return `
+        <button type="button" class="achievement-card ${pinned ? 'pinned' : (unlocked ? 'unlocked' : 'locked')}" ${unlocked ? `onclick="toggleEquipBadge('${ach.id}')"` : 'disabled'}>
+          <div class="ach-head">
+            <span style="color:${unlocked ? (pinned ? 'var(--primary)' : 'var(--success)') : 'var(--text-muted)'};">${uiIcon(ach.icon, 16)}</span>
+            ${pinned ? '<span class="ach-tag">展示中</span>' : (unlocked ? `<span style="font-size:0.65rem; color:var(--success); font-weight:700;">已解鎖</span>` : uiIcon('lock', 12))}
+          </div>
+          <div class="ach-name">${escapeHtml(ach.name)}</div>
+          <div class="ach-desc">${escapeHtml(ach.desc)}</div>
+        </button>
+      `;
+    }).join('');
   }
 
   const gridEl = document.getElementById('statsCardsGrid');
@@ -1695,6 +1932,8 @@ function openDailyShareCardModal() {
 async function bootstrapApp() {
   initBottomSheets();
   applyTheme();
+  if (typeof checkAndApplyStreakFreeze === 'function') checkAndApplyStreakFreeze();
+  if (typeof updateQuestsNavDot === 'function') updateQuestsNavDot();
   updateHeaderUI();
   updateBagButtonUI();
   renderCustomStageBuilder();
