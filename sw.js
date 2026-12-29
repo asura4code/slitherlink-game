@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slitherlink-tactical-v7';
+const CACHE_NAME = 'slitherlink-tactical-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,10 @@ const CORE_ASSETS = [
   './css/arena.css',
   './js/api.js',
   './js/audio-fx.js',
+  './js/progression.js',
+  './js/hint-engine.js',
   './js/engine.js',
+  './js/tower.js',
   './js/canvas.js',
   './js/multiplayer.js',
   './js/share-card.js',

@@ -221,6 +221,132 @@
   --coin-text: #f5c542;
 }
 
+/* Theme 6: 賽博夕陽 (Premium Dark Coral & Amber) */
+[data-theme="cyber_sunset"] {
+  --bg-app: #120b18;
+  --bg-card: #1d1226;
+  --bg-sub: #291a36;
+  --bg-elevated: #322042;
+  --glass-bg: rgba(24, 15, 33, 0.84);
+  --glass-border: rgba(255, 138, 91, 0.2);
+  --text-main: #fff1e8;
+  --text-muted: #c49eb8;
+  --border-color: rgba(255, 138, 91, 0.22);
+  --primary: #ff6b4a;
+  --primary-hover: #f25532;
+  --primary-soft: rgba(255, 107, 74, 0.16);
+  --accent: #ffb830;
+  --accent-soft: rgba(255, 184, 48, 0.16);
+  --star-filled: #ffb830;
+  --star-empty: #5c3f63;
+  --success: #2dd4bf;
+  --success-soft: rgba(45, 212, 191, 0.14);
+  --danger: #ff5c7c;
+  --danger-soft: rgba(255, 92, 124, 0.16);
+  --board-bg: #160d1f;
+  --board-dot: #c98fb8;
+  --board-grid: #342142;
+  --board-line: #ff7a59;
+  --board-draft: #ffb830;
+  --board-cross: #7a587a;
+  --board-clue: #ffefe5;
+  --board-clue-done: #2dd4bf;
+  --board-clue-err: #ff5c7c;
+  --item-reveal-line: #2dd4bf;
+  --item-reveal-node: #ffb830;
+  --item-mine-cross: #ff5c7c;
+  --item-mine-bg: rgba(255, 92, 124, 0.2);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+  --meta-theme: #120b18;
+  --backdrop-bg: rgba(10, 5, 14, 0.74);
+  --coin-text: #ffb830;
+}
+
+/* Theme 7: 星圖深藍 (Premium Dark Indigo & Champagne Gold) */
+[data-theme="midnight_atlas"] {
+  --bg-app: #09101d;
+  --bg-card: #111c30;
+  --bg-sub: #192742;
+  --bg-elevated: #203152;
+  --glass-bg: rgba(13, 22, 38, 0.84);
+  --glass-border: rgba(94, 160, 255, 0.18);
+  --text-main: #edf3ff;
+  --text-muted: #8ea4c8;
+  --border-color: rgba(94, 160, 255, 0.2);
+  --primary: #5ea0ff;
+  --primary-hover: #428bf2;
+  --primary-soft: rgba(94, 160, 255, 0.16);
+  --accent: #e5b95c;
+  --accent-soft: rgba(229, 185, 92, 0.16);
+  --star-filled: #e5b95c;
+  --star-empty: #3d5175;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+  --board-bg: #0c1627;
+  --board-dot: #7c97c4;
+  --board-grid: #1e304f;
+  --board-line: #68b0ff;
+  --board-draft: #e5b95c;
+  --board-cross: #526a94;
+  --board-clue: #e9f1ff;
+  --board-clue-done: #34d399;
+  --board-clue-err: #fb7185;
+  --item-reveal-line: #34d399;
+  --item-reveal-node: #e5b95c;
+  --item-mine-cross: #fb7185;
+  --item-mine-bg: rgba(251, 113, 133, 0.2);
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+  --meta-theme: #09101d;
+  --backdrop-bg: rgba(5, 10, 20, 0.75);
+  --coin-text: #e5b95c;
+}
+
+/* Theme 8: 京都和紙 (Premium Light Washi & Vermilion) */
+[data-theme="kyoto_washi"] {
+  --bg-app: #f5efe6;
+  --bg-card: #fdfaf5;
+  --bg-sub: #ebe2d3;
+  --bg-elevated: #fffdf9;
+  --glass-bg: rgba(253, 250, 245, 0.85);
+  --glass-border: rgba(56, 38, 28, 0.1);
+  --text-main: #2e211b;
+  --text-muted: #705c50;
+  --border-color: rgba(88, 62, 48, 0.16);
+  --primary: #b83b32;
+  --primary-hover: #992d25;
+  --primary-soft: rgba(184, 59, 50, 0.12);
+  --accent: #c98a2c;
+  --accent-soft: rgba(201, 138, 44, 0.15);
+  --star-filled: #c98a2c;
+  --star-empty: #bfb3a4;
+  --success: #2a7a5c;
+  --success-soft: rgba(42, 122, 92, 0.13);
+  --danger: #b8292f;
+  --danger-soft: rgba(184, 41, 47, 0.12);
+  --board-bg: #fffdf9;
+  --board-dot: #3d2c24;
+  --board-grid: #ddd2c1;
+  --board-line: #a8322a;
+  --board-draft: #c27b1e;
+  --board-cross: #9e8e80;
+  --board-clue: #2e211b;
+  --board-clue-done: #2a7a5c;
+  --board-clue-err: #b8292f;
+  --item-reveal-line: #2a7a5c;
+  --item-reveal-node: #c98a2c;
+  --item-mine-cross: #b8292f;
+  --item-mine-bg: rgba(184, 41, 47, 0.12);
+  --shadow: 0 2px 12px rgba(46, 33, 27, 0.07);
+  --shadow-lg: 0 16px 40px rgba(46, 33, 27, 0.16);
+  --meta-theme: #f5efe6;
+  --backdrop-bg: rgba(34, 24, 18, 0.45);
+  --coin-text: #a36a15;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;

@@ -90,12 +90,51 @@ function computeFullClues(rows, cols, hEdges, vEdges) {
   return clues;
 }
 
+function isTouchDevice() {
+  try {
+    return (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+      || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+  } catch (_) {
+    return false;
+  }
+}
+
+const ONBOARDING_PUZZLE = {
+  id: 'onboarding_3x3',
+  title: '30 秒快速上手',
+  rows: 3,
+  cols: 3,
+  fixedClues: [[3, 3, -1], [-1, 1, 0], [0, -1, -1]],
+  fixedH: [[1, 1, 0], [1, 1, 0], [0, 0, 0], [0, 0, 0]],
+  fixedV: [[1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+  steps: [
+    {
+      title: '滑動連畫外牆',
+      text: '按住上方兩顆「3」的頂部虛線向右滑動（或依序點擊），畫出 2 條實線。',
+      highlightCells: [[0, 0], [0, 1]],
+      targetEdges: [['h', 0, 0, 1], ['h', 0, 1, 1]]
+    },
+    {
+      title: '點「0」自動打叉',
+      text: '直接輕點右側數字「0」中心，體驗智慧一鍵封鎖四周 4 條邊。',
+      highlightCells: [[1, 2]],
+      targetEdges: [['h', 1, 2, 2], ['h', 2, 2, 2], ['v', 1, 2, 2], ['v', 1, 3, 2]]
+    },
+    {
+      title: '連成唯一封閉迴圈',
+      text: '補齊橘色虛線的 4 條邊，感受閉環特效與音效，領取迎新 +200 金幣！',
+      highlightCells: [[0, 0], [0, 1]],
+      targetEdges: [['v', 0, 0, 1], ['v', 0, 2, 1], ['h', 1, 0, 1], ['h', 1, 1, 1]]
+    }
+  ]
+};
+
 const TUTORIAL_PUZZLES = [
   {
     id: 'ctrl_1',
     category: 'controls',
-    title: '畫線、標記與完成圍籬',
-    desc: '學習「畫線模式」、「標記模式（打叉）」與復原工具，連出第一條封閉迴圈！',
+    title: '現代手勢與完成圍籬',
+    desc: '掌握滑動連畫、點 0 自動打叉、長按/右鍵標叉與大盤面雙指縮放！',
     reward: 50,
     rows: 3, cols: 3,
     fixedClues: [[3, 3, -1], [-1, 1, 0], [0, -1, -1]],
@@ -103,26 +142,26 @@ const TUTORIAL_PUZZLES = [
     fixedV: [[1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
     steps: [
       {
-        title: '使用「━ 畫線模式」',
-        text: '確認下方已選取「━ 畫線模式」，點擊或滑動連接上方兩顆「3」的頂部兩條水平邊（盤面已以橘色虛線標示）。',
+        title: '滑動一次連畫兩邊',
+        text: '直接按住橘色虛線向右滑動，就能流暢連畫上方兩顆「3」的頂部兩條實線。',
         highlightCells: [[0,0],[0,1]],
         targetEdges: [['h',0,0,1], ['h',0,1,1]]
       },
       {
-        title: '切換「✕ 標記模式」排除 0',
-        text: '點擊下方「✕ 標記模式」（電腦可用滑鼠右鍵），將中右「0」與左下「0」周圍的 8 條邊都打上 ✕ 排除。',
+        title: '點 0 自動打叉・長按標記',
+        text: '輕點兩個「0」的中心一鍵排除四周 8 條邊（手機亦可長按 220ms 邊線打叉，電腦可按右鍵）。',
         highlightCells: [[1,2],[2,0]],
         targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,0,2], ['h',3,0,2], ['v',2,0,2], ['v',2,1,2]]
       },
       {
-        title: '利用「↩ 復原」與補齊側邊',
-        text: '畫錯時可點下方「↩ 復原 / ↪ 重做」。現在切回「━ 畫線模式」，補齊上方兩顆「3」的左、右兩條垂直外邊。',
+        title: '補齊側邊（大盤面可雙指縮放）',
+        text: '畫錯隨時點下方「復原 / 重做」；玩 10×10 以上盤面時支援雙指縮放與單指平移。現在補齊兩顆「3」的左右外邊。',
         highlightCells: [[0,0],[0,1]],
         targetEdges: [['v',0,0,1], ['v',0,2,1]]
       },
       {
         title: '連成唯一封閉迴圈',
-        text: '最後畫出兩顆「3」下方的兩條水平邊，讓所有實線連成一個完整的封閉迴圈即可過關！',
+        text: '最後補上兩顆「3」下方的兩條水平邊，形成完整封閉迴路即可通關！',
         highlightCells: [[0,0],[0,1]],
         targetEdges: [['h',1,0,1], ['h',1,1,1]]
       }
@@ -309,24 +348,24 @@ const TUTORIAL_PUZZLES = [
 
 const DIFFICULTY_CONFIG = {
   beginner: {
-    key: 'beginner', name: '入門', rows: 5, cols: 5,
+    key: 'beginner', name: '入門', tierTag: '推薦新手', rows: 5, cols: 5,
     baseTimeSec: 240, baseCoins: 30, coinMultiplier: 0.1,
     unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   },
   normal: {
-    key: 'normal', name: '普通', rows: 7, cols: 7,
+    key: 'normal', name: '普通', tierTag: '經典進階', rows: 7, cols: 7,
     baseTimeSec: 360, baseCoins: 60, coinMultiplier: 0.15,
-    unlockReqPrev: 'beginner', unlockReqCount: 5, unlockCoinCost: 200
+    unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   },
   hard: {
-    key: 'hard', name: '困難', rows: 10, cols: 10,
+    key: 'hard', name: '困難', tierTag: '燒腦挑戰', rows: 10, cols: 10,
     baseTimeSec: 600, baseCoins: 120, coinMultiplier: 0.2,
-    unlockReqPrev: 'normal', unlockReqCount: 8, unlockCoinCost: 600
+    unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   },
   master: {
-    key: 'master', name: '大師', rows: 12, cols: 12,
+    key: 'master', name: '大師', tierTag: '大師殿堂', rows: 12, cols: 12,
     baseTimeSec: 1200, baseCoins: 220, coinMultiplier: 0.25,
-    unlockReqPrev: 'hard', unlockReqCount: 10, unlockCoinCost: 1500
+    unlockReqPrev: null, unlockReqCount: 0, unlockCoinCost: 0
   }
 };
 
@@ -632,10 +671,29 @@ function computeLevelInfo(xpVal = 0) {
     req = Math.round(100 + (lv - 1) * 35);
   }
   let title = LEVEL_TITLES[0].title;
-  for (const t of LEVEL_TITLES) {
-    if (lv >= t.minLv) title = t.title;
+  let iconName = LEVEL_TITLES[0].iconName || 'medal';
+  let tier = 0;
+  let nextTier = null;
+  for (let i = 0; i < LEVEL_TITLES.length; i++) {
+    const t = LEVEL_TITLES[i];
+    if (lv >= t.minLv) {
+      title = t.title;
+      iconName = t.iconName || 'medal';
+      tier = i + 1;
+      nextTier = LEVEL_TITLES[i + 1] || null;
+    }
   }
-  return { lv, title, curXp: rem, nextXp: req, pct: Math.min(100, Math.round((rem / req) * 100)) };
+  return {
+    lv,
+    title,
+    iconName,
+    tier,
+    nextTierMinLv: nextTier ? nextTier.minLv : null,
+    nextTierTitle: nextTier ? nextTier.title : '',
+    curXp: rem,
+    nextXp: req,
+    pct: Math.min(100, Math.round((rem / req) * 100))
+  };
 }
 
 function addPlayerXp(amount) {
@@ -672,23 +730,99 @@ function computeBlitzBonusSeconds(pz, diffKey = null) {
   return Math.max(bCfg.bonusMin, Math.min(bCfg.bonusMax, Math.round(baseByStar + scoreAdj)));
 }
 
+const DAILY_SLOT_ORDER = ['beginner', 'normal', 'hard'];
+const DAILY_SLOT_REWARDS = {
+  beginner: { coins: 250, xp: 40, label: '入門 5×5' },
+  normal: { coins: 450, xp: 65, label: '普通 7×7' },
+  hard: { coins: 800, xp: 100, label: '困難 10×10' }
+};
+const DAILY_FULL_CLEAR_BONUS_COINS = 300;
+const DAILY_FULL_CLEAR_BONUS_XP = 60;
+
+function ensureDailyDateRecord(dateKey = getTaiwanDateKey()) {
+  if (!saveData.dailyTournament || typeof saveData.dailyTournament !== 'object') {
+    saveData.dailyTournament = structuredClone(DEFAULT_SAVE.dailyTournament);
+  }
+  if (!saveData.dailyTournament.dailySlotsByDate || typeof saveData.dailyTournament.dailySlotsByDate !== 'object') {
+    saveData.dailyTournament.dailySlotsByDate = {};
+  }
+  const map = saveData.dailyTournament.dailySlotsByDate;
+  if (!map[dateKey] || typeof map[dateKey] !== 'object') {
+    map[dateKey] = {
+      beginner: { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null },
+      normal: { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null },
+      hard: { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null },
+      fullBonusClaimed: false,
+      submittedCloud: false
+    };
+  }
+  // Ensure each slot exists
+  for (const dk of DAILY_SLOT_ORDER) {
+    if (!map[dateKey][dk] || typeof map[dateKey][dk] !== 'object') {
+      map[dateKey][dk] = { cleared: false, elapsedSec: 0, remainingSec: 0, maxCombo: 0, inProgress: null };
+    }
+  }
+  // Prune records older than 7 days
+  const keepKeys = new Set();
+  for (let i = -6; i <= 0; i++) keepKeys.add(getTaiwanDateKeyOffset(i));
+  Object.keys(map).forEach(k => {
+    if (!keepKeys.has(k)) delete map[k];
+  });
+  return map[dateKey];
+}
+
+function getDailySlotsSummary(dateKey = getTaiwanDateKey()) {
+  const rec = ensureDailyDateRecord(dateKey);
+  const clearedCount = DAILY_SLOT_ORDER.filter(dk => Boolean(rec[dk]?.cleared)).length;
+  const allCleared = clearedCount === DAILY_SLOT_ORDER.length;
+  const totalElapsedSec = DAILY_SLOT_ORDER.reduce((s, dk) => s + (rec[dk]?.cleared ? Number(rec[dk].elapsedSec || 0) : 0), 0);
+  const totalRemainingSec = DAILY_SLOT_ORDER.reduce((s, dk) => s + (rec[dk]?.cleared ? Number(rec[dk].remainingSec || 0) : 0), 0);
+  const maxCombo = Math.max(0, ...DAILY_SLOT_ORDER.map(dk => Number(rec[dk]?.maxCombo || 0)));
+  return { dateKey, rec, clearedCount, allCleared, totalElapsedSec, totalRemainingSec, maxCombo };
+}
+
+function getDailyPuzzlesForDate(dateKey) {
+  const rng = hashStringToSeed(`DAILY_TOURNAMENT_${dateKey}`);
+  return DAILY_SLOT_ORDER.map(diffKey => buildPuzzleInstance(diffKey, rng, { minStar: 3 }));
+}
+
+function lightDailyStreakForDate(dateKey) {
+  const dt = saveData.dailyTournament;
+  const prevDate = dt.streakDate || dt.completedDate || '';
+  const yesterdayKey = getTaiwanDateKeyOffset(-1);
+  if (prevDate !== dateKey) {
+    if (prevDate === yesterdayKey || (Array.isArray(dt.frozenDates) && dt.frozenDates.includes(yesterdayKey))) {
+      dt.streak = Number(dt.streak || 0) + 1;
+    } else {
+      dt.streak = 1;
+    }
+    dt.streakDate = dateKey;
+    if (dt.streak > Number(dt.bestStreak || 0)) {
+      dt.bestStreak = dt.streak;
+    }
+    const hist = new Set(Array.isArray(dt.completedDates) ? dt.completedDates : []);
+    hist.add(dateKey);
+    dt.completedDates = Array.from(hist).sort().slice(-30);
+    return true;
+  }
+  return false;
+}
+
 function saveDailyInProgress() {
   if (typeof activeGame === 'undefined' || !activeGame || activeGame.mode !== 'daily') return;
   if (typeof dailySession === 'undefined' || !dailySession) return;
   if (activeGame.solutionRevealed || activeGame._victoryAnimating) return;
   const todayKey = getTaiwanDateKey();
-  if (saveData.dailyTournament?.completedDate === dailySession.dateKey) return;
-  if (dailySession.dateKey !== todayKey) {
-    clearDailyInProgress(true);
-    return;
-  }
-  const pz = dailySession.puzzles?.[dailySession.stageIdx];
-  const snapshot = {
-    dateKey: dailySession.dateKey,
-    stageIdx: dailySession.stageIdx,
-    diffKey: activeGame.diffKey || pz?.diffKey || 'beginner',
-    puzzleId: String(activeGame.puzzleId ?? pz?.puzzleId ?? ''),
-    rot: Number.isInteger(activeGame.rot) ? activeGame.rot : (pz?.rot ?? 0),
+  if (dailySession.dateKey !== todayKey) return;
+  const slotKey = dailySession.slotKey || activeGame.diffKey || 'beginner';
+  const rec = ensureDailyDateRecord(todayKey);
+  if (rec[slotKey]?.cleared) return;
+
+  rec[slotKey].inProgress = {
+    dateKey: todayKey,
+    slotKey,
+    puzzleId: String(activeGame.puzzleId ?? ''),
+    rot: Number.isInteger(activeGame.rot) ? activeGame.rot : 0,
     flipH: activeGame.flipH ? 1 : 0,
     rows: activeGame.rows,
     cols: activeGame.cols,
@@ -696,83 +830,88 @@ function saveDailyInProgress() {
     playerV: activeGame.playerV.map(r => [...r]),
     lockedH: activeGame.lockedH.map(r => [...r]),
     lockedV: activeGame.lockedV.map(r => [...r]),
+    cellShading: Array.isArray(activeGame.cellShading)
+      ? activeGame.cellShading.map(r => [...r])
+      : Array.from({ length: activeGame.rows }, () => Array(activeGame.cols).fill(0)),
     draftSnapshot: activeGame.draftSnapshot
       ? { h: activeGame.draftSnapshot.h.map(r => [...r]), v: activeGame.draftSnapshot.v.map(r => [...r]) }
       : null,
     timeLeftSec: Math.max(0, Math.floor(Number(activeGame.timeLeftSec) || 0)),
     elapsedSec: Math.max(0, Math.floor(Number(activeGame.elapsedSec) || 0)),
-    accumulatedRemainingSec: Math.max(0, Math.floor(Number(dailySession.accumulatedRemainingSec) || 0)),
-    accumulatedElapsedSec: Math.max(0, Math.floor(Number(dailySession.accumulatedElapsedSec) || 0)),
+    isOvertime: Boolean(activeGame.isOvertime),
+    overtimeSec: Math.max(0, Math.floor(Number(activeGame.overtimeSec) || 0)),
     stageMaxCombo: Math.max(0, Math.floor(Number(activeGame.maxCombo) || 0)),
-    sessionMaxCombo: Math.max(0, Math.floor(Math.max(dailySession.maxCombo || 0, activeGame.maxCombo || 0))),
     completedClues: Array.from(activeGame.completedCluesSet || []),
     updatedAt: Date.now()
   };
-  if (!saveData.dailyTournament || typeof saveData.dailyTournament !== 'object') {
-    saveData.dailyTournament = structuredClone(DEFAULT_SAVE.dailyTournament);
-  }
-  saveData.dailyTournament.inProgress = snapshot;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
   } catch (_) {}
 }
 
 async function startDailyTournament() {
-  const dateKey = getTaiwanDateKey();
-  pruneExpiredDailyInProgress(dateKey);
-  if (saveData.dailyTournament.completedDate === dateKey) {
-    showToast('您今日已完成過每日錦標賽囉！');
+  const { rec, allCleared } = getDailySlotsSummary();
+  if (allCleared) {
+    switchView('daily');
     return;
   }
+  const nextSlot = DAILY_SLOT_ORDER.find(dk => !rec[dk]?.cleared) || 'beginner';
+  await startDailySlot(nextSlot);
+}
 
-  const rng = hashStringToSeed(`DAILY_TOURNAMENT_${dateKey}`);
-  const stages = ['beginner', 'normal', 'hard'];
+async function startDailySlot(slotKey) {
+  const validSlot = DAILY_SLOT_ORDER.includes(slotKey) ? slotKey : 'beginner';
+  const dateKey = getTaiwanDateKey();
+  const rec = ensureDailyDateRecord(dateKey);
+  if (rec[validSlot]?.cleared) {
+    showToast(`今日「${DAILY_SLOT_REWARDS[validSlot].label}」已完成`);
+    switchView('daily');
+    return;
+  }
   if (isStartingGame) return;
   isStartingGame = true;
   try {
-    await ensurePuzzleBanksLoaded(stages);
+    await ensurePuzzleBanksLoaded(DAILY_SLOT_ORDER);
   } finally {
     isStartingGame = false;
   }
-  const puzzles = stages.map(diffKey => buildPuzzleInstance(diffKey, rng, { minStar: 3 }));
-  const saved = getDailyInProgress(dateKey);
+  const puzzles = getDailyPuzzlesForDate(dateKey);
+  const idx = DAILY_SLOT_ORDER.indexOf(validSlot);
+  const pz = puzzles[idx];
+  const saved = rec[validSlot]?.inProgress || null;
   const canResume = Boolean(
     saved &&
-    saved.stageIdx >= 0 &&
-    saved.stageIdx < puzzles.length &&
-    saved.rows === puzzles[saved.stageIdx].rows &&
-    saved.cols === puzzles[saved.stageIdx].cols &&
-    (!saved.puzzleId || saved.puzzleId === String(puzzles[saved.stageIdx].puzzleId || ''))
+    saved.dateKey === dateKey &&
+    saved.rows === pz.rows &&
+    saved.cols === pz.cols &&
+    (!saved.puzzleId || saved.puzzleId === String(pz.puzzleId || ''))
   );
-
-  if (saved && !canResume) {
-    clearDailyInProgress(true);
-  }
 
   dailySession = {
     dateKey,
-    puzzles,
-    stageIdx: canResume ? saved.stageIdx : 0,
-    accumulatedRemainingSec: canResume ? saved.accumulatedRemainingSec : 0,
-    accumulatedElapsedSec: canResume ? saved.accumulatedElapsedSec : 0,
-    maxCombo: canResume ? saved.sessionMaxCombo : 0
+    slotKey: validSlot,
+    stageIdx: idx,
+    puzzles
   };
-
-  launchDailyStage(dailySession.stageIdx, canResume ? saved : null);
+  launchDailyStage(idx, canResume ? saved : null);
 }
 
 function launchDailyStage(idx, resumeState = null) {
   dailySession.stageIdx = idx;
+  const slotKey = DAILY_SLOT_ORDER[idx] || 'beginner';
+  dailySession.slotKey = slotKey;
   const pz = dailySession.puzzles[idx];
   const cfg = DIFFICULTY_CONFIG[pz.diffKey];
+  const rw = DAILY_SLOT_REWARDS[slotKey] || DAILY_SLOT_REWARDS.beginner;
 
   initGameSession({
     mode: 'daily',
+    dailySlotKey: slotKey,
     diffKey: pz.diffKey,
     puzzleId: pz.puzzleId || '',
     rot: pz.rot ?? 0,
     flipH: pz.flipH ? 1 : 0,
-    title: `每日 ${idx + 1}/3・${cfg.name} ${pz.rows}×${pz.cols}`,
+    title: `每日・${cfg.name} ${pz.rows}×${pz.cols}`,
     tutorialHint: '',
     rows: pz.rows,
     cols: pz.cols,
@@ -785,8 +924,8 @@ function launchDailyStage(idx, resumeState = null) {
     difficultyScore: pz.difficultyScore,
     clueDensity: pz.clueDensity,
     bifurcationDepth: pz.bifurcationDepth,
-    baseRewardCoins: pz.baseRewardCoins,
-    coinMultiplier: pz.coinMultiplier
+    baseRewardCoins: rw.coins,
+    coinMultiplier: 0
   });
 
   if (resumeState && activeGame) {
@@ -794,12 +933,19 @@ function launchDailyStage(idx, resumeState = null) {
     activeGame.playerV = resumeState.playerV.map(r => [...r]);
     activeGame.lockedH = resumeState.lockedH.map(r => [...r]);
     activeGame.lockedV = resumeState.lockedV.map(r => [...r]);
+    if (Array.isArray(resumeState.cellShading)) {
+      activeGame.cellShading = resumeState.cellShading.map(r => [...r]);
+    }
     activeGame.draftSnapshot = resumeState.draftSnapshot
       ? { h: resumeState.draftSnapshot.h.map(r => [...r]), v: resumeState.draftSnapshot.v.map(r => [...r]) }
       : null;
     const draftBanner = document.getElementById('draftBanner');
     if (draftBanner) draftBanner.classList.toggle('active', Boolean(activeGame.draftSnapshot));
-    activeGame.timeLeftSec = Math.max(1, Math.min(pz.finalTimeSec, Number(resumeState.timeLeftSec) || pz.finalTimeSec));
+    activeGame.isOvertime = Boolean(resumeState.isOvertime);
+    activeGame.overtimeSec = Math.max(0, Number(resumeState.overtimeSec) || 0);
+    activeGame.timeLeftSec = activeGame.isOvertime
+      ? 0
+      : Math.max(1, Math.min(pz.finalTimeSec, Number(resumeState.timeLeftSec) || pz.finalTimeSec));
     activeGame.elapsedSec = Math.max(0, Number(resumeState.elapsedSec) || 0);
     activeGame.maxCombo = Math.max(0, Number(resumeState.stageMaxCombo) || 0);
     activeGame.completedCluesSet = new Set(Array.isArray(resumeState.completedClues) ? resumeState.completedClues : []);
@@ -810,103 +956,186 @@ function launchDailyStage(idx, resumeState = null) {
       resizeCanvas();
       drawBoard();
     });
-    showToast(`已恢復今日每日挑戰進度：第 ${idx + 1}/3 題`);
+    showToast(`已恢復今日「${rw.label}」作答進度`);
   }
 
   saveDailyInProgress();
 }
 
 async function advanceDailyTournamentStage(remSec) {
-  dailySession.accumulatedRemainingSec += remSec;
-  dailySession.maxCombo = Math.max(dailySession.maxCombo || 0, activeGame?.maxCombo || 0);
+  if (!dailySession) return;
+  clearInterval(timerInterval);
+  const dateKey = dailySession.dateKey;
+  const slotKey = dailySession.slotKey || activeGame?.diffKey || 'beginner';
+  const rec = ensureDailyDateRecord(dateKey);
   const stageElapsed = activeGame
     ? Math.max(0, typeof activeGame.elapsedSec === 'number' ? activeGame.elapsedSec : (activeGame.finalTimeSec - remSec))
     : 0;
-  dailySession.accumulatedElapsedSec = (dailySession.accumulatedElapsedSec || 0) + stageElapsed;
+  const stageCombo = Number(activeGame?.maxCombo || 0);
+  const rw = DAILY_SLOT_REWARDS[slotKey] || DAILY_SLOT_REWARDS.beginner;
 
-  const nextIdx = dailySession.stageIdx + 1;
-  if (nextIdx < dailySession.puzzles.length) {
-    showToast(`✅ 本題花費 ${formatSeconds(stageElapsed)}！進入每日賽第 ${nextIdx + 1}/3 題`);
-    launchDailyStage(nextIdx);
-    return;
-  }
-
-  clearInterval(timerInterval);
-  const totalSec = dailySession.accumulatedRemainingSec;
-  const totalElapsedSec = dailySession.accumulatedElapsedSec;
-  const maxCombo = dailySession.maxCombo || 0;
-  const dateKey = dailySession.dateKey;
-  const rewardCoins = 1500 + Math.floor(totalSec * 0.1);
-
-  const prevDate = saveData.dailyTournament.completedDate;
-  const yesterdayKey = getTaiwanDateKeyOffset(-1);
-  if (prevDate === yesterdayKey) {
-    saveData.dailyTournament.streak = Number(saveData.dailyTournament.streak || 0) + 1;
-  } else if (prevDate !== dateKey) {
-    saveData.dailyTournament.streak = 1;
-  }
-  if (saveData.dailyTournament.streak > Number(saveData.dailyTournament.bestStreak || 0)) {
-    saveData.dailyTournament.bestStreak = saveData.dailyTournament.streak;
-  }
-  saveData.dailyTournament.completedDate = dateKey;
-  const hist = new Set(Array.isArray(saveData.dailyTournament.completedDates) ? saveData.dailyTournament.completedDates : []);
-  hist.add(dateKey);
-  saveData.dailyTournament.completedDates = Array.from(hist).sort().slice(-30);
-  saveData.dailyTournament.lastScoreSec = totalSec;
-  saveData.dailyTournament.lastElapsedSec = totalElapsedSec;
-  clearDailyInProgress(false);
-  saveData.coins += rewardCoins;
-  addPlayerXp(120 + Math.min(80, saveData.dailyTournament.streak * 10));
-  trackEvent('daily_win', { dateKey, elapsedSec: totalElapsedSec, streak: saveData.dailyTournament.streak });
-  lastSharePayload = {
-    type: 'daily',
-    dateKey,
-    diffName: '每日 3 題連戰',
-    elapsedSec: totalElapsedSec,
-    maxCombo,
-    starRating: 4,
-    starText: '★★★☆☆ ～ ★★★★★',
-    streak: saveData.dailyTournament.streak,
-    bestStreak: saveData.dailyTournament.bestStreak
+  rec[slotKey] = {
+    cleared: true,
+    elapsedSec: stageElapsed,
+    remainingSec: Math.max(0, remSec),
+    maxCombo: stageCombo,
+    inProgress: null
   };
+
+  const streakJustLit = lightDailyStreakForDate(dateKey);
+  const summary = getDailySlotsSummary(dateKey);
+  let totalCoins = rw.coins;
+  let totalXp = rw.xp;
+
+  if (summary.allCleared && !rec.fullBonusClaimed) {
+    rec.fullBonusClaimed = true;
+    totalCoins += DAILY_FULL_CLEAR_BONUS_COINS + Math.floor(summary.totalRemainingSec * 0.1);
+    totalXp += DAILY_FULL_CLEAR_BONUS_XP + Math.min(60, Number(saveData.dailyTournament.streak || 0) * 5);
+    saveData.dailyTournament.completedDate = dateKey;
+    saveData.dailyTournament.lastScoreSec = summary.totalRemainingSec;
+    saveData.dailyTournament.lastElapsedSec = summary.totalElapsedSec;
+  }
+
+  saveData.coins += totalCoins;
+  addPlayerXp(totalXp);
+  clearDailyInProgress(false);
+
+  if (typeof recordProgressionEvent === 'function') {
+    recordProgressionEvent('daily_slot_win', {
+      slotKey,
+      allCleared: summary.allCleared,
+      streak: saveData.dailyTournament.streak,
+      maxCombo: stageCombo
+    });
+  }
+
+  if (summary.allCleared) {
+    lastSharePayload = {
+      type: 'daily',
+      dateKey,
+      diffName: '每日 3 題全破',
+      elapsedSec: summary.totalElapsedSec,
+      maxCombo: summary.maxCombo,
+      starRating: 4,
+      starText: '★★★☆☆ ～ ★★★★★',
+      streak: saveData.dailyTournament.streak,
+      bestStreak: saveData.dailyTournament.bestStreak
+    };
+    if (!rec.submittedCloud) {
+      rec.submittedCloud = true;
+      await postToGas({
+        action: 'submitDailyTournament',
+        dateKey,
+        playerUUID: saveData.playerUUID,
+        nickname: saveData.nickname || '圍籬挑戰者',
+        remainingSec: summary.totalRemainingSec,
+        elapsedSec: summary.totalElapsedSec,
+        avatarFrame: saveData.cosmetics?.activeFrame || 'none',
+        badges: (saveData.cosmetics?.equippedBadges || []).slice(0, 3)
+      });
+    }
+    trackEvent('daily_win', { dateKey, elapsedSec: summary.totalElapsedSec, streak: saveData.dailyTournament.streak });
+  }
+
   persistSave();
-
-  await postToGas({
-    action: 'submitDailyTournament',
-    dateKey,
-    playerUUID: saveData.playerUUID,
-    nickname: saveData.nickname || '圍籬挑戰者',
-    remainingSec: totalSec,
-    elapsedSec: totalElapsedSec
-  });
-
   dailySession = null;
-  document.getElementById('resEmoji').innerHTML = uiIcon('calendar', 32);
-  document.getElementById('resTitle').textContent = '每日錦標賽完賽！';
-  document.getElementById('resSubtitle').textContent = `賽程日期：${dateKey}・成績已同步至全服日榜`;
-  document.getElementById('resBreakdown').innerHTML = `
-    <div>• 三題累計花費時間：<strong>${formatSeconds(totalElapsedSec)} (${totalElapsedSec}s)</strong></div>
-    <div>• 錦標賽完賽獎勵：<strong>+${formatCompactNumber(rewardCoins)} 金幣</strong> &nbsp;|&nbsp; <strong>+${120 + Math.min(80, saveData.dailyTournament.streak * 10)} XP</strong></div>
-    <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-  `;
-  const shareCardBtn = document.getElementById('btnShareCardResult');
-  if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
+
   if (!activeGame?._victoryFxPlayed) {
     playSfx('win');
-    burstConfetti(48);
+    burstConfetti(summary.allCleared ? 52 : 34);
   } else {
-    burstConfetti(24);
+    burstConfetti(22);
   }
 
-  const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-flex';
-  nextBtn.textContent = '查看日榜';
-  nextBtn.onclick = () => {
-    document.getElementById('resultModal').classList.remove('active');
-    exitToLobby('daily');
-    syncCloudLeaderboards(false);
-  };
+  const nextUncleared = DAILY_SLOT_ORDER.find(dk => !rec[dk]?.cleared);
+  if (typeof renderResultModalKpi === 'function') {
+    if (summary.allCleared) {
+      renderResultModalKpi({
+        icon: 'calendar',
+        title: '今日 3 題全破完賽',
+        subtitle: `賽程 ${dateKey}・已登錄全服日榜並解鎖戰績圖卡`,
+        kpis: [
+          { label: '總耗時', value: formatSeconds(summary.totalElapsedSec), tone: 'primary' },
+          { label: '連勝天數', value: `${saveData.dailyTournament.streak} 天` },
+          { label: '金幣', value: `+${formatCompactNumber(totalCoins)}`, tone: 'accent' }
+        ],
+        xpEarned: totalXp,
+        detailsHtml: `<div>• 本題「${rw.label}」+${rw.coins} 金幣・三題全破加碼 +${DAILY_FULL_CLEAR_BONUS_COINS} 金幣</div>`,
+        showShare: true,
+        primaryText: '查看日榜',
+        onPrimary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          exitToLobby('daily');
+          syncCloudLeaderboards(false);
+        },
+        secondaryText: '返回首頁',
+        onSecondary: closeResultAndLobby
+      });
+    } else {
+      renderResultModalKpi({
+        icon: 'check-circle',
+        title: `完成今日「${rw.label}」`,
+        subtitle: streakJustLit
+          ? `已點亮今日連續打卡（連勝 ${saveData.dailyTournament.streak} 天）・再破 ${3 - summary.clearedCount} 題入日榜`
+          : `今日進度 ${summary.clearedCount}/3・三題全破後登錄全服日榜`,
+        kpis: [
+          { label: '本題耗時', value: formatSeconds(stageElapsed), tone: 'primary' },
+          { label: '今日進度', value: `${summary.clearedCount} / 3` },
+          { label: '金幣', value: `+${formatCompactNumber(totalCoins)}`, tone: 'accent' }
+        ],
+        xpEarned: totalXp,
+        detailsHtml: `<div>• 三題全破再領 +${DAILY_FULL_CLEAR_BONUS_COINS} 金幣並解鎖無劇透每日圖卡。</div>`,
+        showShare: false,
+        primaryText: nextUncleared ? `挑戰 ${DAILY_SLOT_REWARDS[nextUncleared].label}` : '今日總覽',
+        onPrimary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          if (nextUncleared) startDailySlot(nextUncleared);
+          else exitToLobby('daily');
+        },
+        secondaryText: '今日總覽',
+        onSecondary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          exitToLobby('daily');
+        }
+      });
+    }
+  }
   document.getElementById('resultModal').classList.add('active');
+}
+
+function startOnboardingIcebreaker() {
+  const ob = ONBOARDING_PUZZLE;
+  const hEdges = ob.fixedH.map(r => [...r]);
+  const vEdges = ob.fixedV.map(r => [...r]);
+  const clues = ob.fixedClues.map(r => [...r]);
+  initGameSession({
+    mode: 'onboarding',
+    tutorialObj: ob,
+    tutStepIdx: 0,
+    diffKey: 'beginner',
+    title: ob.title,
+    tutorialHint: '3 步學會圍籬笆核心操作',
+    rows: ob.rows,
+    cols: ob.cols,
+    solutionH: hEdges,
+    solutionV: vEdges,
+    clues,
+    finalTimeSec: 180,
+    starRating: 1,
+    starText: '★☆☆☆☆',
+    difficultyScore: 5,
+    clueDensity: 0.55,
+    bifurcationDepth: 0,
+    baseRewardCoins: 200,
+    coinMultiplier: 0
+  });
+}
+
+function skipOnboarding() {
+  saveData.onboardingDone = true;
+  persistSave();
+  exitToLobby('lobby');
+  showToast('已進入大廳！隨時可從「技巧學院」重溫教學');
 }
 
 function startTutorial(tutId) {
@@ -955,22 +1184,21 @@ function startTutorial(tutId) {
 }
 
 async function startDifficultyGame(diffKey) {
-  if (!saveData.unlocks.difficulties.includes(diffKey)) {
-    showToast('此難度尚未解鎖！');
-    return;
-  }
+  const validKey = DIFFICULTY_CONFIG[diffKey] ? diffKey : 'beginner';
+  saveData.lastDiffKey = validKey;
+  persistSave();
   if (isStartingGame) return;
   isStartingGame = true;
   try {
-    await ensurePuzzleBankLoaded(diffKey);
+    await ensurePuzzleBankLoaded(validKey);
   } finally {
     isStartingGame = false;
   }
-  const pz = buildPuzzleInstance(diffKey);
-  const cfg = DIFFICULTY_CONFIG[diffKey];
+  const pz = buildPuzzleInstance(validKey);
+  const cfg = DIFFICULTY_CONFIG[validKey];
   initGameSession({
     mode: 'standard',
-    diffKey,
+    diffKey: validKey,
     puzzleId: pz.puzzleId || '',
     rot: pz.rot ?? 0,
     flipH: pz.flipH ? 1 : 0,
@@ -1007,6 +1235,7 @@ function initGameSession(cfg) {
     playerV: Array.from({ length: cfg.rows }, () => Array(cfg.cols + 1).fill(0)),
     lockedH: Array.from({ length: cfg.rows + 1 }, () => Array(cfg.cols).fill(null)),
     lockedV: Array.from({ length: cfg.rows }, () => Array(cfg.cols + 1).fill(null)),
+    cellShading: Array.from({ length: cfg.rows }, () => Array(cfg.cols).fill(0)),
     undoStack: [],
     redoStack: [],
     draftSnapshot: null,
@@ -1031,17 +1260,31 @@ function initGameSession(cfg) {
   const isMp = cfg.mode === 'multiplayer';
   const isDaily = cfg.mode === 'daily';
   const isTutorial = cfg.mode === 'tutorial';
+  const isOnboarding = cfg.mode === 'onboarding';
   const isBlitz = cfg.mode === 'blitz';
+  const isTower = cfg.mode === 'tower';
   resetComboState();
   activeGame.maxCombo = 0;
   activeGame.completedCluesSet = new Set();
+  activeGame.freeHintUsed = false;
+  activeGame.activeHint = null;
   updateGhostBanner();
   updateBlitzBanner();
-  if (!isTutorial && !isBlitz) {
+  if (typeof updateTowerBanner === 'function') updateTowerBanner();
+  const hintBannerEl = document.getElementById('hintBanner');
+  if (hintBannerEl) hintBannerEl.classList.remove('active');
+  if (!isTutorial && !isOnboarding && !isBlitz && !isTower) {
     trackEvent('game_start', { mode: cfg.mode, diff: cfg.diffKey, star: cfg.starRating || 0 });
   }
   const _tabArenaShow = document.getElementById('tabArena'); if (_tabArenaShow) _tabArenaShow.style.display = 'none';
-  document.getElementById('arenaTitle').textContent = cfg.title;
+  document.getElementById('arenaTitle').textContent = String(cfg.title || '').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\s*/u, '');
+  const metaChip = document.getElementById('arenaMetaChip');
+  if (metaChip) {
+    if (isOnboarding) metaChip.textContent = '新手上手';
+    else if (isTutorial) metaChip.textContent = '技巧學院';
+    else if (isTower) metaChip.textContent = `F${cfg.floorNum || 1}`;
+    else metaChip.textContent = cfg.starRating ? '★'.repeat(Math.max(1, Math.min(5, cfg.starRating))) : '';
+  }
   renderArenaDifficultyBar(cfg);
 
   document.getElementById('pauseShield').classList.remove('active');
@@ -1050,17 +1293,46 @@ function initGameSession(cfg) {
   document.getElementById('solutionBanner').classList.remove('active');
   closeCheckupPanel(false);
 
-  const _bp = document.getElementById('btnPause'); if (_bp) { _bp.style.display = (isMp || isDaily || isTutorial || isBlitz) ? 'none' : 'inline-flex'; _bp.innerHTML = `${uiIcon('pause', 14)} 暫停`; }
-  document.getElementById('timerBox').style.display = isTutorial ? 'none' : 'inline-flex';
+  const _bp = document.getElementById('btnPause');
+  if (_bp) {
+    _bp.style.display = (isMp || isDaily || isTutorial || isOnboarding || isBlitz) ? 'none' : 'inline-flex';
+    _bp.innerHTML = uiIcon('pause', 15);
+    _bp.title = '暫停';
+  }
+  const _skipOb = document.getElementById('btnSkipOnboarding');
+  if (_skipOb) _skipOb.style.display = isOnboarding ? 'inline-flex' : 'none';
+  const _menuBtn = document.getElementById('btnArenaMenu');
+  if (_menuBtn) _menuBtn.style.display = isOnboarding ? 'none' : 'inline-flex';
+
+  document.getElementById('timerBox').style.display = (isTutorial || isOnboarding) ? 'none' : 'inline-flex';
   document.getElementById('soloControlDeck').style.display = isMp ? 'none' : 'flex';
   document.getElementById('mpControlDeck').style.display = isMp ? 'flex' : 'none';
-  document.getElementById('btnBag').style.display = (isDaily || isBlitz) ? 'none' : 'flex';
-  document.getElementById('btnRevealSol').style.display = (isDaily || isBlitz) ? 'none' : 'flex';
+
+  const btnDraft = document.getElementById('btnDraft');
+  const btnBag = document.getElementById('btnBag');
+  const btnRevealSol = document.getElementById('btnRevealSol');
+  const btnHint = document.getElementById('btnDeductiveHint');
+  const btnTowerRescue = document.getElementById('btnTowerRescue');
+  const btnTowerSkip = document.getElementById('btnTowerSkip');
+  const btnMenuReset = document.getElementById('btnMenuResetBoard');
+  const stickerWrap = document.getElementById('mpStickerWrap');
+
+  if (btnDraft) btnDraft.style.display = (isTower || isOnboarding) ? 'none' : 'flex';
+  if (btnBag) btnBag.style.display = (isDaily || isBlitz || isTower || isOnboarding || isTutorial) ? 'none' : 'flex';
+  if (btnRevealSol) btnRevealSol.style.display = (isDaily || isBlitz || isTower || isMp || isOnboarding) ? 'none' : 'flex';
+  if (btnHint) btnHint.style.display = (cfg.mode === 'standard') ? 'flex' : 'none';
+  if (btnTowerRescue) btnTowerRescue.style.display = isTower ? 'flex' : 'none';
+  if (btnTowerSkip) btnTowerSkip.style.display = isTower ? 'flex' : 'none';
+  if (btnMenuReset) btnMenuReset.style.display = isOnboarding ? 'none' : 'flex';
+  if (stickerWrap) stickerWrap.style.display = isMp ? 'block' : 'none';
+  const stickerPop = document.getElementById('mpStickerPopover');
+  if (stickerPop) stickerPop.classList.remove('active');
 
   const actionRow = document.getElementById('soloActionRow');
-  const hideBagAndSol = isDaily || isBlitz;
-  actionRow.classList.toggle('solo-6', !hideBagAndSol);
-  actionRow.classList.toggle('solo-4', hideBagAndSol);
+  actionRow.classList.remove('solo-6', 'solo-5', 'solo-4', 'solo-3');
+  if (cfg.mode === 'standard') actionRow.classList.add('solo-5');
+  else if (isTower) actionRow.classList.add('solo-4');
+  else actionRow.classList.add('solo-3');
 
   setSoloControlsDisabled(false);
 
@@ -1072,6 +1344,8 @@ function initGameSession(cfg) {
   }
 
   renderTutorialStepGuide();
+  if (typeof updateDeductiveHintButtonUI === 'function') updateDeductiveHintButtonUI();
+  if (typeof syncShadeModeButtonVisibility === 'function') syncShadeModeButtonVisibility();
 
   const assistCfg = getBoardAssist();
   setToolMode(assistCfg.inputMode === 'cycle' ? 'cycle' : 'line', false);
@@ -1089,7 +1363,7 @@ function initGameSession(cfg) {
 }
 
 function getCurrentTutorialStep() {
-  if (!activeGame || activeGame.mode !== 'tutorial' || !activeGame.tutorialObj?.steps) return null;
+  if (!activeGame || (activeGame.mode !== 'tutorial' && activeGame.mode !== 'onboarding') || !activeGame.tutorialObj?.steps) return null;
   const steps = activeGame.tutorialObj.steps;
   const idx = Math.max(0, Math.min(steps.length - 1, activeGame.tutStepIdx || 0));
   return { step: steps[idx], idx, total: steps.length };
@@ -1124,7 +1398,7 @@ function checkTutorialStepAutoAdvance() {
   const prog = getTutorialStepProgress(info.step);
   if (prog.total > 0 && prog.done === prog.total && info.idx < info.total - 1) {
     activeGame.tutStepIdx = info.idx + 1;
-    showToast(`✨ 步驟 ${info.idx + 1} 完成！進入下一步`);
+    showToast(`步驟 ${info.idx + 1} 完成，進入下一步`);
     requestAnimationFrame(() => {
       resizeCanvas();
       drawBoard();
@@ -1254,20 +1528,23 @@ function declineTimeCapsulePrompt() {
   const cfg = DIFFICULTY_CONFIG[g.diffKey];
   const titleLabel = g.mode === 'tutorial' ? g.tutorialObj?.title || '教學關卡' : `${cfg?.name || ''}謎題`;
 
-  document.getElementById('resEmoji').innerHTML = uiIcon('hourglass', 32);
-  document.getElementById('resTitle').textContent = '時間到，遊戲結束';
-  document.getElementById('resSubtitle').textContent = `${titleLabel}未於限時內完成`;
-  document.getElementById('resBreakdown').innerHTML = `
-    <div>• 本局花費時間：<strong>${formatSeconds(elapsedSec)} (${elapsedSec}s)</strong></div>
-    <div>• 已使用時間膠囊：<strong>${g.timeCapsuleUsed} / 2 次</strong></div>
-    <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-  `;
-  const shareCardBtn = document.getElementById('btnShareCardResult');
-  if (shareCardBtn) shareCardBtn.style.display = 'none';
-  const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-flex';
-  nextBtn.textContent = '重新挑戰';
-  nextBtn.onclick = playNextSameMode;
+  if (typeof renderResultModalKpi === 'function') {
+    renderResultModalKpi({
+      icon: 'hourglass',
+      title: '時間到，遊戲結束',
+      subtitle: `${titleLabel}未於限時內完成`,
+      kpis: [
+        { label: '耗時', value: formatSeconds(elapsedSec), tone: 'primary' },
+        { label: '膠囊使用', value: `${g.timeCapsuleUsed}/2` },
+        { label: '目前金幣', value: formatCompactNumber(saveData.coins), tone: 'accent' }
+      ],
+      showShare: false,
+      primaryText: '重新挑戰',
+      onPrimary: playNextSameMode,
+      secondaryText: '返回大廳',
+      onSecondary: closeResultAndLobby
+    });
+  }
   document.getElementById('resultModal').classList.add('active');
 }
 
@@ -1314,17 +1591,39 @@ function tickTimer() {
       activeGame.timeLeftSec--;
       activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
       if (activeGame.timeLeftSec === 0) {
-        showToast('⏰ 每日賽本題時間歸零！自動進入下一題');
-        advanceDailyTournamentStage(0);
+        activeGame.isOvertime = true;
+        showToast('已超過建議時間，進入加時（總耗時仍照常計入日榜）');
+      }
+    } else {
+      activeGame.isOvertime = true;
+      activeGame.overtimeSec = (activeGame.overtimeSec || 0) + 1;
+      activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
+    }
+    saveDailyInProgress();
+    updateTimerUI();
+    return;
+  }
+
+  if (activeGame.mode === 'tower') {
+    if (activeGame.timeLeftSec > 0) {
+      activeGame.timeLeftSec--;
+      activeGame.elapsedSec = (activeGame.elapsedSec || 0) + 1;
+      if (activeGame.timeLeftSec <= 10 && activeGame.timeLeftSec > 0) {
+        playSfx('tick');
+      }
+      if (activeGame.timeLeftSec === 0) {
+        updateTimerUI();
+        triggerHaptic([30, 40, 30]);
+        if (typeof openTowerTimeoutModal === 'function') openTowerTimeoutModal();
         return;
       }
-      saveDailyInProgress();
+      if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
     }
     updateTimerUI();
     return;
   }
 
-  if (activeGame.mode === 'tutorial') {
+  if (activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding') {
     const now = Date.now();
     if (activeGame.radarBox && now > activeGame.radarBox.expiresAt) {
       activeGame.radarBox = null;
@@ -1351,6 +1650,9 @@ function tickTimer() {
     activeGame.radarBox = null;
     scheduleDrawBoard();
   }
+  if (activeGame.activeHint && now > activeGame.activeHint.expiresAt && typeof dismissActiveHint === 'function') {
+    dismissActiveHint();
+  }
 }
 
 function formatSeconds(sec) {
@@ -1360,22 +1662,26 @@ function formatSeconds(sec) {
 }
 
 function togglePause() {
-  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' || activeGame.mode === 'tutorial' || activeGame.solutionRevealed) return;
+  if (!activeGame || activeGame.mode === 'multiplayer' || activeGame.mode === 'daily' || activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding' || activeGame.solutionRevealed) return;
   activeGame.isPaused = !activeGame.isPaused;
   const shield = document.getElementById('pauseShield');
   const btn = document.getElementById('btnPause');
   if (activeGame.isPaused) {
     shield.classList.add('active');
-    btn.innerHTML = `${uiIcon('play', 14)} 繼續`;
+    btn.innerHTML = uiIcon('play', 15);
+    btn.title = '繼續';
   } else {
     shield.classList.remove('active');
-    btn.innerHTML = `${uiIcon('pause', 14)} 暫停`;
+    btn.innerHTML = uiIcon('pause', 15);
+    btn.title = '暫停';
   }
   saveDailyInProgress();
 }
 
 function setToolMode(mode, persistChoice = true) {
-  const validMode = (mode === 'cross' || mode === 'cycle') ? mode : 'line';
+  const assist = getBoardAssist();
+  const allowedShade = Boolean(assist.enableCellShading);
+  const validMode = (mode === 'cross' || mode === 'cycle' || (mode === 'shade' && allowedShade)) ? mode : 'line';
   toolMode = validMode;
   ['modeLineBtn', 'mpModeLineBtn'].forEach(id => {
     const el = document.getElementById(id);
@@ -1389,8 +1695,11 @@ function setToolMode(mode, persistChoice = true) {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('active', validMode === 'cycle');
   });
-  if (persistChoice) {
-    const assist = getBoardAssist();
+  ['modeShadeBtn', 'mpModeShadeBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', validMode === 'shade');
+  });
+  if (persistChoice && validMode !== 'shade') {
     assist.inputMode = validMode === 'cycle' ? 'cycle' : 'dual';
     persistSave();
   }
@@ -1407,8 +1716,12 @@ function syncErrorStateSnapshot() {
   activeGame._prevPrematureLoop = Boolean(st.prematureLoop);
 }
 
-function cloneEdges(h, v) {
-  return { h: h.map(r => [...r]), v: v.map(r => [...r]) };
+function cloneEdges(h, v, shading = null) {
+  const snap = { h: h.map(r => [...r]), v: v.map(r => [...r]) };
+  if (Array.isArray(shading)) {
+    snap.s = shading.map(r => [...r]);
+  }
+  return snap;
 }
 
 function reapplyLockedEdges() {
@@ -1429,7 +1742,7 @@ function reapplyLockedEdges() {
 }
 
 function pushUndoSnapshot() {
-  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
+  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading));
   if (activeGame.undoStack.length > 80) activeGame.undoStack.shift();
   activeGame.redoStack = [];
 }
@@ -1437,37 +1750,65 @@ function pushUndoSnapshot() {
 function undoMove() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.undoStack.length === 0) return;
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
-  activeGame.redoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
+  activeGame.redoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading));
   const prev = activeGame.undoStack.pop();
   activeGame.playerH = prev.h;
   activeGame.playerV = prev.v;
+  if (Array.isArray(prev.s)) activeGame.cellShading = prev.s;
   reapplyLockedEdges();
   syncErrorStateSnapshot();
   updateMyMultiplayerProgress();
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   drawBoard();
 }
 
 function redoMove() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.redoStack.length === 0) return;
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
-  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV));
+  activeGame.undoStack.push(cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading));
   const next = activeGame.redoStack.pop();
   activeGame.playerH = next.h;
   activeGame.playerV = next.v;
+  if (Array.isArray(next.s)) activeGame.cellShading = next.s;
   reapplyLockedEdges();
   syncErrorStateSnapshot();
   updateMyMultiplayerProgress();
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   drawBoard();
 }
 
-function resetBoardConfirm() {
+function hasUserBoardMarks() {
+  if (!activeGame) return false;
+  const { rows, cols, playerH, playerV, lockedH, lockedV, cellShading } = activeGame;
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (playerH[r][c] !== 0 && !lockedH[r][c]) return true;
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= cols; c++) {
+      if (playerV[r][c] !== 0 && !lockedV[r][c]) return true;
+    }
+  }
+  if (Array.isArray(cellShading)) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (cellShading[r]?.[c]) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function performBoardReset() {
   if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
   if (typeof clearEdgeAnimations === 'function') clearEdgeAnimations();
   pushUndoSnapshot();
   activeGame.playerH = Array.from({ length: activeGame.rows + 1 }, () => Array(activeGame.cols).fill(0));
   activeGame.playerV = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols + 1).fill(0));
+  activeGame.cellShading = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols).fill(0));
   reapplyLockedEdges();
   activeGame.draftSnapshot = null;
   activeGame.completedCluesSet = new Set();
@@ -1477,28 +1818,44 @@ function resetBoardConfirm() {
   updateDraftButtonUI();
   updateMyMultiplayerProgress();
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   requestAnimationFrame(() => {
     resizeCanvas();
     drawBoard();
   });
-  showToast('已清空玩家線段（道具鎖定標記已保留）');
+  showToast('已清空玩家線段（道具鎖定標記已保留，可按復原救回）');
+}
+
+function resetBoardConfirm() {
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed) return;
+  if (!hasUserBoardMarks()) {
+    showToast('目前盤面已是空的');
+    return;
+  }
+  if (typeof openConfirmSheet === 'function') {
+    openConfirmSheet({
+      title: '確定要清空盤面嗎？',
+      desc: '將清除目前所有已畫實線、叉叉與填色標記（道具鎖定邊會保留，也可隨時按「復原」救回）。',
+      confirmText: '確定清空',
+      isDanger: true,
+      onConfirm: performBoardReset
+    });
+    return;
+  }
+  performBoardReset();
 }
 
 /**
  * ============================================================================
- * 6. DRAFT CHECKPOINT
+ * 6. DRAFT CHECKPOINT (FREE BUILT-IN)
  * ============================================================================
  */
 
 function handleDraftButton() {
-  if (!saveData.unlocks.features.draftCheckpoint) {
-    showToast('請先至「虛擬商城」花費 500 金幣解鎖草稿試錯點功能！');
-    return;
-  }
-  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.mode === 'multiplayer') return;
+  if (!activeGame || activeGame.isPaused || activeGame.solutionRevealed || activeGame.mode === 'multiplayer' || activeGame.mode === 'tower' || activeGame.mode === 'onboarding') return;
 
   if (!activeGame.draftSnapshot) {
-    activeGame.draftSnapshot = cloneEdges(activeGame.playerH, activeGame.playerV);
+    activeGame.draftSnapshot = cloneEdges(activeGame.playerH, activeGame.playerV, activeGame.cellShading);
     document.getElementById('draftBanner').classList.add('active');
     updateDraftButtonUI();
     saveDailyInProgress();
@@ -1506,7 +1863,7 @@ function handleDraftButton() {
       resizeCanvas();
       drawBoard();
     });
-    showToast('📌 已建立試錯點！後續畫線將以虛線標示，隨時可一鍵回溯');
+    showToast('已建立試錯點！後續畫線將以虛線標示，隨時可一鍵回溯');
   } else {
     rollbackDraft();
   }
@@ -1518,6 +1875,9 @@ function rollbackDraft() {
   pushUndoSnapshot();
   activeGame.playerH = activeGame.draftSnapshot.h.map(r => [...r]);
   activeGame.playerV = activeGame.draftSnapshot.v.map(r => [...r]);
+  if (Array.isArray(activeGame.draftSnapshot.s)) {
+    activeGame.cellShading = activeGame.draftSnapshot.s.map(r => [...r]);
+  }
   reapplyLockedEdges();
   activeGame.draftSnapshot = null;
   syncErrorStateSnapshot();
@@ -1528,7 +1888,7 @@ function rollbackDraft() {
     resizeCanvas();
     drawBoard();
   });
-  showToast('↩ 已一鍵回溯至試錯點狀態！');
+  showToast('已一鍵回溯至試錯點狀態');
 }
 
 /**
@@ -1722,6 +2082,11 @@ function handlePuzzleVictory() {
     return;
   }
 
+  if (activeGame.mode === 'tower') {
+    if (typeof advanceTowerFloor === 'function') advanceTowerFloor();
+    return;
+  }
+
   clearInterval(timerInterval);
   const g = activeGame;
   let breakdownHtml = '';
@@ -1731,7 +2096,40 @@ function handlePuzzleVictory() {
   nextBtn.onclick = playNextSameMode;
   document.getElementById('resEmoji').innerHTML = uiIcon('sparkles', 32);
 
-  if (g.mode === 'tutorial') {
+  if (g.mode === 'onboarding') {
+    const isFirst = !saveData.onboardingDone;
+    saveData.onboardingDone = true;
+    if (isFirst) {
+      earnedCoins = 200;
+      saveData.coins += earnedCoins;
+      addPlayerXp(30);
+    }
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('first_loop', { firstTime: isFirst });
+    }
+    if (typeof renderResultModalKpi === 'function') {
+      renderResultModalKpi({
+        icon: 'sparkles',
+        title: '歡迎來到【無限數迴】圍籬笆！',
+        subtitle: '你已掌握核心操作，可以隨時自由挑戰全難度或與好友對決。',
+        kpis: [
+          { label: '迎新禮金', value: isFirst ? '+200' : '已領取', tone: 'accent' },
+          { label: '解鎖難度', value: '全開放', tone: 'primary' },
+          { label: '總金幣', value: formatCompactNumber(saveData.coins) }
+        ],
+        xpEarned: isFirst ? 30 : 0,
+        detailsHtml: `<div>• 隨時可在首頁「技巧學院」學習更多經典定式。</div>`,
+        showShare: false,
+        primaryText: '進入大廳開玩',
+        onPrimary: closeResultAndLobby,
+        secondaryText: '再練一次',
+        onSecondary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          startOnboardingIcebreaker();
+        }
+      });
+    }
+  } else if (g.mode === 'tutorial') {
     const isFirstTime = !saveData.tutorialCompleted.includes(g.tutorialObj.id);
     if (isFirstTime) {
       saveData.tutorialCompleted.push(g.tutorialObj.id);
@@ -1740,29 +2138,33 @@ function handlePuzzleVictory() {
     } else {
       earnedCoins = 0;
     }
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('academy_complete', { tutId: g.tutorialObj.id, firstTime: isFirstTime });
+    }
 
     const remainingTut = TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
-    if (remainingTut) nextBtn.textContent = '下一任務';
-    else nextBtn.style.display = 'none';
-
-    document.getElementById('resTitle').textContent = `完成${g.tutorialObj.title}！`;
-    if (!isFirstTime) {
-      document.getElementById('resSubtitle').textContent = '已完成重複練習！（新手任務獎勵僅限首次領取）';
-      breakdownHtml = `
-        <div>• 任務通關獎勵：<strong>+0 金幣（已領取過）</strong></div>
-        <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-      `;
-    } else {
-      document.getElementById('resSubtitle').textContent = remainingTut
-        ? '新手任務獎勵已發放！'
-        : '🎉 恭喜完成全部新手引導！大廳已為您解鎖自由挑戰。';
-      breakdownHtml = `
-        <div>• 任務通關獎勵：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
-        <div>• 目前累積金幣：<strong>${formatCompactNumber(saveData.coins)} 金幣</strong></div>
-      `;
+    const doneTutCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
+    if (typeof renderResultModalKpi === 'function') {
+      renderResultModalKpi({
+        icon: 'graduation',
+        title: `完成「${g.tutorialObj.title}」`,
+        subtitle: !isFirstTime
+          ? '已完成重複練習（新手任務獎勵僅限首次領取）'
+          : (remainingTut ? '已掌握此技巧，獎勵已發放！' : '恭喜完成技巧學院全部課程！'),
+        kpis: [
+          { label: '完成進度', value: `${doneTutCount}/${TUTORIAL_PUZZLES.length}`, tone: 'primary' },
+          { label: '金幣獎勵', value: `+${earnedCoins}`, tone: 'accent' },
+          { label: '總金幣', value: formatCompactNumber(saveData.coins) }
+        ],
+        detailsHtml: `<div>• 可隨時從首頁「技巧學院」重溫此定式。</div>`,
+        showShare: false,
+        primaryText: remainingTut ? '下一課程' : '回到大廳',
+        onPrimary: remainingTut ? playNextSameMode : closeResultAndLobby,
+        secondaryText: '返回大廳',
+        onSecondary: closeResultAndLobby
+      });
     }
   } else {
-    nextBtn.textContent = '再來一題';
     const cfg = DIFFICULTY_CONFIG[g.diffKey];
     const remSec = g.isOvertime ? 0 : g.timeLeftSec;
     const basePay = typeof g.baseRewardCoins === 'number' ? g.baseRewardCoins : cfg.baseCoins;
@@ -1784,11 +2186,19 @@ function handlePuzzleVictory() {
 
     uploadSoloStatToCloud(g.diffKey, elapsedSec);
     trackEvent('game_win', { mode: 'standard', diff: g.diffKey, elapsedSec });
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('solo_win', {
+        diffKey: g.diffKey,
+        elapsedSec,
+        maxCombo: g.maxCombo || 0,
+        usedItems: g.usedItemsCount || 0
+      });
+    }
 
     const beatGhostText = (activeGhostChallenge && activeGhostChallenge.targetSec > 0)
       ? (elapsedSec < activeGhostChallenge.targetSec
-        ? `<div style="color:var(--success); font-weight:800; margin-top:6px;">👻 擊敗好友 ${escapeHtml(activeGhostChallenge.name)}！（快了 ${formatSeconds(activeGhostChallenge.targetSec - elapsedSec)}）</div>`
-        : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">👻 好友 ${escapeHtml(activeGhostChallenge.name)} 紀錄為 ${formatSeconds(activeGhostChallenge.targetSec)}，再試一次就能超越！</div>`)
+        ? `<div style="color:var(--success); font-weight:800; margin-top:4px;">擊敗好友 ${escapeHtml(activeGhostChallenge.name)}（快了 ${formatSeconds(activeGhostChallenge.targetSec - elapsedSec)}）</div>`
+        : `<div style="color:var(--primary); font-weight:700; margin-top:4px;">好友 ${escapeHtml(activeGhostChallenge.name)} 紀錄為 ${formatSeconds(activeGhostChallenge.targetSec)}，再試一次就能超越</div>`)
       : '';
     lastSharePayload = {
       type: 'solo',
@@ -1806,50 +2216,40 @@ function handlePuzzleVictory() {
       streak: Number(saveData.dailyTournament?.streak || 0),
       bestStreak: Number(saveData.dailyTournament?.bestStreak || 0)
     };
-    const shareCardBtn = document.getElementById('btnShareCardResult');
-    if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
-
-    let unlockMsg = '';
-    const nextMap = { beginner: 'normal', normal: 'hard', hard: 'master' };
-    const nextKey = nextMap[g.diffKey];
-    if (nextKey && !saveData.unlocks.difficulties.includes(nextKey)) {
-      const nextCfg = DIFFICULTY_CONFIG[nextKey];
-      if (st.cleared >= nextCfg.unlockReqCount) {
-        const hasEnoughCoins = saveData.coins >= nextCfg.unlockCoinCost;
-        unlockMsg = hasEnoughCoins
-          ? `<div style="color:var(--success); font-weight:700; margin-top:6px;">🔓 已達成「${nextCfg.name}難度」通關門檻（${formatCompactNumber(st.cleared)}/${nextCfg.unlockReqCount} 題），且金幣充足！可返回大廳花費 ${formatCompactNumber(nextCfg.unlockCoinCost)} 金幣解鎖。</div>`
-          : `<div style="color:var(--primary); font-weight:700; margin-top:6px;">✅ 已達成「${nextCfg.name}難度」通關門檻（${formatCompactNumber(st.cleared)}/${nextCfg.unlockReqCount} 題）！累積滿 ${formatCompactNumber(nextCfg.unlockCoinCost)} 金幣即可至大廳解鎖。</div>`;
-      }
-    }
-
-    const starInfo = g.starText ? `（${g.starText}・難度分 ${g.difficultyScore}）` : '';
-    document.getElementById('resTitle').textContent = `${cfg.name}謎題破關成功！`;
-    document.getElementById('resSubtitle').textContent = g.isOvertime
-      ? `加時破關${starInfo}（加時 ${formatSeconds(g.overtimeSec)}，速度獎勵計為 0）`
-      : `題目星等：${g.starText || '☆☆☆☆☆'}・剩餘時間：${formatSeconds(remSec)}`;
 
     breakdownHtml = `
-      <div>• 通關獎勵：<strong>+${formatCompactNumber(basePay)} 金幣</strong></div>
-      <div>• 剩餘秒數加成 (${remSec}s × ${mult})：<strong>+${formatCompactNumber(speedBonus)} 金幣</strong></div>
-      <div>• 無道具加成 (+20%)：<strong>+${formatCompactNumber(noItemBonus)} 金幣</strong></div>
-      <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong></div>
-      <hr style="border:none; border-top:1px solid var(--border-color); margin:6px 0;" />
-      <div style="font-size:1rem; color:var(--accent);">• 本局總計獲得：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
+      <div>• 基礎獎勵 <strong>+${formatCompactNumber(basePay)}</strong>・速度加成 <strong>+${formatCompactNumber(speedBonus)}</strong>・無道具 <strong>+${formatCompactNumber(noItemBonus)}</strong></div>
       ${beatGhostText}
-      ${unlockMsg}
     `;
+
+    if (typeof renderResultModalKpi === 'function') {
+      renderResultModalKpi({
+        icon: 'sparkles',
+        title: `${cfg.name}謎題破關成功`,
+        subtitle: g.isOvertime
+          ? `加時破關・${g.starText || ''}（加時 ${formatSeconds(g.overtimeSec)}）`
+          : `${cfg.name} ${g.rows}×${g.cols}・${g.starText || ''}`,
+        kpis: [
+          { label: '耗時', value: formatSeconds(elapsedSec), tone: 'primary' },
+          { label: '最高連擊', value: (g.maxCombo || 0) > 0 ? `${g.maxCombo}×` : '—' },
+          { label: '金幣', value: `+${formatCompactNumber(earnedCoins)}`, tone: 'accent' }
+        ],
+        xpEarned: earnedXp,
+        detailsHtml: breakdownHtml,
+        showShare: true,
+        primaryText: '再來一題',
+        onPrimary: playNextSameMode,
+        secondaryText: '返回大廳',
+        onSecondary: closeResultAndLobby
+      });
+    }
   }
 
-  if (g.mode === 'tutorial') {
-    const shareCardBtn = document.getElementById('btnShareCardResult');
-    if (shareCardBtn) shareCardBtn.style.display = 'none';
-  }
   if (!g._victoryFxPlayed) {
     playSfx('win');
     burstConfetti(38);
   }
   persistSave();
-  document.getElementById('resBreakdown').innerHTML = breakdownHtml;
   document.getElementById('resultModal').classList.add('active');
 }
 
@@ -1867,6 +2267,8 @@ function playNextSameMode() {
     else exitToLobby('lobby');
   } else if (activeGame.mode === 'blitz') {
     startBlitzMode(activeGame.diffKey || 'beginner');
+  } else if (activeGame.mode === 'tower' && typeof startTowerRun === 'function') {
+    startTowerRun(true);
   } else {
     activeGhostChallenge = null;
     trackEvent('game_retry', { diff: activeGame.diffKey });
@@ -1875,13 +2277,55 @@ function playNextSameMode() {
 }
 
 function confirmExitArena() {
-  const mode = activeGame?.mode;
+  if (!activeGame) {
+    exitToLobby('lobby');
+    return;
+  }
+  const mode = activeGame.mode;
   const targetView = mode === 'multiplayer' ? 'multiplayer' : (mode === 'daily' ? 'daily' : 'lobby');
+  if (activeGame.solutionRevealed || mode === 'tutorial' || mode === 'onboarding') {
+    exitToLobby(targetView);
+    return;
+  }
+  if (mode === 'standard' && (!activeGame.undoStack || activeGame.undoStack.length === 0)) {
+    exitToLobby(targetView);
+    return;
+  }
+  if (mode === 'daily' || mode === 'tower') {
+    saveDailyInProgress();
+    if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
+    if (typeof openConfirmSheet === 'function') {
+      openConfirmSheet({
+        title: '暫時離開挑戰？',
+        desc: '系統已自動保存目前的盤面與剩餘時間，稍後隨時可以回來繼續挑戰。',
+        confirmText: '暫離返回',
+        isDanger: false,
+        onConfirm: () => exitToLobby(targetView)
+      });
+      return;
+    }
+    exitToLobby(targetView);
+    return;
+  }
+  const desc = (mode === 'blitz' || mode === 'multiplayer')
+    ? '中途離開競賽後，本場進度與成績將不會保留。'
+    : '離開後本局尚未完成的盤面進度將不會保留。';
+  if (typeof openConfirmSheet === 'function') {
+    openConfirmSheet({
+      title: '確定要離開目前對局嗎？',
+      desc,
+      confirmText: '確定離開',
+      isDanger: true,
+      onConfirm: () => exitToLobby(targetView)
+    });
+    return;
+  }
   exitToLobby(targetView);
 }
 
 function exitToLobby(targetView = 'lobby') {
   saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   clearInterval(timerInterval);
   clearInterval(mpSyncTimer);
   if (typeof cancelMultiplayerCountdown === 'function') cancelMultiplayerCountdown();
@@ -1895,10 +2339,14 @@ function exitToLobby(targetView = 'lobby') {
   mpMatch = null;
   dailySession = null;
   blitzSession = null;
+  if (typeof towerSession !== 'undefined') towerSession = null;
   activeGhostChallenge = null;
   resetComboState();
   updateGhostBanner();
   updateBlitzBanner();
+  if (typeof updateTowerBanner === 'function') updateTowerBanner();
+  const hintBannerEl = document.getElementById('hintBanner');
+  if (hintBannerEl) hintBannerEl.classList.remove('active');
   const _tabArenaHide = document.getElementById('tabArena'); if (_tabArenaHide) _tabArenaHide.style.display = 'none';
   document.getElementById('mpStandingsBar').classList.remove('active');
   document.getElementById('solutionBanner').classList.remove('active');
@@ -1950,7 +2398,8 @@ const SHOP_ITEMS = [
   { key: 'markThreeX', iconName: 'cross-mark', name: '排雷標記 (X×3)', price: 60, desc: '在玩家尚未標註的空白處標記 3 條確定排除邊（珊瑚紅徽）。' },
   { key: 'logicRadar', iconName: 'radar', name: '邏輯雷達', price: 100, desc: '框出盤面上一個 3×3 區域，提示此處存在必然推理步驟。' },
   { key: 'boardCheckup', iconName: 'stethoscope', name: '盤面體檢', price: 120, desc: '完整掃描盤面錯誤並顯示可縮放體檢報告（持續標紅直到關閉）。' },
-  { key: 'timeCapsule', iconName: 'hourglass', name: '時間膠囊 (+60s)', price: 90, desc: '單機模式專用，立即增加 60 秒剩餘時間（每局限用 2 次）。' }
+  { key: 'timeCapsule', iconName: 'hourglass', name: '時間膠囊 (+60s)', price: 90, desc: '單機模式專用，立即增加 60 秒剩餘時間（每局限用 2 次）。' },
+  { key: 'streakFreeze', iconName: 'shield-check', name: '連勝保盾', price: 300, passive: true, maxHold: 2, desc: '被動生效：漏打卡 1 天時自動消耗 1 面保盾守護每日連勝（最多持有 2 面）。' }
 ];
 
 const SHOP_THEMES = [
@@ -1993,6 +2442,30 @@ const SHOP_THEMES = [
     price: 0,
     desc: '經典 CRT 暗綠黑底搭配磷光綠圍籬與琥珀警示，懷舊感拉滿。',
     swatches: ['#040b06', '#09160c', '#22c55e', '#f5c542']
+  },
+  {
+    key: 'cyber_sunset',
+    name: '賽博夕陽',
+    tag: '精品暗色',
+    price: 450,
+    desc: '深暮紫底映照落日珊瑚橘線條與暖琥珀節點，夜晚氛圍極佳。',
+    swatches: ['#120b18', '#1d1226', '#ff6b4a', '#ffb830']
+  },
+  {
+    key: 'midnight_atlas',
+    name: '星圖深藍',
+    tag: '典藏暗色',
+    price: 600,
+    desc: '天文星圖藍黑底色搭配香檳金細節與清晰星藍圍籬，高貴沉穩。',
+    swatches: ['#09101d', '#111c30', '#5ea0ff', '#e5b95c']
+  },
+  {
+    key: 'kyoto_washi',
+    name: '京都和紙',
+    tag: '雅緻亮色',
+    price: 500,
+    desc: '仿和紙暖米質感搭配鳥居朱砂紅圍籬與古銅金點綴，古典優雅。',
+    swatches: ['#f5efe6', '#fdfaf5', '#b83b32', '#c98a2c']
   }
 ];
 
@@ -2177,12 +2650,17 @@ function buyFeatureDraft() {
 function buyShopItem(key) {
   const item = SHOP_ITEMS.find(i => i.key === key);
   if (!item) return;
+  const cur = Number(saveData.inventory[key] || 0);
+  if (item.maxHold && cur >= item.maxHold) {
+    showToast(`「${item.name}」已達持有上限（${item.maxHold}）`);
+    return;
+  }
   if (saveData.coins < item.price) {
     showToast(`金幣不足（需要 ${item.price} 金幣）！`);
     return;
   }
   saveData.coins -= item.price;
-  saveData.inventory[key] = (saveData.inventory[key] || 0) + 1;
+  saveData.inventory[key] = cur + 1;
   persistSave();
   renderShopView();
   showToast(`已購買「${item.name}」×1`);
@@ -2191,16 +2669,21 @@ function buyShopItem(key) {
 function buyOrEquipTheme(key) {
   const theme = SHOP_THEMES.find(t => t.key === key);
   if (!theme) return;
-  if (!saveData.unlocks.themes.includes(key)) {
+  const isFree = (theme.price || 0) === 0;
+  if (!isFree && !saveData.unlocks.themes.includes(key)) {
     if (saveData.coins < theme.price) {
       showToast(`金幣不足（需要 ${theme.price} 金幣）！`);
       return;
     }
     saveData.coins -= theme.price;
     saveData.unlocks.themes.push(key);
-    showToast(`🎨 已解鎖並套用「${theme.name}」！`);
+    showToast(`已解鎖並套用「${theme.name}」`);
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('cosmetic_unlock', { kind: 'theme', key });
+    }
   } else {
-    showToast(`🎨 已切換為「${theme.name}」`);
+    if (!saveData.unlocks.themes.includes(key)) saveData.unlocks.themes.push(key);
+    showToast(`已切換為「${theme.name}」`);
   }
   saveData.unlocks.activeTheme = key;
   applyTheme();
@@ -2236,19 +2719,14 @@ function unlockDifficultyEarly(diffKey) {
 
 // Quick Play & 60s Blitz Mode
 async function startQuickPlay() {
-  const unlocked = saveData.unlocks?.difficulties || ['beginner'];
-  const pick = unlocked[unlocked.length - 1] || 'beginner';
+  const lastDiff = (saveData.lastDiffKey && DIFFICULTY_CONFIG[saveData.lastDiffKey]) ? saveData.lastDiffKey : 'beginner';
   playSfx('click');
-  trackEvent('mode_select', { mode: 'quick_play', diff: pick });
-  await startDifficultyGame(pick);
+  trackEvent('mode_select', { mode: 'quick_play', diff: lastDiff });
+  await startDifficultyGame(lastDiff);
 }
 
 async function startBlitzMode(diffKey = 'beginner') {
   const validDiff = DIFFICULTY_CONFIG[diffKey] ? diffKey : 'beginner';
-  if (!saveData.unlocks.difficulties.includes(validDiff)) {
-    showToast('此難度尚未解鎖！');
-    return;
-  }
   const bCfg = getBlitzConfig(validDiff);
   playSfx('click');
   activeGhostChallenge = null;
@@ -2272,7 +2750,7 @@ function launchBlitzPuzzle(timeLeftSec, diffKey = null) {
   initGameSession({
     mode: 'blitz',
     diffKey: dk,
-    title: `🔥 ${bCfg.startSec}s 閃電戰｜${cfg.name} ${pz.rows}×${pz.cols}・第 ${blitzSession.cleared + 1} 題`,
+    title: `${bCfg.startSec}s 閃電戰・${cfg.name} #${blitzSession.cleared + 1}`,
     tutorialHint: '',
     rows: pz.rows,
     cols: pz.cols,
@@ -2300,6 +2778,9 @@ function advanceBlitzStage() {
   const clearedStarText = activeGame.starText || '';
   const bonusSec = computeBlitzBonusSeconds(activeGame, dk);
   const newTimeLeft = Math.min(bCfg.maxCapSec, (activeGame.timeLeftSec || 0) + bonusSec);
+  if (typeof recordProgressionEvent === 'function') {
+    recordProgressionEvent('blitz_clear', { diffKey: dk, cleared: blitzSession.cleared, maxCombo: activeGame.maxCombo || 0 });
+  }
   playSfx('blitzCombo');
   const cx = (metrics.width || 240) / 2;
   const cy = (metrics.height || 240) / 2;
@@ -2309,7 +2790,7 @@ function advanceBlitzStage() {
     spawnSparks(cx, cy, Math.min(24, 12 + blitzSession.cleared * 2));
     burstConfetti(Math.min(56, 22 + blitzSession.cleared * 5));
   });
-  showToast(`⚡ 第 ${blitzSession.cleared} 題破關（${clearedStarText}）！時間 +${bonusSec} 秒`);
+  showToast(`第 ${blitzSession.cleared} 題破關（${clearedStarText}），時間 +${bonusSec} 秒`);
 }
 
 function finishBlitzMode() {
@@ -2336,6 +2817,9 @@ function finishBlitzMode() {
   saveData.coins += earnedCoins;
   addPlayerXp(earnedXp);
   trackEvent('blitz_end', { diff: dk, cleared, isNewBest });
+  if (typeof recordProgressionEvent === 'function') {
+    recordProgressionEvent('blitz_end', { diffKey: dk, cleared, isNewBest, maxCombo: blitzSession.maxCombo || 0 });
+  }
   lastSharePayload = {
     type: 'blitz',
     diffKey: dk,
@@ -2355,26 +2839,30 @@ function finishBlitzMode() {
   playSfx('win');
   if (cleared > 0) burstConfetti(42);
 
-  document.getElementById('resEmoji').innerHTML = uiIcon(cleared >= 3 ? 'flame' : 'bolt', 32);
-  document.getElementById('resTitle').textContent = `${cfg.name} ${bCfg.startSec}s 閃電戰結算！`;
-  document.getElementById('resSubtitle').textContent = isNewBest && cleared > 0
-    ? `🎊 刷新 ${cfg.name} 盤面最高紀錄！`
-    : `${cfg.name} 最高紀錄：${curBest} 題連破`;
-  document.getElementById('resBreakdown').innerHTML = `
-    <div>• 盤面與起始秒數：<strong>${cfg.name} ${cfg.rows}×${cfg.cols}（${bCfg.startSec}s）</strong></div>
-    <div>• 本局連破題數：<strong>${cleared} 題</strong></div>
-    <div>• 閃電戰金幣獎勵：<strong>+${formatCompactNumber(earnedCoins)} 金幣</strong></div>
-    <div>• 經驗值獎勵：<strong>+${earnedXp} XP</strong>（就算 0 題也有保底累積！）</div>
-  `;
-  const shareCardBtn = document.getElementById('btnShareCardResult');
-  if (shareCardBtn) shareCardBtn.style.display = 'inline-flex';
-  const nextBtn = document.getElementById('btnNextChallenge');
-  nextBtn.style.display = 'inline-flex';
-  nextBtn.textContent = '再戰一局';
-  nextBtn.onclick = () => {
-    document.getElementById('resultModal').classList.remove('active');
-    startBlitzMode(dk);
-  };
+  if (typeof renderResultModalKpi === 'function') {
+    renderResultModalKpi({
+      icon: cleared >= 3 ? 'flame' : 'bolt',
+      title: `${cfg.name} ${bCfg.startSec}s 閃電戰結算`,
+      subtitle: isNewBest && cleared > 0
+        ? `刷新 ${cfg.name} 盤面最高紀錄`
+        : `${cfg.name} 最高紀錄：${curBest} 題連破`,
+      kpis: [
+        { label: '連破題數', value: `${cleared} 題`, tone: 'primary' },
+        { label: '最高紀錄', value: `${curBest} 題` },
+        { label: '金幣', value: `+${formatCompactNumber(earnedCoins)}`, tone: 'accent' }
+      ],
+      xpEarned: earnedXp,
+      detailsHtml: `<div>• 盤面：<strong>${cfg.name} ${cfg.rows}×${cfg.cols}（起始 ${bCfg.startSec}s）</strong></div>`,
+      showShare: true,
+      primaryText: '再戰一局',
+      onPrimary: () => {
+        document.getElementById('resultModal').classList.remove('active');
+        startBlitzMode(dk);
+      },
+      secondaryText: '返回大廳',
+      onSecondary: closeResultAndLobby
+    });
+  }
   document.getElementById('resultModal').classList.add('active');
 }
 
