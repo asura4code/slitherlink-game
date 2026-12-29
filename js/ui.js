@@ -1026,6 +1026,9 @@ function switchView(viewName) {
   if (activeTab) activeTab.classList.add('active');
 
   document.body.classList.toggle('in-arena', viewName === 'arena');
+  if (viewName !== 'shop' && typeof stopLineFxShopPreviews === 'function') {
+    stopLineFxShopPreviews();
+  }
   if (viewName !== 'arena') {
     if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
     if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
@@ -1269,7 +1272,309 @@ function selectShopCategory(catKey, btn = null) {
   renderShopView();
 }
 
+const LINEFX_PREVIEW_ROWS = 2;
+const LINEFX_PREVIEW_COLS = 4;
+const LINEFX_PREVIEW_LOOP = [
+  [0, 0], [0, 1], [0, 2], [1, 2], [1, 3], [1, 4],
+  [2, 4], [2, 3], [2, 2], [2, 1], [1, 1], [1, 0], [0, 0]
+];
+const LINEFX_PREVIEW_CLUES = [
+  { r: 0, c: 0, v: 3, doneAt: 11 },
+  { r: 0, c: 3, v: 1, doneAt: 4 },
+  { r: 1, c: 1, v: 2, doneAt: 9 },
+  { r: 1, c: 3, v: 3, doneAt: 6 }
+];
+const LINEFX_PREVIEW_DRAW_MS = 2100;
+const LINEFX_PREVIEW_WRAP_MS = 1750;
+const LINEFX_PREVIEW_HOLD_MS = 750;
+const LINEFX_PREVIEW_CYCLE_MS = LINEFX_PREVIEW_DRAW_MS + LINEFX_PREVIEW_WRAP_MS + LINEFX_PREVIEW_HOLD_MS;
+
+let lineFxPreviewRafId = 0;
+let lineFxPreviewTick = 0;
+let lineFxPreviewStateMap = {};
+
+function stopLineFxShopPreviews() {
+  if (lineFxPreviewRafId) {
+    cancelAnimationFrame(lineFxPreviewRafId);
+    lineFxPreviewRafId = 0;
+  }
+  lineFxPreviewStateMap = {};
+}
+
+function replayLineFxPreview(fxKey) {
+  const st = lineFxPreviewStateMap[fxKey];
+  const now = performance.now();
+  if (st) {
+    st.startedAt = now - LINEFX_PREVIEW_DRAW_MS;
+    st.particles = [];
+    st.lastPhase = '';
+  } else {
+    startLineFxShopPreviews();
+    if (lineFxPreviewStateMap[fxKey]) {
+      lineFxPreviewStateMap[fxKey].startedAt = now - LINEFX_PREVIEW_DRAW_MS;
+    }
+  }
+}
+
+function readLineFxPreviewPalette() {
+  const cs = getComputedStyle(document.body);
+  const pick = (name, fb) => cs.getPropertyValue(name).trim() || fb;
+  const isDark = typeof isDarkThemeKey === 'function'
+    ? isDarkThemeKey(saveData?.unlocks?.activeTheme)
+    : false;
+  return {
+    bg: pick('--board-bg', '#fffefb'),
+    grid: pick('--board-grid', '#d7d2c6'),
+    dot: pick('--board-dot', '#1f2430'),
+    line: pick('--board-line', '#2d5bff'),
+    clue: pick('--board-clue', '#161922'),
+    done: pick('--board-clue-done', '#0f9d6e'),
+    reveal: pick('--item-reveal-line', '#0a8a60'),
+    isDark
+  };
+}
+
+function drawLineFxPreviewFrame(canvas, fxKey, st, pal, now, reduced) {
+  const w = Math.max(180, canvas.clientWidth || 260);
+  const h = Math.max(96, canvas.clientHeight || 118);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const tw = Math.round(w * dpr);
+  const th = Math.round(h * dpr);
+  if (canvas.width !== tw || canvas.height !== th) {
+    canvas.width = tw;
+    canvas.height = th;
+  }
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const cellSize = Math.floor(Math.min((w - 56) / LINEFX_PREVIEW_COLS, (h - 34) / LINEFX_PREVIEW_ROWS));
+  const boardW = cellSize * LINEFX_PREVIEW_COLS;
+  const boardH = cellSize * LINEFX_PREVIEW_ROWS;
+  const ox = Math.round((w - boardW) / 2);
+  const oy = Math.round((h - boardH) / 2) + 2;
+  const toXY = (r, c) => ({ x: ox + c * cellSize, y: oy + r * cellSize });
+
+  // 1. Subtle grid lines
+  ctx.save();
+  ctx.strokeStyle = pal.grid;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 3]);
+  for (let r = 0; r <= LINEFX_PREVIEW_ROWS; r++) {
+    ctx.beginPath();
+    ctx.moveTo(ox, oy + r * cellSize);
+    ctx.lineTo(ox + boardW, oy + r * cellSize);
+    ctx.stroke();
+  }
+  for (let c = 0; c <= LINEFX_PREVIEW_COLS; c++) {
+    ctx.beginPath();
+    ctx.moveTo(ox + c * cellSize, oy);
+    ctx.lineTo(ox + c * cellSize, oy + boardH);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // Compute cycle phase
+  const elapsedCycle = reduced
+    ? LINEFX_PREVIEW_DRAW_MS + LINEFX_PREVIEW_WRAP_MS * 0.55
+    : ((now - st.startedAt) % LINEFX_PREVIEW_CYCLE_MS + LINEFX_PREVIEW_CYCLE_MS) % LINEFX_PREVIEW_CYCLE_MS;
+  const inDraw = elapsedCycle < LINEFX_PREVIEW_DRAW_MS;
+  const inWrap = !inDraw && elapsedCycle < LINEFX_PREVIEW_DRAW_MS + LINEFX_PREVIEW_WRAP_MS;
+  const drawCountExact = inDraw
+    ? (elapsedCycle / LINEFX_PREVIEW_DRAW_MS) * (LINEFX_PREVIEW_LOOP.length - 1)
+    : (LINEFX_PREVIEW_LOOP.length - 1);
+  const completedSegs = Math.floor(drawCountExact);
+
+  const phaseKey = inDraw ? 'draw' : 'loop';
+  if (st.lastPhase !== phaseKey) {
+    st.lastPhase = phaseKey;
+    const pill = document.querySelector(`.linefx-phase-pill[data-phase-fx="${fxKey}"]`);
+    if (pill) {
+      pill.textContent = inDraw ? '連線效果' : '完成環繞';
+      pill.classList.toggle('is-loop', !inDraw);
+    }
+    if (inDraw) st.particles = [];
+  }
+
+  // 2. Clues (light up as their surrounding loop edges complete)
+  ctx.save();
+  ctx.font = `800 ${Math.max(12, Math.round(cellSize * 0.44))}px "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const cl of LINEFX_PREVIEW_CLUES) {
+    const done = !inDraw || completedSegs > cl.doneAt;
+    ctx.fillStyle = done ? pal.done : pal.clue;
+    ctx.fillText(String(cl.v), ox + (cl.c + 0.5) * cellSize, oy + (cl.r + 0.5) * cellSize + 0.5);
+  }
+  ctx.restore();
+
+  // 3. Draw actual fence line segments matching canvas.js line-FX styles
+  const baseLw = Math.max(3, Math.min(5, cellSize * 0.12));
+  const totalSegs = LINEFX_PREVIEW_LOOP.length - 1;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < totalSegs; i++) {
+    if (i >= drawCountExact) break;
+    const frac = Math.min(1, drawCountExact - i);
+    const a = toXY(LINEFX_PREVIEW_LOOP[i][0], LINEFX_PREVIEW_LOOP[i][1]);
+    const b = toXY(LINEFX_PREVIEW_LOOP[i + 1][0], LINEFX_PREVIEW_LOOP[i + 1][1]);
+    const ex = a.x + (b.x - a.x) * frac;
+    const ey = a.y + (b.y - a.y) * frac;
+
+    ctx.save();
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = baseLw;
+    if (fxKey === 'neon_pulse') {
+      ctx.shadowColor = pal.line;
+      ctx.shadowBlur = pal.isDark ? 14 : 9;
+      ctx.lineWidth = baseLw * 1.08;
+    } else if (fxKey === 'ink_brush') {
+      ctx.lineWidth = baseLw * 1.24;
+      ctx.globalAlpha = 0.9;
+    } else if (fxKey === 'stardust') {
+      ctx.shadowColor = '#fbbf24';
+      ctx.shadowBlur = 9;
+    } else if (pal.isDark) {
+      ctx.shadowColor = pal.line;
+      ctx.shadowBlur = 8;
+    }
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+
+    if (fxKey === 'stardust' && frac >= 0.98) {
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc((a.x + b.x) / 2, (a.y + b.y) / 2, Math.max(1.8, baseLw * 0.36), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 4. Completion Wrap-Around Animation (reuses shared drawLineFxVictoryStream)
+  if (!inDraw && typeof drawLineFxVictoryStream === 'function') {
+    const wrapElapsed = elapsedCycle - LINEFX_PREVIEW_DRAW_MS;
+    const p = inWrap ? Math.min(1, wrapElapsed / LINEFX_PREVIEW_WRAP_MS) : 1;
+    const ep = 1 - Math.pow(1 - p, 2.1);
+    const fadeOut = inWrap
+      ? 1
+      : Math.max(0, 1 - (wrapElapsed - LINEFX_PREVIEW_WRAP_MS) / LINEFX_PREVIEW_HOLD_MS);
+
+    const mappedPts = [];
+    let headPt = null;
+    const drawSegs = ep * totalSegs;
+    const p0 = toXY(LINEFX_PREVIEW_LOOP[0][0], LINEFX_PREVIEW_LOOP[0][1]);
+    mappedPts.push(p0);
+    headPt = p0;
+    for (let i = 0; i < totalSegs; i++) {
+      if (i >= drawSegs) break;
+      const frac = Math.min(1, drawSegs - i);
+      const a = toXY(LINEFX_PREVIEW_LOOP[i][0], LINEFX_PREVIEW_LOOP[i][1]);
+      const b = toXY(LINEFX_PREVIEW_LOOP[i + 1][0], LINEFX_PREVIEW_LOOP[i + 1][1]);
+      const pt = { x: a.x + (b.x - a.x) * frac, y: a.y + (b.y - a.y) * frac };
+      mappedPts.push(pt);
+      headPt = pt;
+    }
+
+    if (fadeOut > 0.02 && mappedPts.length >= 2) {
+      drawLineFxVictoryStream(ctx, {
+        mappedPts,
+        headPt,
+        cellSize: cellSize * 0.78,
+        lineFx: fxKey,
+        p: reduced ? 0.55 : p,
+        fadeOut,
+        now,
+        isDark: pal.isDark,
+        glowColor: pal.reveal || pal.line,
+        spawnTick: lineFxPreviewTick,
+        onSpawnParticle: reduced ? null : (pt) => {
+          if (st.particles.length < 48) st.particles.push(pt);
+        }
+      });
+    }
+  }
+
+  // 5. Mini-board dots
+  ctx.fillStyle = pal.dot;
+  const dotR = Math.max(2.1, cellSize * 0.075);
+  for (let r = 0; r <= LINEFX_PREVIEW_ROWS; r++) {
+    for (let c = 0; c <= LINEFX_PREVIEW_COLS; c++) {
+      ctx.beginPath();
+      ctx.arc(ox + c * cellSize, oy + r * cellSize, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 6. Per-card FX particles
+  if (!reduced && typeof drawFxParticle === 'function' && st.particles.length > 0) {
+    st.particles = st.particles.filter(pt => pt.life > 0.02);
+    for (const pt of st.particles) {
+      pt.x += pt.vx * 0.65;
+      pt.y += pt.vy * 0.65;
+      if (pt.gravity) pt.vy += pt.gravity * 0.65;
+      pt.life -= pt.decay * 1.15;
+      drawFxParticle(ctx, pt);
+    }
+  }
+}
+
+function startLineFxShopPreviews() {
+  stopLineFxShopPreviews();
+  const shopView = document.getElementById('view-shop');
+  if (!shopView || !shopView.classList.contains('active') || selectedShopCategory !== 'linefx') return;
+  const canvases = Array.from(document.querySelectorAll('.linefx-preview-canvas'));
+  if (canvases.length === 0) return;
+
+  const baseNow = performance.now();
+  canvases.forEach((cv, idx) => {
+    const key = cv.dataset.fx || 'classic';
+    // Slight phase stagger so cards look lively and easy to compare at a glance
+    lineFxPreviewStateMap[key] = {
+      startedAt: baseNow - idx * 320,
+      particles: [],
+      lastPhase: ''
+    };
+  });
+
+  const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+  const renderAll = () => {
+    const curShop = document.getElementById('view-shop');
+    const curCanvases = Array.from(document.querySelectorAll('.linefx-preview-canvas'));
+    if (!curShop || !curShop.classList.contains('active') || selectedShopCategory !== 'linefx' || curCanvases.length === 0) {
+      stopLineFxShopPreviews();
+      return;
+    }
+    const now = performance.now();
+    lineFxPreviewTick++;
+    const pal = readLineFxPreviewPalette();
+    for (const cv of curCanvases) {
+      const key = cv.dataset.fx || 'classic';
+      if (!lineFxPreviewStateMap[key]) {
+        lineFxPreviewStateMap[key] = { startedAt: now, particles: [], lastPhase: '' };
+      }
+      drawLineFxPreviewFrame(cv, key, lineFxPreviewStateMap[key], pal, now, reduced);
+    }
+    if (!reduced) {
+      lineFxPreviewRafId = requestAnimationFrame(renderAll);
+    } else {
+      lineFxPreviewRafId = 0;
+    }
+  };
+
+  renderAll();
+}
+
 function renderShopView() {
+  if (typeof stopLineFxShopPreviews === 'function') stopLineFxShopPreviews();
   const host = document.getElementById('shopCategoryContent');
   if (!host) return;
   const cos = typeof ensureCosmeticsState === 'function' ? ensureCosmeticsState() : (saveData.cosmetics || {});
@@ -1326,7 +1631,11 @@ function renderShopView() {
               <span class="shop-item-title">${escapeHtml(fx.name)}</span>
               <span class="theme-tag">${escapeHtml(fx.tag || '')}</span>
             </div>
-            <div class="linefx-preview-bar fx-${escapeHtml(fx.key)}" aria-hidden="true"></div>
+            <div class="linefx-preview-stage" onclick="replayLineFxPreview('${escapeHtml(fx.key)}')" title="點擊立即重播完成環繞動畫">
+              <canvas class="linefx-preview-canvas" data-fx="${escapeHtml(fx.key)}" aria-label="${escapeHtml(fx.name)} 動態預覽"></canvas>
+              <span class="linefx-phase-pill" data-phase-fx="${escapeHtml(fx.key)}">連線效果</span>
+              <span class="linefx-replay-hint">點擊重播環繞</span>
+            </div>
             <div style="font-size:0.79rem; color:var(--text-muted); line-height:1.42;">${escapeHtml(fx.desc)}</div>
           </div>
           <button class="${active ? 'btn-outline' : (owned ? 'btn-primary' : 'btn-accent')}" ${active ? 'disabled' : ''} onclick="buyOrEquipLineFx('${fx.key}')">
@@ -1337,6 +1646,7 @@ function renderShopView() {
         </div>
       `;
     }).join('')}</div>`;
+    requestAnimationFrame(() => startLineFxShopPreviews());
     return;
   }
 

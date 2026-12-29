@@ -2745,27 +2745,53 @@ body.in-arena .toast {
   border-color: var(--primary);
   background: var(--primary-soft);
 }
-.linefx-preview-bar {
+.linefx-preview-stage {
+  position: relative;
   width: 100%;
-  height: 10px;
+  height: 118px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 8px 0 10px 0;
+  border: 1px solid var(--border-color);
+  background: var(--board-bg);
+  cursor: pointer;
+}
+.linefx-preview-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.linefx-phase-pill {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  padding: 2px 8px;
   border-radius: 999px;
-  margin: 6px 0;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: var(--glass-bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-.linefx-preview-bar.fx-classic {
-  background: var(--board-line);
+.linefx-phase-pill.is-loop {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
 }
-.linefx-preview-bar.fx-neon_pulse {
-  background: #00e5ff;
-  box-shadow: 0 0 12px #00e5ff;
+.linefx-replay-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0.72;
+  pointer-events: none;
 }
-.linefx-preview-bar.fx-ink_brush {
-  background: #a8322a;
-  height: 12px;
-  opacity: 0.92;
-}
-.linefx-preview-bar.fx-stardust {
-  background: linear-gradient(90deg, #f5b731, #fef08a, #38bdf8, #f5b731);
-  box-shadow: 0 0 10px rgba(245, 183, 49, 0.7);
-}
+
 
 
