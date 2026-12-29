@@ -1253,6 +1253,13 @@ function renderLobbyView() {
 
 let selectedShopCategory = 'themes';
 
+function sortUnlockedFirst(list, isUnlockedFn) {
+  return list
+    .map((item, idx) => ({ item, idx, rank: isUnlockedFn(item) ? 0 : 1 }))
+    .sort((a, b) => (a.rank - b.rank) || (a.idx - b.idx))
+    .map(entry => entry.item);
+}
+
 function selectShopCategory(catKey, btn = null) {
   selectedShopCategory = ['themes', 'linefx', 'identity', 'items'].includes(catKey) ? catKey : 'themes';
   document.querySelectorAll('#shopCategoryTabs .sub-tab-btn').forEach(b => {
@@ -1272,7 +1279,11 @@ function renderShopView() {
   });
 
   if (selectedShopCategory === 'themes') {
-    host.innerHTML = `<div class="shop-grid theme-grid">${SHOP_THEMES.map(theme => {
+    const sortedThemes = sortUnlockedFirst(
+      SHOP_THEMES,
+      t => (t.price || 0) === 0 || (saveData.unlocks.themes || []).includes(t.key)
+    );
+    host.innerHTML = `<div class="shop-grid theme-grid">${sortedThemes.map(theme => {
       const isFree = (theme.price || 0) === 0;
       const owned = isFree || (saveData.unlocks.themes || []).includes(theme.key);
       const active = saveData.unlocks.activeTheme === theme.key;
@@ -1301,7 +1312,11 @@ function renderShopView() {
   }
 
   if (selectedShopCategory === 'linefx' && typeof SHOP_LINE_FX !== 'undefined') {
-    host.innerHTML = `<div class="shop-grid">${SHOP_LINE_FX.map(fx => {
+    const sortedFx = sortUnlockedFirst(
+      SHOP_LINE_FX,
+      fx => fx.price === 0 || (cos.unlockedLineFx || []).includes(fx.key)
+    );
+    host.innerHTML = `<div class="shop-grid">${sortedFx.map(fx => {
       const owned = fx.price === 0 || (cos.unlockedLineFx || []).includes(fx.key);
       const active = (cos.activeLineFx || 'classic') === fx.key;
       return `
@@ -1326,7 +1341,11 @@ function renderShopView() {
   }
 
   if (selectedShopCategory === 'identity' && typeof SHOP_AVATARS !== 'undefined' && typeof SHOP_FRAMES !== 'undefined') {
-    const avatarsHtml = SHOP_AVATARS.map(av => {
+    const sortedAvatars = sortUnlockedFirst(
+      SHOP_AVATARS,
+      av => av.price === 0 || (cos.unlockedAvatars || []).includes(av.key)
+    );
+    const avatarsHtml = sortedAvatars.map(av => {
       const owned = av.price === 0 || (cos.unlockedAvatars || []).includes(av.key);
       const active = (cos.activeAvatar || 'fox') === av.key;
       return `
@@ -1340,7 +1359,11 @@ function renderShopView() {
       `;
     }).join('');
 
-    const framesHtml = SHOP_FRAMES.map(fr => {
+    const sortedFrames = sortUnlockedFirst(
+      SHOP_FRAMES,
+      fr => fr.price === 0 || (cos.unlockedFrames || []).includes(fr.key)
+    );
+    const framesHtml = sortedFrames.map(fr => {
       const owned = fr.price === 0 || (cos.unlockedFrames || []).includes(fr.key);
       const active = (cos.activeFrame || 'none') === fr.key;
       return `
@@ -1469,7 +1492,14 @@ function renderStatsView() {
     if (typeof evaluateAchievements === 'function') evaluateAchievements();
     const unlockedSet = new Set(Array.isArray(saveData.achievements) ? saveData.achievements : []);
     if (achPill) achPill.textContent = `${unlockedSet.size} / ${ACHIEVEMENTS_CATALOG.length}`;
-    achGrid.innerHTML = ACHIEVEMENTS_CATALOG.map(ach => {
+    const sortedAchievements = ACHIEVEMENTS_CATALOG
+      .map((ach, idx) => {
+        const rank = pinnedBadges.includes(ach.id) ? 0 : (unlockedSet.has(ach.id) ? 1 : 2);
+        return { ach, idx, rank };
+      })
+      .sort((a, b) => (a.rank - b.rank) || (a.idx - b.idx))
+      .map(entry => entry.ach);
+    achGrid.innerHTML = sortedAchievements.map(ach => {
       const unlocked = unlockedSet.has(ach.id);
       const pinned = pinnedBadges.includes(ach.id);
       return `

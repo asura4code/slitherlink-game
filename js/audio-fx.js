@@ -317,11 +317,32 @@ function spawnErrorVertexPulse(r, c) {
   startFxLoop();
 }
 
-function burstConfetti(count = 36) {
+function drawFourPointStar(ctx, x, y, outerR, rot = 0) {
+  const innerR = outerR * 0.34;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (Math.PI * i) / 4;
+    const px = Math.cos(a) * r;
+    const py = Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function burstConfetti(count = 36, customColors = null) {
   if (prefersReducedMotion()) return;
   const fx = syncFxCanvasSize();
   if (!fx) return;
-  const colors = ['#06b6d4', '#fbbf24', '#10b981', '#f472b6', '#2d5bff', '#34d399'];
+  const colors = Array.isArray(customColors) && customColors.length > 0
+    ? customColors
+    : ['#06b6d4', '#fbbf24', '#10b981', '#f472b6', '#2d5bff', '#34d399'];
   const w = fx._cssWidth || 320;
   for (let i = 0; i < count; i++) {
     fxParticles.push({
@@ -372,10 +393,12 @@ function playVictoryLoopEffect(loopBoardPts, durationMs = 850, onComplete = null
     return;
   }
 
+  const activeLineFx = (typeof saveData !== 'undefined' && saveData?.cosmetics?.activeLineFx) || 'classic';
   victoryStream = {
     pts: loopBoardPts,
     segLens,
     totalLen,
+    lineFx: activeLineFx,
     startAt: performance.now(),
     duration: Math.max(240, durationMs),
     finishDelay: 180,
@@ -456,7 +479,7 @@ function startFxLoop() {
       fxRipples = [];
     }
 
-    // 2. Victory energy streak along the solved closed loop
+    // 2. Victory energy streak along the solved closed loop (styled by activeLineFx)
     let pendingVictoryCb = null;
     if (victoryStream && typeof boardToFxPoint === 'function' && activeGame) {
       const elapsed = now - victoryStream.startAt;
@@ -466,6 +489,7 @@ function startFxLoop() {
       const mappedPts = [];
       let remain = drawLen;
       let headPt = null;
+      const lineFx = victoryStream.lineFx || 'classic';
 
       const startFx = boardToFxPoint(victoryStream.pts[0].x, victoryStream.pts[0].y);
       if (startFx) {
@@ -499,58 +523,231 @@ function startFxLoop() {
       }
 
       if (mappedPts.length >= 2) {
-        const glowColor = themeColorCache?.itemReveal || themeColorCache?.line || '#10b981';
         const fadeOut = p >= 1
           ? Math.max(0.25, 1 - (elapsed - victoryStream.duration) / Math.max(1, victoryStream.finishDelay))
           : 1;
+        const traceLoopPath = () => {
+          fctx.beginPath();
+          fctx.moveTo(mappedPts[0].x, mappedPts[0].y);
+          for (let i = 1; i < mappedPts.length; i++) {
+            fctx.lineTo(mappedPts[i].x, mappedPts[i].y);
+          }
+        };
+
         fctx.save();
         fctx.lineCap = 'round';
         fctx.lineJoin = 'round';
         fctx.globalAlpha = fadeOut;
 
-        // Outer glowing energy beam
-        fctx.strokeStyle = glowColor;
-        fctx.shadowColor = glowColor;
-        fctx.shadowBlur = 14;
-        fctx.lineWidth = Math.max(7, metrics.cellSize * 0.2);
-        fctx.beginPath();
-        fctx.moveTo(mappedPts[0].x, mappedPts[0].y);
-        for (let i = 1; i < mappedPts.length; i++) {
-          fctx.lineTo(mappedPts[i].x, mappedPts[i].y);
-        }
-        fctx.stroke();
+        if (lineFx === 'neon_pulse') {
+          const pulse = 1 + 0.18 * Math.sin(now * 0.025);
+          // Electric cyan pulsing outer aura
+          fctx.strokeStyle = '#00e5ff';
+          fctx.shadowColor = '#00e5ff';
+          fctx.shadowBlur = 22;
+          fctx.lineWidth = Math.max(8, metrics.cellSize * 0.22 * pulse);
+          traceLoopPath();
+          fctx.stroke();
 
-        // Bright inner core
-        fctx.shadowBlur = 6;
-        fctx.shadowColor = '#ffffff';
-        fctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        fctx.lineWidth = Math.max(2.5, metrics.cellSize * 0.075);
-        fctx.stroke();
+          // Racing dashed pulse highlight
+          fctx.shadowBlur = 10;
+          fctx.strokeStyle = '#f0f9ff';
+          fctx.lineWidth = Math.max(3, metrics.cellSize * 0.085);
+          fctx.setLineDash([14, 10]);
+          fctx.lineDashOffset = -now * 0.09;
+          traceLoopPath();
+          fctx.stroke();
+          fctx.setLineDash([]);
 
-        // Leading comet orb
-        if (headPt && p < 1) {
-          const orbR = Math.max(6, metrics.cellSize * 0.16);
-          const grad = fctx.createRadialGradient(headPt.x, headPt.y, 1, headPt.x, headPt.y, orbR * 2.1);
-          grad.addColorStop(0, '#ffffff');
-          grad.addColorStop(0.45, glowColor);
-          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          fctx.fillStyle = grad;
-          fctx.beginPath();
-          fctx.arc(headPt.x, headPt.y, orbR * 2.1, 0, Math.PI * 2);
-          fctx.fill();
+          if (headPt && p < 1) {
+            const ringR = Math.max(8, metrics.cellSize * 0.2) * (0.95 + 0.2 * Math.sin(now * 0.03));
+            fctx.shadowBlur = 14;
+            fctx.shadowColor = '#00e5ff';
+            fctx.strokeStyle = '#00e5ff';
+            fctx.lineWidth = 2.6;
+            fctx.beginPath();
+            fctx.arc(headPt.x, headPt.y, ringR, 0, Math.PI * 2);
+            fctx.stroke();
 
-          if (fxFrameTick % 2 === 0 && fxParticles.length < 140) {
-            fxParticles.push({
-              x: headPt.x,
-              y: headPt.y,
-              vx: (Math.random() - 0.5) * 2.2,
-              vy: (Math.random() - 0.5) * 2.2 - 0.4,
-              life: 0.9,
-              decay: 0.055,
-              size: 2 + Math.random() * 1.8,
-              color: Math.random() < 0.5 ? '#ffffff' : glowColor,
-              shape: 'circle'
-            });
+            fctx.strokeStyle = '#f5b731';
+            fctx.lineWidth = 1.6;
+            fctx.beginPath();
+            fctx.arc(headPt.x, headPt.y, ringR * 1.48, 0, Math.PI * 2);
+            fctx.stroke();
+
+            fctx.fillStyle = '#ffffff';
+            fctx.beginPath();
+            fctx.arc(headPt.x, headPt.y, Math.max(4, ringR * 0.42), 0, Math.PI * 2);
+            fctx.fill();
+
+            if (fxFrameTick % 2 === 0 && fxParticles.length < 150) {
+              const neonPalette = ['#00e5ff', '#38bdf8', '#f5b731', '#ffffff'];
+              fxParticles.push({
+                x: headPt.x,
+                y: headPt.y,
+                vx: (Math.random() - 0.5) * 3.4,
+                vy: (Math.random() - 0.5) * 3.4,
+                life: 0.9,
+                decay: 0.06,
+                size: 2.2 + Math.random() * 2,
+                color: neonPalette[Math.floor(Math.random() * neonPalette.length)],
+                shape: 'circle'
+              });
+            }
+          }
+        } else if (lineFx === 'ink_brush') {
+          const isDark = typeof isDarkThemeKey === 'function' && typeof saveData !== 'undefined'
+            ? isDarkThemeKey(saveData.unlocks?.activeTheme)
+            : false;
+          const inkBase = isDark ? '#e7dcc9' : '#292524';
+          // Wide calligraphic ink wash ribbon
+          fctx.strokeStyle = inkBase;
+          fctx.globalAlpha = fadeOut * 0.72;
+          fctx.lineWidth = Math.max(9.5, metrics.cellSize * 0.27);
+          traceLoopPath();
+          fctx.stroke();
+
+          // Vermilion seal brush layer
+          fctx.globalAlpha = fadeOut * 0.95;
+          fctx.strokeStyle = '#c9382e';
+          fctx.shadowColor = '#b83b32';
+          fctx.shadowBlur = 6;
+          fctx.lineWidth = Math.max(5.5, metrics.cellSize * 0.145);
+          traceLoopPath();
+          fctx.stroke();
+
+          // Subtle dry-brush gold-parchment inner trace
+          fctx.shadowBlur = 0;
+          fctx.strokeStyle = '#f5e6c8';
+          fctx.globalAlpha = fadeOut * 0.65;
+          fctx.lineWidth = Math.max(1.5, metrics.cellSize * 0.038);
+          fctx.setLineDash([18, 7, 6, 9]);
+          traceLoopPath();
+          fctx.stroke();
+          fctx.setLineDash([]);
+
+          if (headPt && p < 1) {
+            const brushR = Math.max(8, metrics.cellSize * 0.24);
+            const grad = fctx.createRadialGradient(headPt.x, headPt.y, 1, headPt.x, headPt.y, brushR * 1.9);
+            grad.addColorStop(0, '#c9382e');
+            grad.addColorStop(0.55, isDark ? 'rgba(231, 220, 201, 0.35)' : 'rgba(41, 37, 36, 0.38)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            fctx.fillStyle = grad;
+            fctx.globalAlpha = fadeOut;
+            fctx.beginPath();
+            fctx.arc(headPt.x, headPt.y, brushR * 1.9, 0, Math.PI * 2);
+            fctx.fill();
+
+            if (fxFrameTick % 2 === 0 && fxParticles.length < 150) {
+              const inkPalette = ['#c9382e', '#b83b32', '#d97706', inkBase];
+              fxParticles.push({
+                x: headPt.x + (Math.random() - 0.5) * 6,
+                y: headPt.y + (Math.random() - 0.5) * 6,
+                vx: (Math.random() - 0.5) * 2.8,
+                vy: (Math.random() - 0.5) * 2.4 + 0.5,
+                gravity: 0.07,
+                life: 0.95,
+                decay: 0.045,
+                size: 3 + Math.random() * 2.8,
+                color: inkPalette[Math.floor(Math.random() * inkPalette.length)],
+                shape: 'ink',
+                rot: Math.random() * Math.PI * 2
+              });
+            }
+          }
+        } else if (lineFx === 'stardust') {
+          // Warm golden nebula glow ribbon
+          fctx.strokeStyle = '#f5b731';
+          fctx.shadowColor = '#f5b731';
+          fctx.shadowBlur = 20;
+          fctx.lineWidth = Math.max(7.5, metrics.cellSize * 0.21);
+          traceLoopPath();
+          fctx.stroke();
+
+          // Shimmering pale-gold core
+          fctx.shadowBlur = 8;
+          fctx.shadowColor = '#fef08a';
+          fctx.strokeStyle = '#fef9c3';
+          fctx.lineWidth = Math.max(2.6, metrics.cellSize * 0.075);
+          traceLoopPath();
+          fctx.stroke();
+
+          // Twinkling 4-point stars along traced vertices
+          fctx.shadowBlur = 8;
+          fctx.shadowColor = '#fef08a';
+          const vStep = mappedPts.length > 24 ? 2 : 1;
+          for (let i = 0; i < mappedPts.length; i += vStep) {
+            const pt = mappedPts[i];
+            const tw = 0.72 + 0.38 * Math.sin(now * 0.015 + i * 1.3);
+            fctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#ffffff';
+            drawFourPointStar(fctx, pt.x, pt.y, Math.max(4.5, metrics.cellSize * 0.115 * tw), now * 0.002 + i * 0.4);
+          }
+
+          if (headPt && p < 1) {
+            const starR = Math.max(10, metrics.cellSize * 0.28);
+            fctx.shadowBlur = 18;
+            fctx.shadowColor = '#f5b731';
+            fctx.fillStyle = '#fef08a';
+            drawFourPointStar(fctx, headPt.x, headPt.y, starR, now * 0.008);
+            fctx.fillStyle = '#ffffff';
+            drawFourPointStar(fctx, headPt.x, headPt.y, starR * 0.55, now * 0.008 + Math.PI / 4);
+
+            if (fxFrameTick % 2 === 0 && fxParticles.length < 160) {
+              const starPalette = ['#f5b731', '#fef08a', '#38bdf8', '#fda4af', '#ffffff'];
+              fxParticles.push({
+                x: headPt.x,
+                y: headPt.y,
+                vx: (Math.random() - 0.5) * 2.8,
+                vy: (Math.random() - 0.5) * 2.6 - 0.4,
+                life: 1,
+                decay: 0.042,
+                size: 4 + Math.random() * 3.5,
+                color: starPalette[Math.floor(Math.random() * starPalette.length)],
+                shape: 'star',
+                rot: Math.random() * Math.PI
+              });
+            }
+          }
+        } else {
+          // Classic theme beam
+          const glowColor = themeColorCache?.itemReveal || themeColorCache?.line || '#10b981';
+          fctx.strokeStyle = glowColor;
+          fctx.shadowColor = glowColor;
+          fctx.shadowBlur = 14;
+          fctx.lineWidth = Math.max(7, metrics.cellSize * 0.2);
+          traceLoopPath();
+          fctx.stroke();
+
+          fctx.shadowBlur = 6;
+          fctx.shadowColor = '#ffffff';
+          fctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          fctx.lineWidth = Math.max(2.5, metrics.cellSize * 0.075);
+          fctx.stroke();
+
+          if (headPt && p < 1) {
+            const orbR = Math.max(6, metrics.cellSize * 0.16);
+            const grad = fctx.createRadialGradient(headPt.x, headPt.y, 1, headPt.x, headPt.y, orbR * 2.1);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.45, glowColor);
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            fctx.fillStyle = grad;
+            fctx.beginPath();
+            fctx.arc(headPt.x, headPt.y, orbR * 2.1, 0, Math.PI * 2);
+            fctx.fill();
+
+            if (fxFrameTick % 2 === 0 && fxParticles.length < 140) {
+              fxParticles.push({
+                x: headPt.x,
+                y: headPt.y,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: (Math.random() - 0.5) * 2.2 - 0.4,
+                life: 0.9,
+                decay: 0.055,
+                size: 2 + Math.random() * 1.8,
+                color: Math.random() < 0.5 ? '#ffffff' : glowColor,
+                shape: 'circle'
+              });
+            }
           }
         }
         fctx.restore();
@@ -559,7 +756,12 @@ function startFxLoop() {
       if (p >= 0.85 && !victoryStream.confettiFired) {
         victoryStream.confettiFired = true;
         playSfx('win');
-        burstConfetti(44);
+        const confettiPalettes = {
+          neon_pulse: ['#00e5ff', '#38bdf8', '#f5b731', '#2dd4a0', '#ffffff'],
+          ink_brush: ['#b83b32', '#d97706', '#f59e0b', '#292524', '#f5efe6'],
+          stardust: ['#f5b731', '#fef08a', '#38bdf8', '#fda4af', '#ffffff']
+        };
+        burstConfetti(44, confettiPalettes[lineFx] || null);
       }
 
       if (elapsed >= victoryStream.duration + victoryStream.finishDelay) {
@@ -570,7 +772,7 @@ function startFxLoop() {
       victoryStream = null;
     }
 
-    // 3. Sparks & confetti particles
+    // 3. Sparks, stars, ink droplets & confetti particles
     fxParticles = fxParticles.filter(p => p.life > 0.02);
     for (const p of fxParticles) {
       p.x += p.vx;
@@ -585,6 +787,15 @@ function startFxLoop() {
         fctx.translate(p.x, p.y);
         fctx.rotate(p.rot);
         fctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      } else if (p.shape === 'star') {
+        p.rot = (p.rot || 0) + 0.08;
+        drawFourPointStar(fctx, p.x, p.y, p.size * (0.65 + p.life * 0.45), p.rot);
+      } else if (p.shape === 'ink') {
+        fctx.translate(p.x, p.y);
+        fctx.rotate(p.rot || 0);
+        fctx.beginPath();
+        fctx.ellipse(0, 0, p.size * 1.15, p.size * 0.65, 0, 0, Math.PI * 2);
+        fctx.fill();
       } else {
         fctx.beginPath();
         fctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);

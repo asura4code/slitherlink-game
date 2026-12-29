@@ -54,10 +54,10 @@ const ACHIEVEMENTS_CATALOG = [
 ];
 
 const SHOP_LINE_FX = [
-  { key: 'classic', name: '經典俐落', price: 0, tag: '免費預設', desc: '高對比純淨實線，清楚不干擾推理。', previewColor: 'var(--board-line)' },
-  { key: 'neon_pulse', name: '霓虹脈衝', price: 400, tag: '發光特效', desc: '實線自帶柔和霓虹光暈與脈衝質感，深色主題尤為驚艷。', previewColor: '#00e5ff' },
-  { key: 'ink_brush', name: '水墨筆觸', price: 500, tag: '手繪質感', desc: '如毛筆揮毫的溫潤厚實筆觸，搭配和紙與抹茶主題絕配。', previewColor: '#a8322a' },
-  { key: 'stardust', name: '星塵光點', price: 700, tag: '傳說特效', desc: '圍籬節點與線段流轉閃耀星塵微光，每次連線都像星圖成形。', previewColor: '#f5b731' }
+  { key: 'classic', name: '經典俐落', price: 0, tag: '預設', desc: '高對比純淨實線與柔光閉環動畫，清楚不干擾推理。', previewColor: 'var(--board-line)' },
+  { key: 'neon_pulse', name: '霓虹脈衝', price: 400, tag: '發光特效', desc: '實線與完成環繞動畫皆帶青藍霓虹脈衝與電流火花，深色主題尤為驚艷。', previewColor: '#00e5ff' },
+  { key: 'ink_brush', name: '水墨筆觸', price: 500, tag: '手繪質感', desc: '毛筆揮毫實線搭配墨韻朱砂環繞與飛墨灑金完成動畫，和紙與抹茶主題絕配。', previewColor: '#a8322a' },
+  { key: 'stardust', name: '星塵光點', price: 700, tag: '傳說特效', desc: '線段流轉星芒並於完成時綻放金色星塵環繞與四角星軌跡。', previewColor: '#f5b731' }
 ];
 
 const SHOP_AVATARS = [
