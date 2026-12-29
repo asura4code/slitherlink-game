@@ -90,12 +90,51 @@ function computeFullClues(rows, cols, hEdges, vEdges) {
   return clues;
 }
 
+function isTouchDevice() {
+  try {
+    return (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+      || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+  } catch (_) {
+    return false;
+  }
+}
+
+const ONBOARDING_PUZZLE = {
+  id: 'onboarding_3x3',
+  title: '30 秒快速上手',
+  rows: 3,
+  cols: 3,
+  fixedClues: [[3, 3, -1], [-1, 1, 0], [0, -1, -1]],
+  fixedH: [[1, 1, 0], [1, 1, 0], [0, 0, 0], [0, 0, 0]],
+  fixedV: [[1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+  steps: [
+    {
+      title: '滑動連畫外牆',
+      text: '按住上方兩顆「3」的頂部虛線向右滑動（或依序點擊），畫出 2 條實線。',
+      highlightCells: [[0, 0], [0, 1]],
+      targetEdges: [['h', 0, 0, 1], ['h', 0, 1, 1]]
+    },
+    {
+      title: '點「0」自動打叉',
+      text: '直接輕點右側數字「0」中心，體驗智慧一鍵封鎖四周 4 條邊。',
+      highlightCells: [[1, 2]],
+      targetEdges: [['h', 1, 2, 2], ['h', 2, 2, 2], ['v', 1, 2, 2], ['v', 1, 3, 2]]
+    },
+    {
+      title: '連成唯一封閉迴圈',
+      text: '補齊橘色虛線的 4 條邊，感受閉環特效與音效，領取迎新 +200 金幣！',
+      highlightCells: [[0, 0], [0, 1]],
+      targetEdges: [['v', 0, 0, 1], ['v', 0, 2, 1], ['h', 1, 0, 1], ['h', 1, 1, 1]]
+    }
+  ]
+};
+
 const TUTORIAL_PUZZLES = [
   {
     id: 'ctrl_1',
     category: 'controls',
-    title: '畫線、標記與完成圍籬',
-    desc: '學習「畫線模式」、「標記模式（打叉）」與復原工具，連出第一條封閉迴圈！',
+    title: '現代手勢與完成圍籬',
+    desc: '掌握滑動連畫、點 0 自動打叉、長按/右鍵標叉與大盤面雙指縮放！',
     reward: 50,
     rows: 3, cols: 3,
     fixedClues: [[3, 3, -1], [-1, 1, 0], [0, -1, -1]],
@@ -103,26 +142,26 @@ const TUTORIAL_PUZZLES = [
     fixedV: [[1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
     steps: [
       {
-        title: '使用「━ 畫線模式」',
-        text: '確認下方已選取「━ 畫線模式」，點擊或滑動連接上方兩顆「3」的頂部兩條水平邊（盤面已以橘色虛線標示）。',
+        title: '滑動一次連畫兩邊',
+        text: '直接按住橘色虛線向右滑動，就能流暢連畫上方兩顆「3」的頂部兩條實線。',
         highlightCells: [[0,0],[0,1]],
         targetEdges: [['h',0,0,1], ['h',0,1,1]]
       },
       {
-        title: '切換「✕ 標記模式」排除 0',
-        text: '點擊下方「✕ 標記模式」（電腦可用滑鼠右鍵），將中右「0」與左下「0」周圍的 8 條邊都打上 ✕ 排除。',
+        title: '點 0 自動打叉・長按標記',
+        text: '輕點兩個「0」的中心一鍵排除四周 8 條邊（手機亦可長按 220ms 邊線打叉，電腦可按右鍵）。',
         highlightCells: [[1,2],[2,0]],
         targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,0,2], ['h',3,0,2], ['v',2,0,2], ['v',2,1,2]]
       },
       {
-        title: '利用「↩ 復原」與補齊側邊',
-        text: '畫錯時可點下方「↩ 復原 / ↪ 重做」。現在切回「━ 畫線模式」，補齊上方兩顆「3」的左、右兩條垂直外邊。',
+        title: '補齊側邊（大盤面可雙指縮放）',
+        text: '畫錯隨時點下方「復原 / 重做」；玩 10×10 以上盤面時支援雙指縮放與單指平移。現在補齊兩顆「3」的左右外邊。',
         highlightCells: [[0,0],[0,1]],
         targetEdges: [['v',0,0,1], ['v',0,2,1]]
       },
       {
         title: '連成唯一封閉迴圈',
-        text: '最後畫出兩顆「3」下方的兩條水平邊，讓所有實線連成一個完整的封閉迴圈即可過關！',
+        text: '最後補上兩顆「3」下方的兩條水平邊，形成完整封閉迴路即可通關！',
         highlightCells: [[0,0],[0,1]],
         targetEdges: [['h',1,0,1], ['h',1,1,1]]
       }
@@ -909,6 +948,41 @@ async function advanceDailyTournamentStage(remSec) {
   document.getElementById('resultModal').classList.add('active');
 }
 
+function startOnboardingIcebreaker() {
+  const ob = ONBOARDING_PUZZLE;
+  const hEdges = ob.fixedH.map(r => [...r]);
+  const vEdges = ob.fixedV.map(r => [...r]);
+  const clues = ob.fixedClues.map(r => [...r]);
+  initGameSession({
+    mode: 'onboarding',
+    tutorialObj: ob,
+    tutStepIdx: 0,
+    diffKey: 'beginner',
+    title: ob.title,
+    tutorialHint: '3 步學會圍籬笆核心操作',
+    rows: ob.rows,
+    cols: ob.cols,
+    solutionH: hEdges,
+    solutionV: vEdges,
+    clues,
+    finalTimeSec: 180,
+    starRating: 1,
+    starText: '★☆☆☆☆',
+    difficultyScore: 5,
+    clueDensity: 0.55,
+    bifurcationDepth: 0,
+    baseRewardCoins: 200,
+    coinMultiplier: 0
+  });
+}
+
+function skipOnboarding() {
+  saveData.onboardingDone = true;
+  persistSave();
+  exitToLobby('lobby');
+  showToast('已進入大廳！隨時可從「技巧學院」重溫教學');
+}
+
 function startTutorial(tutId) {
   const tut = TUTORIAL_PUZZLES.find(t => t.id === tutId);
   if (!tut) return;
@@ -1134,7 +1208,7 @@ function initGameSession(cfg) {
 }
 
 function getCurrentTutorialStep() {
-  if (!activeGame || activeGame.mode !== 'tutorial' || !activeGame.tutorialObj?.steps) return null;
+  if (!activeGame || (activeGame.mode !== 'tutorial' && activeGame.mode !== 'onboarding') || !activeGame.tutorialObj?.steps) return null;
   const steps = activeGame.tutorialObj.steps;
   const idx = Math.max(0, Math.min(steps.length - 1, activeGame.tutStepIdx || 0));
   return { step: steps[idx], idx, total: steps.length };
@@ -1169,7 +1243,7 @@ function checkTutorialStepAutoAdvance() {
   const prog = getTutorialStepProgress(info.step);
   if (prog.total > 0 && prog.done === prog.total && info.idx < info.total - 1) {
     activeGame.tutStepIdx = info.idx + 1;
-    showToast(`✨ 步驟 ${info.idx + 1} 完成！進入下一步`);
+    showToast(`步驟 ${info.idx + 1} 完成，進入下一步`);
     requestAnimationFrame(() => {
       resizeCanvas();
       drawBoard();
@@ -1372,7 +1446,7 @@ function tickTimer() {
     return;
   }
 
-  if (activeGame.mode === 'tutorial') {
+  if (activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding') {
     const now = Date.now();
     if (activeGame.radarBox && now > activeGame.radarBox.expiresAt) {
       activeGame.radarBox = null;
@@ -1398,6 +1472,9 @@ function tickTimer() {
   if (activeGame.radarBox && now > activeGame.radarBox.expiresAt) {
     activeGame.radarBox = null;
     scheduleDrawBoard();
+  }
+  if (activeGame.activeHint && now > activeGame.activeHint.expiresAt && typeof dismissActiveHint === 'function') {
+    dismissActiveHint();
   }
 }
 
@@ -1837,7 +1914,40 @@ function handlePuzzleVictory() {
   nextBtn.onclick = playNextSameMode;
   document.getElementById('resEmoji').innerHTML = uiIcon('sparkles', 32);
 
-  if (g.mode === 'tutorial') {
+  if (g.mode === 'onboarding') {
+    const isFirst = !saveData.onboardingDone;
+    saveData.onboardingDone = true;
+    if (isFirst) {
+      earnedCoins = 200;
+      saveData.coins += earnedCoins;
+      addPlayerXp(30);
+    }
+    if (typeof recordProgressionEvent === 'function') {
+      recordProgressionEvent('first_loop', { firstTime: isFirst });
+    }
+    if (typeof renderResultModalKpi === 'function') {
+      renderResultModalKpi({
+        icon: 'sparkles',
+        title: '歡迎來到【無限數迴】圍籬笆！',
+        subtitle: '你已掌握核心操作，可以隨時自由挑戰全難度或與好友對決。',
+        kpis: [
+          { label: '迎新禮金', value: isFirst ? '+200' : '已領取', tone: 'accent' },
+          { label: '解鎖難度', value: '全開放', tone: 'primary' },
+          { label: '總金幣', value: formatCompactNumber(saveData.coins) }
+        ],
+        xpEarned: isFirst ? 30 : 0,
+        detailsHtml: `<div>• 隨時可在首頁「技巧學院」學習更多經典定式。</div>`,
+        showShare: false,
+        primaryText: '進入大廳開玩',
+        onPrimary: closeResultAndLobby,
+        secondaryText: '再練一次',
+        onSecondary: () => {
+          document.getElementById('resultModal').classList.remove('active');
+          startOnboardingIcebreaker();
+        }
+      });
+    }
+  } else if (g.mode === 'tutorial') {
     const isFirstTime = !saveData.tutorialCompleted.includes(g.tutorialObj.id);
     if (isFirstTime) {
       saveData.tutorialCompleted.push(g.tutorialObj.id);

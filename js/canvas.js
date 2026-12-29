@@ -35,6 +35,19 @@ let pinchStart = null;
 let pendingPress = null;
 let activePressEdge = null;
 let lastSingleStrokeUndoMark = null;
+let isPanToolActive = false;
+let panDragState = null;
+let lastShadeCellKey = null;
+let shadeTargetState = 1;
+let activeTouchPoint = null;
+
+function toggleBoardPanMode() {
+  isPanToolActive = !isPanToolActive;
+  const btn = document.getElementById('btnBoardPanToggle');
+  if (btn) btn.classList.toggle('active', isPanToolActive);
+  if (typeof playSfx === 'function') playSfx('click');
+  showToast(isPanToolActive ? '已啟用單指平移模式（拖曳移動盤面）' : '已切回畫線操控');
+}
 
 const LONG_PRESS_CROSS_MS = 220;
 
@@ -107,9 +120,17 @@ function boardToFxPoint(bx, by) {
 
 function updateBoardRecenterUI() {
   const btn = document.getElementById('btnBoardRecenter');
+  const panBtn = document.getElementById('btnBoardPanToggle');
   const label = document.getElementById('boardZoomLabel');
   const isTransformed = boardView.scale > 1.02 || Math.abs(boardView.tx) > 4 || Math.abs(boardView.ty) > 4;
   if (btn) btn.classList.toggle('visible', Boolean(activeGame && isTransformed));
+  if (panBtn) {
+    panBtn.classList.toggle('visible', Boolean(activeGame && boardView.scale > 1.02));
+    if (boardView.scale <= 1.02 && isPanToolActive) {
+      isPanToolActive = false;
+      panBtn.classList.remove('active');
+    }
+  }
   if (label) label.textContent = `${boardView.scale.toFixed(1)}×`;
 }
 
@@ -130,6 +151,8 @@ function clampBoardView() {
 }
 
 function resetBoardView(animated = false, fromUserAction = false) {
+  isPanToolActive = false;
+  panDragState = null;
   if (fromUserAction) {
     if (typeof playSfx === 'function') playSfx('click');
     if (typeof triggerHaptic === 'function') triggerHaptic(6);
@@ -426,6 +449,34 @@ function drawBoard() {
   const cItemMineBg = themeColorCache.itemMineBg;
   const isNeon = saveData.unlocks.activeTheme === 'devils_plan_neon' || saveData.unlocks.activeTheme === 'retro_terminal';
 
+  // 0.5 Optional Cell Shading (Inside / Outside loop markers)
+  if (Array.isArray(activeGame.cellShading)) {
+    ctx.save();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const sh = activeGame.cellShading[r]?.[c] || 0;
+        if (!sh) continue;
+        const x = pad + c * cellSize + 2;
+        const y = pad + r * cellSize + 2;
+        const w = cellSize - 4;
+        if (sh === 1) {
+          ctx.fillStyle = isNeon ? 'rgba(45, 212, 160, 0.22)' : 'rgba(15, 157, 110, 0.16)';
+          ctx.fillRect(x, y, w, w);
+        } else if (sh === 2) {
+          ctx.fillStyle = isNeon ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.14)';
+          ctx.fillRect(x, y, w, w);
+          ctx.strokeStyle = isNeon ? 'rgba(148, 163, 184, 0.24)' : 'rgba(100, 116, 139, 0.24)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + 4, y + w - 4);
+          ctx.lineTo(x + w - 4, y + 4);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   // 1. Subtle background guide grid
   ctx.strokeStyle = cGrid;
   ctx.lineWidth = 1;
@@ -444,16 +495,16 @@ function drawBoard() {
   }
   ctx.setLineDash([]);
 
-  // 1b. Tutorial Step Highlight Cells & Target Edge Guides
-  if (activeGame.mode === 'tutorial' && !solutionRevealed) {
+  // 1b. Tutorial / Onboarding Step Highlight Cells & Target Edge Guides
+  if ((activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding') && !solutionRevealed) {
     const tutInfo = getCurrentTutorialStep();
     if (tutInfo) {
       const { step } = tutInfo;
       if (Array.isArray(step.highlightCells)) {
         ctx.save();
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.62)';
+        ctx.lineWidth = 1.6;
         for (const [hr, hc] of step.highlightCells) {
           ctx.fillRect(pad + hc * cellSize + 2, pad + hr * cellSize + 2, cellSize - 4, cellSize - 4);
           ctx.strokeRect(pad + hc * cellSize + 2, pad + hr * cellSize + 2, cellSize - 4, cellSize - 4);
@@ -470,7 +521,7 @@ function drawBoard() {
           const x2 = et === 'h' ? x1 + cellSize : x1;
           const y2 = et === 'v' ? y1 + cellSize : y1;
           if (want === 1) {
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
             ctx.lineWidth = Math.max(4, cellSize * 0.12);
             ctx.setLineDash([5, 4]);
             ctx.lineCap = 'round';
@@ -482,7 +533,7 @@ function drawBoard() {
             const mx = (x1 + x2) / 2;
             const my = (y1 + y2) / 2;
             const sz = Math.max(4, cellSize * 0.1);
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.82)';
             ctx.lineWidth = 2;
             ctx.setLineDash([]);
             ctx.beginPath();
@@ -495,6 +546,58 @@ function drawBoard() {
         }
         ctx.restore();
       }
+    }
+  }
+
+  // 1c. Deductive Logical Hint Overlay
+  if (activeGame.activeHint && !solutionRevealed) {
+    const ah = activeGame.activeHint;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+    needsNextFrame = true;
+    if (Array.isArray(ah.highlightCells) && ah.highlightCells.length > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(6, 182, 212, ${0.12 + pulse * 0.1})`;
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 2;
+      for (const [hr, hc] of ah.highlightCells) {
+        ctx.fillRect(pad + hc * cellSize + 2, pad + hr * cellSize + 2, cellSize - 4, cellSize - 4);
+        ctx.strokeRect(pad + hc * cellSize + 2, pad + hr * cellSize + 2, cellSize - 4, cellSize - 4);
+      }
+      ctx.restore();
+    }
+    if (Array.isArray(ah.targetEdges) && ah.targetEdges.length > 0) {
+      ctx.save();
+      for (const [et, er, ec, want] of ah.targetEdges) {
+        const cur = et === 'h' ? playerH[er][ec] : playerV[er][ec];
+        if (cur === want) continue;
+        const x1 = pad + ec * cellSize;
+        const y1 = pad + er * cellSize;
+        const x2 = et === 'h' ? x1 + cellSize : x1;
+        const y2 = et === 'v' ? y1 + cellSize : y1;
+        if (want === 1) {
+          ctx.strokeStyle = `rgba(6, 182, 212, ${0.65 + pulse * 0.3})`;
+          ctx.lineWidth = Math.max(4, cellSize * 0.13);
+          ctx.setLineDash([6, 4]);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        } else if (want === 2) {
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2;
+          const sz = Math.max(4.5, cellSize * 0.12);
+          ctx.strokeStyle = `rgba(6, 182, 212, ${0.7 + pulse * 0.25})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(mx - sz, my - sz);
+          ctx.lineTo(mx + sz, my + sz);
+          ctx.moveTo(mx + sz, my - sz);
+          ctx.lineTo(mx - sz, my + sz);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
   }
 
@@ -636,10 +739,26 @@ function drawBoard() {
           drawY2 = my + (y2 - my) * shrink;
         }
 
+        const activeLineFx = saveData.cosmetics?.activeLineFx || 'classic';
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = lineWidth * widthMult;
 
-        if (isNeon && !isWrongHighlight && !isPrematureEdge) {
+        if (!isWrongHighlight && !isPrematureEdge && !isDraftNew) {
+          if (activeLineFx === 'neon_pulse') {
+            ctx.shadowColor = strokeColor;
+            ctx.shadowBlur = isNeon ? 16 : 10;
+            ctx.lineWidth = lineWidth * widthMult * 1.08;
+          } else if (activeLineFx === 'ink_brush') {
+            ctx.lineWidth = lineWidth * widthMult * 1.24;
+            ctx.globalAlpha = isFadeOut ? Math.max(0, 1 - t) : 0.9;
+          } else if (activeLineFx === 'stardust') {
+            ctx.shadowColor = '#fbbf24';
+            ctx.shadowBlur = 9;
+          } else if (isNeon) {
+            ctx.shadowColor = strokeColor;
+            ctx.shadowBlur = 10;
+          }
+        } else if (isNeon && !isWrongHighlight && !isPrematureEdge) {
           ctx.shadowColor = strokeColor;
           ctx.shadowBlur = 10;
         }
@@ -648,6 +767,14 @@ function drawBoard() {
         ctx.moveTo(drawX1, drawY1);
         ctx.lineTo(drawX2, drawY2);
         ctx.stroke();
+
+        if (activeLineFx === 'stardust' && !isWrongHighlight && !isPrematureEdge && !isDraftNew && !isFadeOut) {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(mx, my, Math.max(1.8, lineWidth * 0.36), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     } else if (renderState === 2) {
@@ -734,6 +861,39 @@ function drawBoard() {
     ctx.beginPath();
     ctx.arc(pad + bv.c * cellSize, pad + bv.r * cellSize, dotRadius * 2.8, 0, Math.PI * 2);
     ctx.stroke();
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // 6b. Anti-Occlusion Floating Touch Preview Pill for small cells
+  if (
+    activeTouchPoint &&
+    activePressEdge &&
+    !solutionRevealed &&
+    !isPinching &&
+    !isPanToolActive &&
+    metrics.cellSize * boardView.scale < 36
+  ) {
+    const curVal = getEdgeValue(activePressEdge);
+    const label = toolMode === 'cross'
+      ? (curVal === 2 ? '清除' : '打叉')
+      : (toolMode === 'cycle' ? '切換' : (curVal === 1 ? '清除' : '畫線'));
+    const pillX = Math.max(34, Math.min(width - 34, activeTouchPoint.sx));
+    const pillY = Math.max(20, activeTouchPoint.sy - 44);
+    ctx.save();
+    ctx.fillStyle = isNeon ? 'rgba(12, 24, 41, 0.94)' : 'rgba(22, 25, 34, 0.9)';
+    const pw = 52;
+    const ph = 24;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(pillX - pw / 2, pillY - ph / 2, pw, ph, 12);
+    else ctx.rect(pillX - pw / 2, pillY - ph / 2, pw, ph);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 11px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, pillX, pillY + 0.5);
+    ctx.restore();
   }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -961,8 +1121,10 @@ function applySmartAssistClueCell(r, c) {
   if (typeof spawnCellGlowRipple === 'function') spawnCellGlowRipple(r, c, 1);
   updateMyMultiplayerProgress();
   checkTutorialStepAutoAdvance();
+  if (typeof checkActiveHintAutoClear === 'function') checkActiveHintAutoClear();
   evaluateAfterMove(true);
   if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   scheduleDrawBoard();
 }
 
@@ -982,6 +1144,30 @@ function computeNextEdgeState(edge, button = 0) {
   return curVal === 1 ? 0 : 1;
 }
 
+function findCellAtBoardPoint(bx, by) {
+  if (!activeGame) return null;
+  const { pad, cellSize } = metrics;
+  const c = Math.floor((bx - pad) / cellSize);
+  const r = Math.floor((by - pad) / cellSize);
+  if (r < 0 || r >= activeGame.rows || c < 0 || c >= activeGame.cols) return null;
+  return { r, c };
+}
+
+function commitCellShade(r, c, targetVal, withUndo = true) {
+  if (!activeGame) return;
+  if (!Array.isArray(activeGame.cellShading)) {
+    activeGame.cellShading = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols).fill(0));
+  }
+  if (activeGame.cellShading[r][c] === targetVal) return;
+  if (withUndo) pushUndoSnapshot();
+  activeGame.cellShading[r][c] = targetVal;
+  triggerHaptic(6);
+  playSfx('cross');
+  if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
+  scheduleDrawBoard();
+}
+
 function commitSingleEdge(edge, targetVal, withUndo = true) {
   if (!activeGame || isEdgeLocked(edge)) return false;
   const prev = getEdgeValue(edge);
@@ -993,8 +1179,10 @@ function commitSingleEdge(edge, targetVal, withUndo = true) {
   playSfx(targetVal === 1 ? 'draw' : (targetVal === 2 ? 'cross' : 'erase'));
   updateMyMultiplayerProgress();
   checkTutorialStepAutoAdvance();
+  if (typeof checkActiveHintAutoClear === 'function') checkActiveHintAutoClear();
   evaluateAfterMove(true);
   if (typeof saveDailyInProgress === 'function') saveDailyInProgress();
+  if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
   scheduleDrawBoard();
   return true;
 }
@@ -1069,7 +1257,39 @@ canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
   } catch (_) {}
 
+  if (e.pointerType === 'touch') {
+    activeTouchPoint = { sx, sy };
+  }
+
+  // 1-Finger Pan mode when zoomed in
+  if (isPanToolActive && boardView.scale > 1.02) {
+    panDragState = {
+      pointerId: e.pointerId,
+      startSx: sx,
+      startSy: sy,
+      fromTx: boardView.tx,
+      fromTy: boardView.ty
+    };
+    return;
+  }
+
   const { x: bx, y: by } = canvasToBoard(sx, sy);
+
+  // Cell Shading painting mode (bypasses smart-assist clue auto-cross & edge snap)
+  if (toolMode === 'shade' && e.button !== 2) {
+    const cell = findCellAtBoardPoint(bx, by);
+    if (cell) {
+      if (!Array.isArray(activeGame.cellShading)) {
+        activeGame.cellShading = Array.from({ length: activeGame.rows }, () => Array(activeGame.cols).fill(0));
+      }
+      const cur = activeGame.cellShading[cell.r][cell.c] || 0;
+      shadeTargetState = (cur + 1) % 3;
+      lastShadeCellKey = `${cell.r},${cell.c}`;
+      isDragging = true;
+      commitCellShade(cell.r, cell.c, shadeTargetState, true);
+    }
+    return;
+  }
 
   // Smart assist clue cell tap detection (committed on clean pointerup so pinch never misfires)
   if (e.button !== 2) {
@@ -1093,7 +1313,7 @@ canvas.addEventListener('pointerdown', e => {
 
   if (isEdgeLocked(edge)) {
     triggerHaptic(18);
-    showToast('🔒 此為道具鎖定的確定標記，無法再更改！');
+    showToast('此為道具鎖定的確定標記，無法再更改');
     return;
   }
 
@@ -1144,6 +1364,9 @@ canvas.addEventListener('pointermove', e => {
   if (activePointers.has(e.pointerId)) {
     activePointers.set(e.pointerId, { sx, sy, pointerType: e.pointerType });
   }
+  if (e.pointerType === 'touch') {
+    activeTouchPoint = { sx, sy };
+  }
 
   // Handle two-finger pinch-to-zoom and drag pan
   if (isPinching && activePointers.size >= 2 && pinchStart) {
@@ -1161,6 +1384,28 @@ canvas.addEventListener('pointermove', e => {
     boardView.ty = curMidY - cy0 - (pinchStart.anchor.y - metrics.boardHeight / 2) * newScale;
     clampBoardView();
     scheduleDrawBoard();
+    return;
+  }
+
+  // Handle 1-finger pan mode drag
+  if (panDragState && panDragState.pointerId === e.pointerId) {
+    boardView.tx = panDragState.fromTx + (sx - panDragState.startSx);
+    boardView.ty = panDragState.fromTy + (sy - panDragState.startSy);
+    clampBoardView();
+    scheduleDrawBoard();
+    return;
+  }
+
+  if (toolMode === 'shade' && isDragging) {
+    const { x: bx, y: by } = canvasToBoard(sx, sy);
+    const cell = findCellAtBoardPoint(bx, by);
+    if (cell) {
+      const ck = `${cell.r},${cell.c}`;
+      if (ck !== lastShadeCellKey) {
+        lastShadeCellKey = ck;
+        commitCellShade(cell.r, cell.c, shadeTargetState, false);
+      }
+    }
     return;
   }
 
@@ -1195,6 +1440,13 @@ canvas.addEventListener('pointermove', e => {
       }
       return;
     }
+    if (toolMode === 'shade' || isPanToolActive) {
+      if (hoverEdge) {
+        hoverEdge = null;
+        scheduleDrawBoard();
+      }
+      return;
+    }
     const h = findNearestEdge(bx, by, false);
     const prevKey = hoverEdge ? `${hoverEdge.type}:${hoverEdge.r},${hoverEdge.c}` : '';
     const newKey = h ? `${h.type}:${h.r},${h.c}` : '';
@@ -1222,6 +1474,9 @@ canvas.addEventListener('pointermove', e => {
 
 canvas.addEventListener('pointerup', e => {
   activePointers.delete(e.pointerId);
+  if (panDragState && panDragState.pointerId === e.pointerId) {
+    panDragState = null;
+  }
 
   if (isPinching) {
     if (activePointers.size < 2) {
@@ -1230,6 +1485,7 @@ canvas.addEventListener('pointerup', e => {
     }
     if (activePointers.size === 0) {
       pinchCooldown = false;
+      activeTouchPoint = null;
     }
     return;
   }
@@ -1247,9 +1503,11 @@ canvas.addEventListener('pointerup', e => {
 
   isDragging = false;
   lastDraggedEdgeKey = null;
+  lastShadeCellKey = null;
   activePressEdge = null;
   if (activePointers.size === 0) {
     pinchCooldown = false;
+    activeTouchPoint = null;
   }
   scheduleDrawBoard();
 });
@@ -1258,8 +1516,11 @@ canvas.addEventListener('pointercancel', e => {
   activePointers.delete(e.pointerId);
   cancelPendingPress();
   isDragging = false;
+  panDragState = null;
   lastDraggedEdgeKey = null;
+  lastShadeCellKey = null;
   activePressEdge = null;
+  activeTouchPoint = null;
   hoverEdge = null;
   if (activePointers.size < 2) {
     isPinching = false;

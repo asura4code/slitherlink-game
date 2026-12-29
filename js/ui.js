@@ -373,12 +373,28 @@ function renderBoardSettingsUI() {
     toggleAutoCrossZero: assist.autoCrossZero,
     toggleAutoCrossSatisfied: assist.autoCrossSatisfied,
     toggleShowBranchHint: assist.showBranchHint,
-    toggleShowLooseEnds: assist.showLooseEnds
+    toggleShowLooseEnds: assist.showLooseEnds,
+    toggleEnableCellShading: assist.enableCellShading
   };
   Object.entries(toggleMap).forEach(([id, val]) => {
     const el = document.getElementById(id);
     if (el) el.checked = Boolean(val);
   });
+}
+
+function syncShadeModeButtonVisibility() {
+  const showShade = Boolean(getBoardAssist().enableCellShading);
+  ['modeShadeBtn', 'mpModeShadeBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = showShade ? 'flex' : 'none';
+  });
+  ['soloModeSwitch', 'mpModeSwitch'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('cols-4', showShade);
+  });
+  if (!showShade && typeof toolMode !== 'undefined' && toolMode === 'shade' && typeof setToolMode === 'function') {
+    setToolMode('line', false);
+  }
 }
 
 function openBoardSettingsModal() {
@@ -400,13 +416,15 @@ function toggleBoardAssistOption(key, checked) {
     'autoCrossSatisfied',
     'longPressCross',
     'showBranchHint',
-    'showLooseEnds'
+    'showLooseEnds',
+    'enableCellShading'
   ]);
   if (!validKeys.has(key)) return;
   const assist = getBoardAssist();
   assist[key] = Boolean(checked);
   saveData.boardAssist = assist;
   persistSave();
+  if (key === 'enableCellShading') syncShadeModeButtonVisibility();
   playSfx('click');
   triggerHaptic(6);
   if (typeof activeGame !== 'undefined' && activeGame && typeof scheduleDrawBoard === 'function') {
@@ -417,56 +435,14 @@ function toggleBoardAssistOption(key, checked) {
 function renderArenaDifficultyBar(cfg) {
   const bar = document.getElementById('arenaDiffBar');
   if (!bar) return;
-
-  const evalRes = (typeof cfg.starRating === 'number' && typeof cfg.difficultyScore === 'number')
-    ? cfg
-    : evaluatePuzzleDifficulty(cfg.rows, cfg.cols, {
-        clueDensity: cfg.clueDensity,
-        bifurcationDepth: cfg.bifurcationDepth
-      });
-
-  const sr = Math.max(0, Math.min(5, evalRes.starRating));
-  const filledStr = '★'.repeat(sr);
-  const emptyStr = '☆'.repeat(5 - sr);
-  const zoomChip = (cfg.rows >= 10 || cfg.cols >= 10)
-    ? `<span class="diff-detail-chip">雙指縮放</span>`
-    : '';
-
-  if (cfg.mode === 'tutorial' && cfg.tutorialObj) {
-    bar.innerHTML = `
-      <div class="arena-diff-left">
-        <span style="font-weight:700; color:var(--primary); display:inline-flex; align-items:center; gap:5px;">
-          ${uiIcon('graduation', 15)} 新手教學任務
-        </span>
-      </div>
-      <div>
-        <span class="diff-reward-chip tabular-num">任務獎勵 +${cfg.tutorialObj.reward} ${COIN_SVG}</span>
-      </div>
-    `;
-    return;
-  }
-
-  const rightHtml = cfg.mode === 'standard'
-    ? `<span class="diff-reward-chip tabular-num">通關獎勵 +${cfg.baseRewardCoins} ${COIN_SVG}</span>`
-    : `<span class="diff-detail-chip tabular-num">限時 ${formatSeconds(cfg.finalTimeSec)}</span>`;
-
-  bar.innerHTML = `
-    <div class="arena-diff-left">
-      <span style="font-weight:700; color:var(--text-muted);">難度提示</span>
-      <span class="star-rating-stars" title="難度星等 ${sr} / 5 顆星">
-        <span class="stars-filled">${filledStr}</span><span class="stars-empty">${emptyStr}</span>
-      </span>
-      ${zoomChip}
-    </div>
-    <div>${rightHtml}</div>
-  `;
+  bar.style.display = 'none';
 }
 
 function renderTutorialStepGuide() {
   const hintStrip = document.getElementById('tutorialHintStrip');
   if (!hintStrip) return;
   const info = getCurrentTutorialStep();
-  if (!activeGame || activeGame.mode !== 'tutorial' || !info) {
+  if (!activeGame || (activeGame.mode !== 'tutorial' && activeGame.mode !== 'onboarding') || !info) {
     hintStrip.style.display = 'none';
     return;
   }
@@ -477,20 +453,20 @@ function renderTutorialStepGuide() {
   hintStrip.style.display = 'block';
   hintStrip.innerHTML = `
     <div class="tut-guide-top">
-      <div style="display:flex; align-items:center; gap:6px;">
-        <span class="tut-step-badge tabular-num">步驟 ${idx + 1} / ${total}</span>
-        <strong style="font-size:0.84rem;">${escapeHtml(step.title)}</strong>
+      <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+        <span class="tut-step-badge tabular-num">${idx + 1}/${total}</span>
+        <strong style="font-size:0.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(step.title)}</strong>
       </div>
       <div class="tut-step-nav">
-        <button onclick="setTutorialStep(${idx - 1})" ${idx === 0 ? 'disabled' : ''}>上一步</button>
-        <button onclick="setTutorialStep(${idx + 1})" ${idx >= total - 1 ? 'disabled' : ''}>下一步</button>
+        <button onclick="setTutorialStep(${idx - 1})" ${idx === 0 ? 'disabled' : ''}>‹</button>
+        <button onclick="setTutorialStep(${idx + 1})" ${idx >= total - 1 ? 'disabled' : ''}>›</button>
       </div>
     </div>
-    <div class="tut-guide-text">${escapeHtml(step.text)}</div>
-    <div class="tut-guide-progress">
+    <div class="tut-guide-text" style="font-size:0.77rem;">${escapeHtml(step.text)}</div>
+    <div class="tut-guide-progress" style="font-size:0.7rem;">
       ${isStepDone
         ? '本步驟目標已完成'
-        : `目前進度：已完成 ${prog.done} / ${prog.total} 條目標邊（橘色虛線 / ✕ 為引導位置）`}
+        : `進度 ${prog.done}/${prog.total}（橘色虛線 / ✕ 為引導位置）`}
     </div>
   `;
 }
@@ -957,58 +933,78 @@ function renderTutorialCardItems(list) {
           </div>
           <div style="font-size:0.76rem; color:var(--text-muted); line-height:1.42;">${tut.desc}</div>
         </div>
-        <button class="${isDone ? 'btn-replay' : 'btn-primary'}" style="padding:7px 10px; font-size:0.8rem;" onclick="startTutorial('${tut.id}')">
+        <button class="${isDone ? 'btn-replay' : 'btn-primary'}" style="padding:7px 10px; font-size:0.8rem;" onclick="closeModal('academyModal'); startTutorial('${tut.id}')">
           ${isDone
             ? `${uiIcon('refresh', 13)}<span>再次練習</span>`
-            : `<span>開始任務 (+${tut.reward} ${COIN_SVG})</span>`}
+            : `<span>開始 (+${tut.reward} ${COIN_SVG})</span>`}
         </button>
       </div>
     `;
   }).join('');
 }
 
-function renderLobbyView() {
-  updateHeroQuickCardUI();
-  updateLobbyDailyCardUI();
-
-  const lobbyView = document.getElementById('view-lobby');
-  const tutCard = document.getElementById('tutorialCard');
-  const infiniteSection = document.getElementById('infiniteChallengeSection');
-  const allTutorialsDone = TUTORIAL_PUZZLES.every(t => saveData.tutorialCompleted.includes(t.id));
-
-  tutCard.style.display = 'block';
-  if (allTutorialsDone) {
-    lobbyView.appendChild(tutCard);
-  } else {
-    lobbyView.insertBefore(tutCard, infiniteSection);
-  }
-
+function renderAcademyContent() {
   const doneCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
   const pct = Math.round((doneCount / TUTORIAL_PUZZLES.length) * 100);
-  document.getElementById('tutProgressLabel').textContent = `${doneCount} / ${TUTORIAL_PUZZLES.length} 完成`;
+  const labelEl = document.getElementById('tutProgressLabel');
+  if (labelEl) labelEl.textContent = `${doneCount} / ${TUTORIAL_PUZZLES.length} 完成`;
   const progBar = document.getElementById('tutProgressBar');
   if (progBar) progBar.style.width = `${pct}%`;
 
-  const controlTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'controls');
-  const advancedTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'advanced');
-  document.getElementById('tutorialList').style.display = 'block';
-  document.getElementById('tutorialList').innerHTML = `
-    <div class="tut-subsection-header" style="margin-top:0;">
-      <span>基礎操作</span>
-      <span class="tut-subsection-sub">快速了解畫線與標記</span>
-    </div>
-    <div class="tutorial-list">
-      ${renderTutorialCardItems(controlTasks)}
-    </div>
-    <div class="tut-subsection-header">
-      <span>進階技巧</span>
-      <span class="tut-subsection-sub">經典定式與防小圈</span>
-    </div>
-    <div class="tutorial-list">
-      ${renderTutorialCardItems(advancedTasks)}
-    </div>
-  `;
-  applyTutorialCollapseState();
+  const listEl = document.getElementById('tutorialList');
+  if (listEl) {
+    const controlTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'controls');
+    const advancedTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'advanced');
+    listEl.style.display = 'block';
+    listEl.innerHTML = `
+      <div class="tut-subsection-header" style="margin-top:0;">
+        <span>基礎操作</span>
+        <span class="tut-subsection-sub">滑動・點 0・長按與縮放</span>
+      </div>
+      <div class="tutorial-list">
+        ${renderTutorialCardItems(controlTasks)}
+      </div>
+      <div class="tut-subsection-header">
+        <span>經典定式</span>
+        <span class="tut-subsection-sub">角落・相鄰・防小圈</span>
+      </div>
+      <div class="tutorial-list">
+        ${renderTutorialCardItems(advancedTasks)}
+      </div>
+    `;
+  }
+}
+
+function openAcademyModal() {
+  renderAcademyContent();
+  document.getElementById('academyModal')?.classList.add('active');
+}
+
+function updateLobbySpecialModesUI() {
+  const doneCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
+  const acChip = document.getElementById('lobbyAcademyChip');
+  if (acChip) acChip.textContent = `${doneCount} / ${TUTORIAL_PUZZLES.length} 精通`;
+
+  const twChip = document.getElementById('lobbyTowerChip');
+  const twSub = document.getElementById('lobbyTowerSub');
+  const run = saveData.towerRun;
+  if (twChip) {
+    twChip.textContent = (run && run.hearts > 0)
+      ? `續爬 F${run.currentFloor}`
+      : `最高 ${saveData.towerBestFloor || 0} 層`;
+  }
+  if (twSub) {
+    twSub.textContent = (run && run.hearts > 0)
+      ? `進行中・剩餘 ${run.hearts} 顆愛心`
+      : '3 顆愛心生存闖關・每 5 層回血';
+  }
+}
+
+function renderLobbyView() {
+  updateHeroQuickCardUI();
+  updateLobbyDailyCardUI();
+  updateLobbySpecialModesUI();
+  renderAcademyContent();
 
   document.getElementById('difficultyGrid').innerHTML = Object.values(DIFFICULTY_CONFIG).map(cfg => {
     const st = saveData.stats[cfg.key];
@@ -1630,6 +1626,11 @@ async function bootstrapApp() {
     }
   });
   await handleUrlDeepLinks();
+  const params = new URLSearchParams(window.location.search);
+  const hasDeepLink = Boolean(params.get('room') || params.get('mode') || params.get('challenge'));
+  if (!saveData.onboardingDone && !hasDeepLink && !activeGame) {
+    startOnboardingIcebreaker();
+  }
   setInterval(() => {
     const dailyView = document.getElementById('view-daily');
     if (dailyView && dailyView.classList.contains('active')) {
