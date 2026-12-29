@@ -188,10 +188,10 @@
                 <path d="m2 9.5 10-5 10 5-10 5-10-5Z"/><path d="M6 11.5v4.5c0 1.8 2.7 3 6 3s6-1.2 6-3v-4.5"/>
               </svg>
             </span>
-            <span class="special-mode-chip tabular-num" id="lobbyAcademyChip">0 / 6 精通</span>
+            <span class="special-mode-chip tabular-num" id="lobbyAcademyChip">0 / 8 精通</span>
           </div>
           <div class="special-mode-title">技巧學院</div>
-          <div class="special-mode-sub">現代手勢與 5 大經典定式</div>
+          <div class="special-mode-sub">現代手勢・基本功與四大定式</div>
         </button>
       </div>
 
@@ -861,7 +861,7 @@
       </div>
 
       <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px; line-height:1.5;">
-        切換下方「畫線模式」或「標記叉叉」，點擊或滑動點與點之間的格線即可快速連線或打叉排除。
+        底部可切換「畫線 / 叉叉 / 循環」模式；點擊「0」或已滿足數字中心可一鍵自動補叉，手機長按 0.2 秒（電腦滑鼠右鍵）亦可直接打叉。
       </div>
 
       <button class="btn-primary" style="width:100%;" onclick="closeModal('rulesModal')">我知道了，繼續解題</button>
@@ -1155,25 +1155,33 @@
     </div>
   </div>
 
-  <!-- Technique Academy Sheet (Moved out of Lobby for clean home screen) -->
-  <div class="modal-backdrop" id="academyModal">
-    <div class="modal-box">
-      <div class="sheet-handle" aria-hidden="true"><span></span></div>
-      <div class="sheet-header">
-        <h3 class="sheet-title">技巧學院</h3>
-        <span class="tut-progress-pill tabular-num" id="tutProgressLabel">0 / 6 完成</span>
+  <!-- Technique Academy Sheet (Single-scroll flex layout with tabs & cheat sheet) -->
+  <div class="modal-backdrop" id="academyModal" data-handle-drag-only="true">
+    <div class="modal-box academy-modal-box">
+      <div class="academy-sheet-header">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
+        <div class="sheet-header">
+          <div class="academy-title-group">
+            <h3 class="sheet-title">技巧學院</h3>
+            <span class="tut-progress-pill tabular-num" id="tutProgressLabel">0 / 8 完成</span>
+          </div>
+          <button class="win-ctrl-btn" onclick="closeModal('academyModal')" title="關閉" aria-label="關閉">×</button>
+        </div>
+        <div class="tut-mini-track" style="margin-top:6px;"><div class="tut-mini-fill" id="tutProgressBar" style="width:0%"></div></div>
+        <div class="academy-filter-tabs" id="academyFilterTabs" role="tablist" aria-label="課程分類">
+          <button type="button" class="academy-tab-btn active" data-tab="all" role="tab" aria-selected="true" onclick="selectAcademyTab('all')">全部</button>
+          <button type="button" class="academy-tab-btn" data-tab="controls" role="tab" aria-selected="false" onclick="selectAcademyTab('controls')">操作手勢</button>
+          <button type="button" class="academy-tab-btn" data-tab="basics" role="tab" aria-selected="false" onclick="selectAcademyTab('basics')">基本功</button>
+          <button type="button" class="academy-tab-btn" data-tab="patterns" role="tab" aria-selected="false" onclick="selectAcademyTab('patterns')">經典定式</button>
+          <button type="button" class="academy-tab-btn" data-tab="cheatsheet" role="tab" aria-selected="false" onclick="selectAcademyTab('cheatsheet')">速查卡</button>
+        </div>
       </div>
-      <div class="tut-mini-track" style="margin-bottom:10px;"><div class="tut-mini-fill" id="tutProgressBar" style="width:0%"></div></div>
-      <button type="button" class="btn-outline" style="width:100%; margin-bottom:12px;" onclick="closeModal('academyModal'); startOnboardingIcebreaker();">
-        <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m7 4.5 12 7.5-12 7.5v-15Z"/>
-        </svg>
-        <span>重溫 30 秒互動新手導覽</span>
-      </button>
-      <div class="academy-scroll-body">
-        <div class="tutorial-list" id="tutorialList"></div>
+      <div class="academy-scroll-body" id="academyScrollBody">
+        <div id="tutorialList"></div>
       </div>
-      <button class="btn-primary" style="width:100%; margin-top:12px;" onclick="closeModal('academyModal')">關閉學院</button>
+      <div class="academy-sheet-footer" id="academySheetFooter">
+        <button class="btn-primary" style="width:100%;" onclick="closeModal('academyModal')">關閉學院</button>
+      </div>
     </div>
   </div>
 

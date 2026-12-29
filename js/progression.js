@@ -31,7 +31,7 @@ const WEEKLY_PASS_TIERS = [
 const ACHIEVEMENTS_CATALOG = [
   // 入門里程碑
   { id: 'first_loop', category: '入門里程碑', name: '初次閉環', shortLabel: '初閉', desc: '完成 30 秒互動新手引導或首個圍籬迴圈', icon: 'sparkles' },
-  { id: 'academy_grad', category: '入門里程碑', name: '學院畢業', shortLabel: '學院', desc: '完成技巧學院全部 6 項練習關卡', icon: 'graduation' },
+  { id: 'academy_grad', category: '入門里程碑', name: '學院畢業', shortLabel: '學院', desc: '完成技巧學院全部課程', icon: 'graduation' },
   { id: 'cleared_10', category: '入門里程碑', name: '破關新星', shortLabel: '十題', desc: '單機累計通關 10 題', icon: 'check-circle' },
   { id: 'cleared_50', category: '入門里程碑', name: '邏輯工匠', shortLabel: '五十', desc: '單機累計通關 50 題', icon: 'award' },
   // 每日與連勝
@@ -233,7 +233,7 @@ function evaluateAchievements() {
   const bestTower = Number(saveData.towerBestFloor || 0);
 
   if (saveData.onboardingDone || totalCleared >= 1) unlockAchievement('first_loop');
-  if (doneTutCount >= 6) unlockAchievement('academy_grad');
+  if (typeof TUTORIAL_PUZZLES !== 'undefined' && TUTORIAL_PUZZLES.length > 0 && doneTutCount >= TUTORIAL_PUZZLES.length) unlockAchievement('academy_grad');
   if (totalCleared >= 10) unlockAchievement('cleared_10');
   if (totalCleared >= 50) unlockAchievement('cleared_50');
 
