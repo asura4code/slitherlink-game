@@ -2308,7 +2308,7 @@ body.in-arena .toast {
   line-height: 1.35;
 }
 /* Single-scroll Flex Architecture for Technique Academy Sheet */
-#academyModal .modal-box.academy-modal-box {
+.modal-box.academy-modal-box {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2321,6 +2321,14 @@ body.in-arena .toast {
   padding: 8px 18px 10px 18px;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-card);
+}
+
+#rulesTabSegment {
+  margin-top: 8px;
+}
+
+#rulesTabPanelRules .rules-intro {
+  margin-top: 0;
 }
 
 .academy-title-group {
@@ -2607,7 +2615,7 @@ body.in-arena .toast {
 }
 
 @media (min-width: 768px) {
-  #academyModal .modal-box.academy-modal-box {
+  .modal-box.academy-modal-box {
     max-width: 620px;
     max-height: 85dvh;
   }
@@ -2623,7 +2631,7 @@ body.in-arena .toast {
 }
 
 @media (orientation: landscape) and (max-height: 540px) {
-  #academyModal .modal-box.academy-modal-box {
+  .modal-box.academy-modal-box {
     max-height: 94dvh;
   }
   .academy-sheet-header {

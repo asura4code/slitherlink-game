@@ -554,8 +554,35 @@ function renderDailyTournamentView() {
   );
 }
 
-function openRulesModal() {
+let selectedRulesTab = 'rules';
+
+function selectRulesTab(tabKey) {
+  selectedRulesTab = tabKey === 'cheatsheet' ? 'cheatsheet' : 'rules';
+  document.querySelectorAll('#rulesTabSegment [data-tab]').forEach(btn => {
+    const isActive = btn.dataset.tab === selectedRulesTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+  const rulesPanel = document.getElementById('rulesTabPanelRules');
+  const cheatPanel = document.getElementById('rulesTabPanelCheatsheet');
+  if (rulesPanel) rulesPanel.style.display = selectedRulesTab === 'rules' ? 'block' : 'none';
+  if (cheatPanel) {
+    if (selectedRulesTab === 'cheatsheet') {
+      cheatPanel.innerHTML = renderAcademyCheatsheetHtml();
+      cheatPanel.style.display = 'block';
+    } else {
+      cheatPanel.style.display = 'none';
+    }
+  }
+  const scrollBody = document.getElementById('rulesScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
+}
+
+function openRulesModal(initialTab = 'rules') {
+  selectRulesTab(initialTab === 'cheatsheet' ? 'cheatsheet' : 'rules');
   document.getElementById('rulesModal').classList.add('active');
+  const scrollBody = document.getElementById('rulesScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
 }
 
 function renderBoardSettingsUI() {
@@ -2261,7 +2288,7 @@ function initBottomSheets() {
         handleDragOnly &&
         fixedHeader &&
         (target === fixedHeader || fixedHeader.contains(target)) &&
-        !target.closest('button, .academy-filter-tabs, input, select, textarea')
+        !target.closest('button, .academy-filter-tabs, .settings-segment, input, select, textarea')
       );
       if (handleDragOnly) {
         if (!fromHandle && !fromFixedHeader) return false;
