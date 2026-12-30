@@ -554,8 +554,35 @@ function renderDailyTournamentView() {
   );
 }
 
-function openRulesModal() {
+let selectedRulesTab = 'rules';
+
+function selectRulesTab(tabKey) {
+  selectedRulesTab = tabKey === 'cheatsheet' ? 'cheatsheet' : 'rules';
+  document.querySelectorAll('#rulesTabSegment [data-tab]').forEach(btn => {
+    const isActive = btn.dataset.tab === selectedRulesTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+  const rulesPanel = document.getElementById('rulesTabPanelRules');
+  const cheatPanel = document.getElementById('rulesTabPanelCheatsheet');
+  if (rulesPanel) rulesPanel.style.display = selectedRulesTab === 'rules' ? 'block' : 'none';
+  if (cheatPanel) {
+    if (selectedRulesTab === 'cheatsheet') {
+      cheatPanel.innerHTML = renderAcademyCheatsheetHtml();
+      cheatPanel.style.display = 'block';
+    } else {
+      cheatPanel.style.display = 'none';
+    }
+  }
+  const scrollBody = document.getElementById('rulesScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
+}
+
+function openRulesModal(initialTab = 'rules') {
+  selectRulesTab(initialTab === 'cheatsheet' ? 'cheatsheet' : 'rules');
   document.getElementById('rulesModal').classList.add('active');
+  const scrollBody = document.getElementById('rulesScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
 }
 
 function renderBoardSettingsUI() {
@@ -647,24 +674,63 @@ function renderTutorialStepGuide() {
   const prog = getTutorialStepProgress(step);
   const isStepDone = prog.total > 0 && prog.done === prog.total;
 
+  const isTouch = typeof isTouchDevice === 'function' ? isTouchDevice() : false;
+  const stepText = isTouch
+    ? (step.touchText || step.text || '')
+    : (step.desktopText || step.text || '');
+
+  const actionMeta = step.actionType === 'tap_auto_cross'
+    ? { label: '點數字中心', cls: 'is-tap' }
+    : (step.actionType === 'cross'
+      ? { label: '標記叉叉', cls: 'is-cross' }
+      : { label: '滑動畫線', cls: 'is-draw' });
+
+  let remLines = 0;
+  let remCrosses = 0;
+  if (Array.isArray(step.targetEdges)) {
+    for (const [et, er, ec, want] of step.targetEdges) {
+      const cur = et === 'h' ? activeGame.playerH[er][ec] : activeGame.playerV[er][ec];
+      if (cur !== want) {
+        if (want === 1) remLines++;
+        else if (want === 2) remCrosses++;
+      }
+    }
+  }
+
+  let progressText = '';
+  if (isStepDone) {
+    progressText = '本步驟目標已完成';
+  } else if (step.actionType === 'tap_auto_cross') {
+    progressText = `進度 ${prog.done}/${prog.total}・點擊發光圓環中的數字中心一鍵補叉`;
+  } else {
+    const parts = [];
+    if (remLines > 0) parts.push(`${remLines} 條實線`);
+    if (remCrosses > 0) parts.push(`${remCrosses} 個叉叉`);
+    progressText = parts.length > 0
+      ? `進度 ${prog.done}/${prog.total}・還差 ${parts.join('、')}`
+      : `進度 ${prog.done}/${prog.total}（橘色虛線 / ✕ 為引導位置）`;
+  }
+
+  const tipHtml = step.tip
+    ? `<div class="tut-guide-tip">口訣：${escapeHtml(step.tip)}</div>`
+    : '';
+
   hintStrip.style.display = 'block';
   hintStrip.innerHTML = `
     <div class="tut-guide-top">
-      <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+      <div class="tut-guide-title-wrap">
         <span class="tut-step-badge tabular-num">${idx + 1}/${total}</span>
-        <strong style="font-size:0.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(step.title)}</strong>
+        <span class="tut-action-pill ${actionMeta.cls}">${actionMeta.label}</span>
+        <strong class="tut-guide-title">${escapeHtml(step.title)}</strong>
       </div>
       <div class="tut-step-nav">
-        <button onclick="setTutorialStep(${idx - 1})" ${idx === 0 ? 'disabled' : ''}>‹</button>
-        <button onclick="setTutorialStep(${idx + 1})" ${idx >= total - 1 ? 'disabled' : ''}>›</button>
+        <button type="button" onclick="setTutorialStep(${idx - 1})" ${idx === 0 ? 'disabled' : ''} aria-label="上一步">‹</button>
+        <button type="button" onclick="setTutorialStep(${idx + 1})" ${idx >= total - 1 ? 'disabled' : ''} aria-label="下一步">›</button>
       </div>
     </div>
-    <div class="tut-guide-text" style="font-size:0.77rem;">${escapeHtml(step.text)}</div>
-    <div class="tut-guide-progress" style="font-size:0.7rem;">
-      ${isStepDone
-        ? '本步驟目標已完成'
-        : `進度 ${prog.done}/${prog.total}（橘色虛線 / ✕ 為引導位置）`}
-    </div>
+    ${tipHtml}
+    <div class="tut-guide-text">${escapeHtml(stepText)}</div>
+    <div class="tut-guide-progress ${isStepDone ? 'is-done' : ''}">${progressText}</div>
   `;
 }
 
@@ -1126,26 +1192,194 @@ function applyTutorialCollapseState() {
   if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!shouldCollapse));
 }
 
-function renderTutorialCardItems(list) {
+let selectedAcademyTab = 'all';
+
+function selectAcademyTab(tabKey) {
+  const valid = new Set(['all', 'controls', 'basics', 'patterns', 'cheatsheet']);
+  selectedAcademyTab = valid.has(tabKey) ? tabKey : 'all';
+  document.querySelectorAll('#academyFilterTabs .academy-tab-btn').forEach(btn => {
+    const isActive = btn.dataset.tab === selectedAcademyTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+  renderAcademyContent();
+  const scrollBody = document.getElementById('academyScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
+}
+
+function renderTutorialCardItems(list, nextLessonId = null) {
   return list.map(tut => {
     const isDone = saveData.tutorialCompleted.includes(tut.id);
+    const isNext = !isDone && tut.id === nextLessonId;
+    const durationHtml = tut.duration
+      ? `<span class="tut-duration-chip">${uiIcon('clock', 11)}<span>${escapeHtml(tut.duration)}</span></span>`
+      : '';
+    const tagsHtml = Array.isArray(tut.tags)
+      ? tut.tags.map(tag => `<span class="tut-tag-chip">${escapeHtml(tag)}</span>`).join('')
+      : '';
     return `
-      <div class="tut-item ${isDone ? 'done' : ''}">
+      <div class="tut-item ${isDone ? 'done' : (isNext ? 'is-next' : '')}">
         <div>
-          <div class="tut-item-title">
-            ${uiIcon(isDone ? 'check' : 'book', 14)}
-            <span>${tut.title}</span>
+          <div class="tut-item-head">
+            <div class="tut-item-title">
+              ${uiIcon(isDone ? 'check' : 'book', 14)}
+              <span>${escapeHtml(tut.title)}</span>
+            </div>
+            ${isNext ? '<span class="tut-next-badge">推薦下一課</span>' : ''}
           </div>
-          <div style="font-size:0.76rem; color:var(--text-muted); line-height:1.42;">${tut.desc}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.42;">${escapeHtml(tut.desc)}</div>
+          ${(durationHtml || tagsHtml) ? `<div class="tut-meta-row">${durationHtml}${tagsHtml}</div>` : ''}
         </div>
-        <button class="${isDone ? 'btn-replay' : 'btn-primary'}" style="padding:7px 10px; font-size:0.8rem;" onclick="closeModal('academyModal'); startTutorial('${tut.id}')">
+        <button type="button" class="${isDone ? 'btn-replay' : 'btn-primary'}" style="padding:7px 10px; font-size:0.79rem; width:100%;" onclick="closeModal('academyModal'); startTutorial('${tut.id}')">
           ${isDone
             ? `${uiIcon('refresh', 13)}<span>再次練習</span>`
-            : `<span>開始 (+${tut.reward} ${COIN_SVG})</span>`}
+            : `<span>開始練習 (+${tut.reward} ${COIN_SVG})</span>`}
         </button>
       </div>
     `;
   }).join('');
+}
+
+function renderAcademyCheatsheetHtml() {
+  const isTouch = typeof isTouchDevice === 'function' ? isTouchDevice() : false;
+  const svgBase = (inner) => `
+    <svg viewBox="0 0 84 84" aria-hidden="true">
+      <g stroke="var(--board-grid)" stroke-width="1" stroke-dasharray="2,2">
+        <line x1="14" y1="14" x2="70" y2="14"/><line x1="14" y1="42" x2="70" y2="42"/><line x1="14" y1="70" x2="70" y2="70"/>
+        <line x1="14" y1="14" x2="14" y2="70"/><line x1="42" y1="14" x2="42" y2="70"/><line x1="70" y1="14" x2="70" y2="70"/>
+      </g>
+      ${inner}
+      <g fill="var(--board-dot)">
+        <circle cx="14" cy="14" r="2.2"/><circle cx="42" cy="14" r="2.2"/><circle cx="70" cy="14" r="2.2"/>
+        <circle cx="14" cy="42" r="2.2"/><circle cx="42" cy="42" r="2.2"/><circle cx="70" cy="42" r="2.2"/>
+        <circle cx="14" cy="70" r="2.2"/><circle cx="42" cy="70" r="2.2"/><circle cx="70" cy="70" r="2.2"/>
+      </g>
+    </svg>`;
+  const cross = (x, y) => `<g stroke="var(--danger)" stroke-width="2" stroke-linecap="round"><line x1="${x - 3.5}" y1="${y - 3.5}" x2="${x + 3.5}" y2="${y + 3.5}"/><line x1="${x + 3.5}" y1="${y - 3.5}" x2="${x - 3.5}" y2="${y + 3.5}"/></g>`;
+  const ln = (x1, y1, x2, y2, color = 'var(--board-line)') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="3.6" stroke-linecap="round"/>`;
+  const txt = (x, y, val, color = 'var(--board-clue)') => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="800" fill="${color}" font-family="Space Grotesk, sans-serif">${val}</text>`;
+
+  const cards = [
+    {
+      title: '數字 0 與已滿足自動補叉',
+      desc: '點「0」中心一鍵封鎖四邊；任何數字變綠已滿足時，點它中心自動把剩餘空白邊補叉。',
+      svg: svgBase(`
+        <circle cx="28" cy="28" r="10.5" fill="rgba(245,158,11,0.18)" stroke="var(--accent)" stroke-width="1.5"/>
+        ${txt(28, 28, '0')}
+        ${cross(28, 14)}${cross(28, 42)}${cross(14, 28)}${cross(42, 28)}
+        ${ln(42, 42, 70, 42)}${ln(42, 42, 42, 70)}${txt(56, 56, '2', 'var(--board-clue-done)')}
+        ${cross(56, 70)}${cross(70, 56)}
+      `)
+    },
+    {
+      title: '頂點三大鐵律',
+      desc: '① 交點已滿 2 線必叉其餘邊；② 單一出口線頭必延伸；③ 無來源且剩 1 條空白的死胡同必叉。',
+      svg: svgBase(`
+        ${ln(14, 14, 42, 14)}${ln(42, 14, 42, 42)}
+        ${cross(56, 14)}
+        <circle cx="42" cy="42" r="5" fill="none" stroke="var(--accent)" stroke-width="1.6"/>
+        ${cross(28, 42)}${cross(42, 56)}
+        ${ln(42, 42, 70, 42, 'var(--accent)')}
+      `)
+    },
+    {
+      title: '角落法則（角 1・2・3）',
+      desc: '角落「1」兩外牆必叉；角落「3」兩外牆必連；角落「2」外牆兩端延伸線必連。',
+      svg: svgBase(`
+        ${txt(28, 28, '3')}${ln(14, 14, 42, 14)}${ln(14, 14, 14, 42)}
+        ${txt(56, 28, '1')}${cross(56, 14)}${cross(70, 28)}
+        ${txt(28, 56, '2')}${ln(14, 42, 14, 14)}${ln(42, 70, 70, 70, 'var(--accent)')}
+      `)
+    },
+    {
+      title: '正交相鄰（0-3・3-3）',
+      desc: '0-3 相鄰：3 剩餘三邊全連。3-3 相鄰：共用邊與兩側平行外邊共 3 條必連。',
+      svg: svgBase(`
+        ${txt(28, 28, '0')}${cross(42, 28)}
+        ${txt(56, 28, '3')}${ln(42, 14, 70, 14)}${ln(70, 14, 70, 42)}${ln(42, 42, 70, 42)}
+        ${txt(28, 56, '3')}${txt(56, 56, '3')}${ln(14, 42, 14, 70)}${ln(42, 42, 42, 70)}${ln(70, 42, 70, 70)}
+      `)
+    },
+    {
+      title: '斜角 0-3 對角定式',
+      desc: '0 與 3 斜對角：共用交點被 0 封鎖兩邊，迫使 3 靠向 0 的近角兩邊必同時連線。',
+      svg: svgBase(`
+        ${txt(28, 28, '0')}${cross(28, 42)}${cross(42, 28)}
+        ${txt(56, 56, '3')}${ln(42, 42, 70, 42)}${ln(42, 42, 42, 70)}
+      `)
+    },
+    {
+      title: '斜角 3-3 對角定式',
+      desc: '兩顆 3 斜對角：各自離對方「最遠的兩條外角邊」全部必連（若缺任一邊會分岔）。',
+      svg: svgBase(`
+        ${txt(28, 28, '3')}${ln(14, 14, 42, 14)}${ln(14, 14, 14, 42)}
+        ${txt(56, 56, '3')}${ln(42, 70, 70, 70, 'var(--accent)')}${ln(70, 42, 70, 70, 'var(--accent)')}
+      `)
+    },
+    {
+      title: '防提早閉合小圈',
+      desc: '看到同色支線兩端快要連在一起、卻會丟下其他數字時，中間那條邊絕不能連，直接打 ✕！',
+      svg: svgBase(`
+        ${ln(14, 14, 42, 14)}${ln(14, 14, 14, 42)}${ln(42, 14, 42, 42)}
+        ${cross(28, 42)}
+        <path d="M14 42 V70 H70 V42" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="4,3" stroke-linecap="round"/>
+      `)
+    }
+  ];
+
+  return `
+    <div class="cheatsheet-section">
+      <div class="tut-subsection-header" style="margin-top:0;">
+        <span>最新操作手勢與輔助</span>
+        <span class="tut-subsection-sub">支援雙模式・縮放與試錯</span>
+      </div>
+      <div class="cheatsheet-key-list">
+        <div class="cheatsheet-key-card ${isTouch ? 'is-current-device' : ''}">
+          <div class="cheatsheet-key-title">
+            ${uiIcon('hand', 14)}
+            <span>手機 / 觸控操作</span>
+            ${isTouch ? '<span class="cheatsheet-device-badge">目前裝置</span>' : ''}
+          </div>
+          <div class="cheatsheet-key-rows">
+            <div>• <strong>按住滑動</strong>：連畫實線或叉叉，轉彎不中斷</div>
+            <div>• <strong>點數字中心</strong>：點「0」或已變綠滿足的數字，一鍵自動補叉</div>
+            <div>• <strong>長按邊線 0.2 秒</strong>：免切工具直接打叉（出現圓環提示）</div>
+            <div>• <strong>雙指縮放 / 平移</strong>：大盤面雙指放大，點右下「平移」單指拖移</div>
+          </div>
+        </div>
+        <div class="cheatsheet-key-card ${!isTouch ? 'is-current-device' : ''}">
+          <div class="cheatsheet-key-title">
+            ${uiIcon('sliders', 14)}
+            <span>電腦 / 鍵鼠快捷</span>
+            ${!isTouch ? '<span class="cheatsheet-device-badge">目前裝置</span>' : ''}
+          </div>
+          <div class="cheatsheet-key-rows">
+            <div>• <strong>左鍵拖曳</strong>畫線、<strong>右鍵</strong>直接打叉（免切模式）</div>
+            <div>• <strong>1 / 2 / 3</strong> 切畫線、叉叉、單鍵循環；<strong>Space / X</strong> 快速切換</div>
+            <div>• <strong>滾輪</strong>縮放盤面、<strong>0</strong> 一鍵置中、<strong>Ctrl+Z</strong> 復原、<strong>D</strong> 試錯點</div>
+            <div>• <strong>右上 ⋯ 選單</strong>：可開關支線分色、線頭虛環與進階填色工具</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cheatsheet-section">
+      <div class="tut-subsection-header">
+        <span>核心基本功與定式口訣</span>
+        <span class="tut-subsection-sub">卡關時 3 秒速查</span>
+      </div>
+      <div class="cheatsheet-grid">
+        ${cards.map(c => `
+          <div class="cheatsheet-card">
+            <div class="cheatsheet-svg-wrap">${c.svg}</div>
+            <div class="cheatsheet-card-body">
+              <div class="cheatsheet-card-title">${escapeHtml(c.title)}</div>
+              <div class="cheatsheet-card-desc">${escapeHtml(c.desc)}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
 }
 
 function renderAcademyContent() {
@@ -1156,33 +1390,87 @@ function renderAcademyContent() {
   const progBar = document.getElementById('tutProgressBar');
   if (progBar) progBar.style.width = `${pct}%`;
 
-  const listEl = document.getElementById('tutorialList');
-  if (listEl) {
-    const controlTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'controls');
-    const advancedTasks = TUTORIAL_PUZZLES.filter(t => t.category === 'advanced');
-    listEl.style.display = 'block';
-    listEl.innerHTML = `
-      <div class="tut-subsection-header" style="margin-top:0;">
-        <span>基礎操作</span>
-        <span class="tut-subsection-sub">滑動・點 0・長按與縮放</span>
-      </div>
-      <div class="tutorial-list">
-        ${renderTutorialCardItems(controlTasks)}
-      </div>
-      <div class="tut-subsection-header">
-        <span>經典定式</span>
-        <span class="tut-subsection-sub">角落・相鄰・防小圈</span>
-      </div>
-      <div class="tutorial-list">
-        ${renderTutorialCardItems(advancedTasks)}
-      </div>
-    `;
+  const nextLesson = TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id)) || null;
+
+  document.querySelectorAll('#academyFilterTabs .academy-tab-btn').forEach(btn => {
+    const isActive = btn.dataset.tab === selectedAcademyTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+
+  const footerEl = document.getElementById('academySheetFooter');
+  if (footerEl) {
+    if (nextLesson) {
+      footerEl.innerHTML = `
+        <button type="button" class="btn-outline academy-footer-close" onclick="closeModal('academyModal')">關閉</button>
+        <button type="button" class="btn-primary academy-footer-cta" onclick="closeModal('academyModal'); startTutorial('${nextLesson.id}')">
+          ${uiIcon('play', 14)}
+          <span>繼續：${escapeHtml(nextLesson.title)}</span>
+        </button>
+      `;
+    } else {
+      footerEl.innerHTML = `
+        <button type="button" class="btn-primary" style="width:100%;" onclick="closeModal('academyModal')">
+          ${uiIcon('check', 15)}
+          <span>全部精通・關閉學院</span>
+        </button>
+      `;
+    }
   }
+
+  const listEl = document.getElementById('tutorialList');
+  if (!listEl) return;
+
+  if (selectedAcademyTab === 'cheatsheet') {
+    listEl.innerHTML = renderAcademyCheatsheetHtml();
+    return;
+  }
+
+  const onboardingBanner = (selectedAcademyTab === 'all' || selectedAcademyTab === 'controls')
+    ? `
+      <div class="academy-onboarding-banner">
+        <div class="academy-onboarding-info">
+          <div class="academy-onboarding-title">${uiIcon('sparkles', 14)}<span>30 秒互動破冰導覽</span></div>
+          <div class="academy-onboarding-sub">3 步驟體驗滑動連畫、點 0 自動打叉與閉環特效</div>
+        </div>
+        <button type="button" class="btn-outline btn-sm" style="flex-shrink:0; white-space:nowrap;" onclick="closeModal('academyModal'); startOnboardingIcebreaker();">
+          ${uiIcon('play', 12)}<span>重溫</span>
+        </button>
+      </div>
+    `
+    : '';
+
+  const sections = [
+    { key: 'controls', title: '一、操作與手勢', sub: '滑動・補叉・循環・縮放與試錯' },
+    { key: 'basics', title: '二、邏輯基本功', sub: '數字 0・頂點三大鐵律' },
+    { key: 'patterns', title: '三、四大經典定式', sub: '角落・相鄰・對角・防小圈' }
+  ];
+
+  const html = sections
+    .filter(sec => selectedAcademyTab === 'all' || selectedAcademyTab === sec.key)
+    .map((sec, idx) => {
+      const items = TUTORIAL_PUZZLES.filter(t => t.category === sec.key);
+      if (items.length === 0) return '';
+      const marginStyle = (idx === 0 && !onboardingBanner) ? 'margin-top:0;' : (idx === 0 ? 'margin-top:4px;' : '');
+      return `
+        <div class="tut-subsection-header" style="${marginStyle}">
+          <span>${sec.title}</span>
+          <span class="tut-subsection-sub">${sec.sub}</span>
+        </div>
+        <div class="tutorial-list">
+          ${renderTutorialCardItems(items, nextLesson?.id || null)}
+        </div>
+      `;
+    }).join('');
+
+  listEl.innerHTML = onboardingBanner + html;
 }
 
 function openAcademyModal() {
   renderAcademyContent();
   document.getElementById('academyModal')?.classList.add('active');
+  const scrollBody = document.getElementById('academyScrollBody');
+  if (scrollBody) scrollBody.scrollTop = 0;
 }
 
 function updateLobbySpecialModesUI() {
@@ -1930,6 +2218,12 @@ function importBackupCode() {
   }
 }
 
+function syncBodyModalLock() {
+  const hasActive = Boolean(document.querySelector('.modal-backdrop.active'));
+  document.documentElement.classList.toggle('modal-open', hasActive);
+  document.body.classList.toggle('modal-open', hasActive);
+}
+
 function closeModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -1938,14 +2232,40 @@ function closeModal(id) {
   if (box) {
     box.style.transform = '';
     box.style.transition = '';
+    box.style.willChange = '';
   }
+  syncBodyModalLock();
+}
+
+function getScrolledChild(target, root) {
+  let el = target;
+  while (el && el !== root && el !== document.body) {
+    if (el.nodeType === 1 && el.scrollHeight > el.clientHeight + 1) {
+      const ov = getComputedStyle(el).overflowY;
+      if ((ov === 'auto' || ov === 'scroll') && el.scrollTop > 0) {
+        return el;
+      }
+    }
+    el = el.parentElement;
+  }
+  return null;
 }
 
 function initBottomSheets() {
+  const modalClassObserver = typeof MutationObserver !== 'undefined'
+    ? new MutationObserver(syncBodyModalLock)
+    : null;
+
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    if (modalClassObserver) {
+      modalClassObserver.observe(backdrop, { attributes: true, attributeFilter: ['class'] });
+    }
+
     const dismissible = backdrop.dataset.dismissible !== 'false';
+    const handleDragOnly = backdrop.dataset.handleDragOnly === 'true';
     const box = backdrop.querySelector('.modal-box');
     const handle = backdrop.querySelector('.sheet-handle');
+    const fixedHeader = backdrop.querySelector('.academy-sheet-header');
 
     if (dismissible) {
       backdrop.addEventListener('click', e => {
@@ -1964,12 +2284,23 @@ function initBottomSheets() {
 
     const beginDrag = (clientY, target) => {
       const fromHandle = Boolean(handle && (target === handle || handle.contains(target)));
-      if (!fromHandle && box.scrollTop > 0) return false;
+      const fromFixedHeader = Boolean(
+        handleDragOnly &&
+        fixedHeader &&
+        (target === fixedHeader || fixedHeader.contains(target)) &&
+        !target.closest('button, .academy-filter-tabs, .settings-segment, input, select, textarea')
+      );
+      if (handleDragOnly) {
+        if (!fromHandle && !fromFixedHeader) return false;
+      } else if (!fromHandle) {
+        if (box.scrollTop > 0 || getScrolledChild(target, box)) return false;
+      }
       startY = clientY;
       startAt = Date.now();
       curDeltaY = 0;
       draggingSheet = true;
       box.style.transition = 'none';
+      box.style.willChange = 'transform';
       return true;
     };
 
@@ -1981,7 +2312,7 @@ function initBottomSheets() {
         box.style.transform = 'translateY(0px)';
         return;
       }
-      if (box.scrollTop <= 0 && e && e.cancelable) {
+      if ((handleDragOnly || box.scrollTop <= 0) && e && e.cancelable) {
         e.preventDefault();
       }
       curDeltaY = dy;
@@ -2001,6 +2332,7 @@ function initBottomSheets() {
         setTimeout(() => {
           box.style.transition = '';
           box.style.transform = '';
+          box.style.willChange = '';
         }, 220);
       }
     };

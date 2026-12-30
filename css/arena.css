@@ -272,11 +272,11 @@ body.in-arena #tabArena {
 .tutorial-hint-strip {
   background: var(--primary-soft);
   color: var(--text-main);
-  border: 1px solid rgba(37, 99, 235, 0.28);
-  padding: 8px 10px;
-  border-radius: 10px;
-  font-size: 0.8rem;
-  margin-bottom: 8px;
+  border: 1px solid rgba(45, 91, 255, 0.26);
+  padding: 7px 10px;
+  border-radius: 11px;
+  font-size: 0.78rem;
+  margin-bottom: 6px;
   flex-shrink: 0;
   display: none;
 }
@@ -286,44 +286,103 @@ body.in-arena #tabArena {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 4px;
-  flex-wrap: wrap;
+  margin-bottom: 3px;
+}
+
+.tut-guide-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
 }
 
 .tut-step-badge {
   background: var(--primary);
   color: #fff;
-  font-size: 0.73rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.tut-action-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tut-action-pill.is-draw {
+  background: rgba(45, 91, 255, 0.14);
+  color: var(--primary);
+}
+
+.tut-action-pill.is-tap {
+  background: var(--accent-soft);
+  color: var(--coin-text);
+}
+
+.tut-action-pill.is-cross {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.tut-guide-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tut-step-nav {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .tut-step-nav button {
   background: var(--bg-card);
   color: var(--text-main);
   border: 1px solid var(--border-color);
-  padding: 2px 7px;
-  font-size: 0.72rem;
+  padding: 2px 8px;
+  font-size: 0.74rem;
   border-radius: 6px;
+  min-height: 24px;
+}
+
+.tut-guide-tip {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--coin-text);
+  background: var(--accent-soft);
+  border-left: 2.5px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  padding: 2px 7px;
+  margin-bottom: 3px;
+  line-height: 1.35;
 }
 
 .tut-guide-text {
-  line-height: 1.45;
+  font-size: 0.75rem;
+  line-height: 1.38;
   font-weight: 600;
 }
 
 .tut-guide-progress {
-  margin-top: 4px;
-  font-size: 0.74rem;
+  margin-top: 3px;
+  font-size: 0.69rem;
   color: var(--primary);
   font-weight: 700;
+}
+
+.tut-guide-progress.is-done {
+  color: var(--success);
 }
 
 .draft-banner {

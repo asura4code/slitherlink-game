@@ -496,15 +496,17 @@ function drawBoard() {
   }
   ctx.setLineDash([]);
 
-  // 1b. Tutorial / Onboarding Step Highlight Cells & Target Edge Guides
+  // 1b. Tutorial / Onboarding Step Highlight Cells, Target Edge Guides & Tap Hint Rings
   if ((activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding') && !solutionRevealed) {
     const tutInfo = getCurrentTutorialStep();
     if (tutInfo) {
       const { step } = tutInfo;
+      const reduced = typeof prefersReducedMotion === 'function' && prefersReducedMotion();
+      const pulse = reduced ? 0.6 : (0.5 + 0.5 * Math.sin(now / 300));
       if (Array.isArray(step.highlightCells)) {
         ctx.save();
-        ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.62)';
+        ctx.fillStyle = `rgba(245, 158, 11, ${0.11 + pulse * 0.06})`;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${0.52 + pulse * 0.2})`;
         ctx.lineWidth = 1.6;
         for (const [hr, hc] of step.highlightCells) {
           ctx.fillRect(pad + hc * cellSize + 2, pad + hr * cellSize + 2, cellSize - 4, cellSize - 4);
@@ -517,12 +519,13 @@ function drawBoard() {
         for (const [et, er, ec, want] of step.targetEdges) {
           const cur = et === 'h' ? playerH[er][ec] : playerV[er][ec];
           if (cur === want) continue;
+          if (!reduced) needsNextFrame = true;
           const x1 = pad + ec * cellSize;
           const y1 = pad + er * cellSize;
           const x2 = et === 'h' ? x1 + cellSize : x1;
           const y2 = et === 'v' ? y1 + cellSize : y1;
           if (want === 1) {
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+            ctx.strokeStyle = `rgba(245, 158, 11, ${0.62 + pulse * 0.34})`;
             ctx.lineWidth = Math.max(4, cellSize * 0.12);
             ctx.setLineDash([5, 4]);
             ctx.lineCap = 'round';
@@ -533,9 +536,14 @@ function drawBoard() {
           } else if (want === 2) {
             const mx = (x1 + x2) / 2;
             const my = (y1 + y2) / 2;
-            const sz = Math.max(4, cellSize * 0.1);
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.82)';
-            ctx.lineWidth = 2;
+            const sz = Math.max(4.5, cellSize * 0.105);
+            ctx.fillStyle = `rgba(245, 158, 11, ${0.14 + pulse * 0.12})`;
+            ctx.beginPath();
+            ctx.arc(mx, my, sz * 1.65, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = `rgba(245, 158, 11, ${0.62 + pulse * 0.34})`;
+            ctx.lineWidth = 2.3;
+            ctx.lineCap = 'round';
             ctx.setLineDash([]);
             ctx.beginPath();
             ctx.moveTo(mx - sz, my - sz);
@@ -544,6 +552,35 @@ function drawBoard() {
             ctx.lineTo(mx - sz, my + sz);
             ctx.stroke();
           }
+        }
+        ctx.restore();
+      }
+      if (Array.isArray(step.tapHintCells)) {
+        ctx.save();
+        for (const [tr, tc] of step.tapHintCells) {
+          const edges = getCellSurroundingEdges(tr, tc);
+          const hasUnmarked = edges.some(e => getEdgeValue(e) === 0 && !isEdgeLocked(e));
+          if (!hasUnmarked) continue;
+          if (!reduced) needsNextFrame = true;
+          const cx = pad + (tc + 0.5) * cellSize;
+          const cy = pad + (tr + 0.5) * cellSize;
+          // Inner soft halo
+          ctx.fillStyle = `rgba(245, 158, 11, ${0.12 + (1 - pulse) * 0.12})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, cellSize * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          // Inner crisp ring
+          ctx.strokeStyle = `rgba(245, 158, 11, ${0.6 + pulse * 0.35})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, cellSize * 0.24, 0, Math.PI * 2);
+          ctx.stroke();
+          // Expanding pulse ring
+          ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - pulse) * 0.65})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(cx, cy, cellSize * (0.24 + pulse * 0.16), 0, Math.PI * 2);
+          ctx.stroke();
         }
         ctx.restore();
       }
@@ -970,7 +1007,10 @@ function getCellSurroundingEdges(r, c) {
 function findSmartAssistClueCell(bx, by) {
   if (!activeGame) return null;
   const assist = typeof getBoardAssist === 'function' ? getBoardAssist() : null;
-  if (!assist || (!assist.autoCrossZero && !assist.autoCrossSatisfied)) return null;
+  const isTutorialMode = activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding';
+  const tutStep = isTutorialMode && typeof getCurrentTutorialStep === 'function' ? getCurrentTutorialStep()?.step : null;
+  const hasTutTapHints = Boolean(tutStep && Array.isArray(tutStep.tapHintCells) && tutStep.tapHintCells.length > 0);
+  if (!hasTutTapHints && (!assist || (!assist.autoCrossZero && !assist.autoCrossSatisfied))) return null;
 
   const { pad, cellSize } = metrics;
   const { rows, cols, clues } = activeGame;
@@ -996,8 +1036,13 @@ function findSmartAssistClueCell(bx, by) {
     else if (st === 0 && !isEdgeLocked(e)) emptyUnlocked++;
   }
   if (emptyUnlocked === 0) return null;
-  if (val === 0 && assist.autoCrossZero) return { r, c };
-  if (val > 0 && assist.autoCrossSatisfied && solidCount === val) return { r, c };
+
+  const isForcedTapHint = hasTutTapHints && tutStep.tapHintCells.some(([tr, tc]) => tr === r && tc === c);
+  const allowZero = Boolean((assist && assist.autoCrossZero) || isForcedTapHint);
+  const allowSatisfied = Boolean((assist && assist.autoCrossSatisfied) || isForcedTapHint);
+
+  if (val === 0 && allowZero) return { r, c };
+  if (val > 0 && allowSatisfied && solidCount === val) return { r, c };
   return null;
 }
 

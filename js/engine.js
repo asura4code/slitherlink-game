@@ -110,19 +110,26 @@ const ONBOARDING_PUZZLE = {
   steps: [
     {
       title: '滑動連畫外牆',
-      text: '按住上方兩顆「3」的頂部虛線向右滑動（或依序點擊），畫出 2 條實線。',
+      actionType: 'draw',
+      tip: '按住邊線拖曳就能一口氣連畫多條實線',
+      text: '按住上方兩顆「3」的頂部橘色虛線向右滑動，畫出 2 條實線。',
       highlightCells: [[0, 0], [0, 1]],
       targetEdges: [['h', 0, 0, 1], ['h', 0, 1, 1]]
     },
     {
-      title: '點「0」自動打叉',
-      text: '直接輕點右側數字「0」中心，體驗智慧一鍵封鎖四周 4 條邊。',
+      title: '點「0」一鍵四周打叉',
+      actionType: 'tap_auto_cross',
+      tip: '0 的四周不能有任何線段，點數字中心即可一鍵封鎖',
+      text: '直接輕點右側發光圓環中的數字「0」中心，體驗智慧一鍵打叉。',
       highlightCells: [[1, 2]],
+      tapHintCells: [[1, 2]],
       targetEdges: [['h', 1, 2, 2], ['h', 2, 2, 2], ['v', 1, 2, 2], ['v', 1, 3, 2]]
     },
     {
       title: '連成唯一封閉迴圈',
-      text: '補齊橘色虛線的 4 條邊，感受閉環特效與音效，領取迎新 +200 金幣！',
+      actionType: 'draw',
+      tip: '全盤所有實線最終會首尾相連，形成唯一的封閉圍籬',
+      text: '補齊橘色虛線的 4 條邊，感受連擊與閉環特效，領取迎新 +200 金幣！',
       highlightCells: [[0, 0], [0, 1]],
       targetEdges: [['v', 0, 0, 1], ['v', 0, 2, 1], ['h', 1, 0, 1], ['h', 1, 1, 1]]
     }
@@ -133,75 +140,253 @@ const TUTORIAL_PUZZLES = [
   {
     id: 'ctrl_1',
     category: 'controls',
-    title: '現代手勢與完成圍籬',
-    desc: '掌握滑動連畫、點 0 自動打叉、長按/右鍵標叉與大盤面雙指縮放！',
+    title: '操作一：滑動連畫與智慧補叉',
+    desc: '用全新 L 型盤面掌握滑動連畫、點 0 與已滿足數字自動補叉，以及快捷打叉手勢！',
+    duration: '約 45 秒',
+    tags: ['滑動連畫', '點數字補叉', '快捷打叉'],
     reward: 50,
     rows: 3, cols: 3,
-    fixedClues: [[3, 3, -1], [-1, 1, 0], [0, -1, -1]],
-    fixedH: [[1, 1, 0], [1, 1, 0], [0, 0, 0], [0, 0, 0]],
-    fixedV: [[1, 0, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+    fixedClues: [[3, -1, 0], [2, 3, -1], [-1, 1, 0]],
+    fixedH: [[1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 0]],
+    fixedV: [[1, 1, 0, 0], [1, 0, 1, 0], [0, 0, 0, 0]],
     steps: [
       {
-        title: '滑動一次連畫兩邊',
-        text: '直接按住橘色虛線向右滑動，就能流暢連畫上方兩顆「3」的頂部兩條實線。',
-        highlightCells: [[0,0],[0,1]],
-        targetEdges: [['h',0,0,1], ['h',0,1,1]]
+        title: '按住滑動連畫實線',
+        actionType: 'draw',
+        tip: '轉彎也不用放開手指，一次滑過就能連畫 L 型邊線',
+        text: '沿著左側橘色虛線往下再往右滑動，畫出 3 條連續實線。',
+        highlightCells: [[0, 0], [1, 0]],
+        targetEdges: [['v', 0, 0, 1], ['v', 1, 0, 1], ['h', 2, 0, 1]]
       },
       {
-        title: '點 0 自動打叉・長按標記',
-        text: '輕點兩個「0」的中心一鍵排除四周 8 條邊（手機亦可長按 220ms 邊線打叉，電腦可按右鍵）。',
-        highlightCells: [[1,2],[2,0]],
-        targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,0,2], ['h',3,0,2], ['v',2,0,2], ['v',2,1,2]]
+        title: '點「0」中心一鍵打叉',
+        actionType: 'tap_auto_cross',
+        tip: '遇到 0 不用逐條打叉，點數字正中央一鍵封鎖四邊',
+        text: '依序輕點右側兩顆「0」的中心，一口氣排除 8 條邊！',
+        highlightCells: [[0, 2], [2, 2]],
+        tapHintCells: [[0, 2], [2, 2]],
+        targetEdges: [['h', 0, 2, 2], ['h', 1, 2, 2], ['v', 0, 2, 2], ['v', 0, 3, 2], ['h', 2, 2, 2], ['h', 3, 2, 2], ['v', 2, 2, 2], ['v', 2, 3, 2]]
       },
       {
-        title: '補齊側邊（大盤面可雙指縮放）',
-        text: '畫錯隨時點下方「復原 / 重做」；玩 10×10 以上盤面時支援雙指縮放與單指平移。現在補齊兩顆「3」的左右外邊。',
-        highlightCells: [[0,0],[0,1]],
-        targetEdges: [['v',0,0,1], ['v',0,2,1]]
+        title: '點「已滿足數字」自動補叉',
+        actionType: 'tap_auto_cross',
+        tip: '超省時神技：數字變綠代表已畫滿，點它中心立刻把剩餘空白邊補叉！',
+        text: '左側的「2」已畫滿 2 條線並變綠了！直接輕點這顆「2」的中心自動補叉。',
+        highlightCells: [[1, 0]],
+        tapHintCells: [[1, 0]],
+        targetEdges: [['h', 1, 0, 2], ['v', 1, 1, 2]]
       },
       {
-        title: '連成唯一封閉迴圈',
-        text: '最後補上兩顆「3」下方的兩條水平邊，形成完整封閉迴路即可通關！',
-        highlightCells: [[0,0],[0,1]],
-        targetEdges: [['h',1,0,1], ['h',1,1,1]]
+        title: '手動快捷打叉練習',
+        actionType: 'cross',
+        tip: '右上 0 封鎖了頂點，上方虛線變成死路必打叉',
+        touchText: '免切換工具：在上方橘色 ✕ 處「長按 0.2 秒」出現圓環即可打叉（也可切底部「叉叉」或「循環」模式）。',
+        desktopText: '免切換工具：在上方橘色 ✕ 處直接點「滑鼠右鍵」打叉（也可用 Space 切工具或按 3 進循環模式）。',
+        highlightCells: [[0, 0]],
+        targetEdges: [['h', 0, 1, 2]]
+      },
+      {
+        title: '順勢補齊實線閉環',
+        actionType: 'draw',
+        tip: '排除內邊後，兩顆 3 都剛好只剩必要邊！',
+        text: '沿著橘色虛線滑動補齊剩餘 5 條實線，完成唯一封閉迴圈！',
+        highlightCells: [[0, 0], [1, 1]],
+        targetEdges: [['h', 0, 0, 1], ['v', 0, 1, 1], ['h', 1, 1, 1], ['v', 1, 2, 1], ['h', 2, 1, 1]]
+      }
+    ]
+  },
+  {
+    id: 'ctrl_2',
+    category: 'controls',
+    title: '操作二：循環模式、視覺輔助與進階工具',
+    desc: '在 4×4 實戰盤面認識未閉合線頭虛環、支線分色、單鍵循環、試錯點與大盤面縮放！',
+    duration: '約 1 分鐘',
+    tags: ['循環模式', '線頭與分色', '試錯與縮放'],
+    reward: 60,
+    rows: 4, cols: 4,
+    corners: [[0, 1], [0, 4], [2, 4], [2, 2], [3, 2], [3, 0], [1, 0], [1, 1], [0, 1]],
+    mask: [[0, 1, 1, 1], [1, 0, 1, 0], [1, 1, 0, 1], [1, 1, 1, 0]],
+    steps: [
+      {
+        title: '先點 0 排除・認識底部三模式',
+        actionType: 'tap_auto_cross',
+        tip: '底部可隨時切「畫線 / 叉叉」或「循環（空→線→叉→清）」',
+        text: '先輕點下方「0」中心一鍵打叉。若喜歡單鍵不切換，待會也可試試底部「循環」模式！',
+        highlightCells: [[3, 2]],
+        tapHintCells: [[3, 2]],
+        targetEdges: [['h', 3, 2, 2], ['h', 4, 2, 2], ['v', 3, 2, 2], ['v', 3, 3, 2]]
+      },
+      {
+        title: '一次滑動連畫頂部與右緣',
+        actionType: 'draw',
+        tip: '畫錯隨時可按下方「復原 / 重做」，無痛修正',
+        text: '沿著頂排橘色虛線一路向右再往下滑動，畫出 4 條外牆實線。',
+        highlightCells: [[0, 1], [0, 2], [0, 3]],
+        targetEdges: [['h', 0, 1, 1], ['h', 0, 2, 1], ['h', 0, 3, 1], ['v', 0, 4, 1]]
+      },
+      {
+        title: '點已滿足「1」與「2」連續補叉',
+        actionType: 'tap_auto_cross',
+        tip: '連點變綠的數字中心，是中大盤面提速的核心節奏',
+        text: '頂排的「1」與「2」都已亮綠滿足！依序點擊它們的中心，自動補滿周圍 4 個叉。',
+        highlightCells: [[0, 2], [0, 3]],
+        tapHintCells: [[0, 2], [0, 3]],
+        targetEdges: [['h', 1, 2, 2], ['v', 0, 2, 2], ['v', 0, 3, 2], ['h', 1, 3, 2]]
+      },
+      {
+        title: '跟著「線頭虛環」延伸右側',
+        actionType: 'draw',
+        tip: '只連 1 條線的端點會顯示琥珀色虛環，提醒你線段還沒閉合',
+        text: '從右側發光的未閉合線頭繼續往下、往左畫出 4 條邊（實戰遇二選一時可按下方「試錯」用虛線假設並一鍵回溯）。',
+        highlightCells: [[1, 2], [2, 3]],
+        targetEdges: [['v', 1, 4, 1], ['h', 2, 3, 1], ['h', 2, 2, 1], ['v', 2, 2, 1]]
+      },
+      {
+        title: '看支線分色收口（大盤面可縮放）',
+        actionType: 'draw',
+        tip: '獨立支線會自動分色；大盤面支援縮放與平移',
+        touchText: '補齊左側 6 條實線接通閉環！玩 10×10 以上時可「雙指縮放」，放大後點右下「平移」單指拖移，右上 ⋯ 可開啟進階填色。',
+        desktopText: '補齊左側 6 條實線接通閉環！玩 10×10 以上時可用「滑鼠滾輪縮放」、按 0 置中，右上 ⋯ 可自訂操控與進階填色。',
+        highlightCells: [[0, 1], [1, 0], [2, 0], [2, 1]],
+        targetEdges: [['v', 0, 1, 1], ['h', 1, 0, 1], ['v', 1, 0, 1], ['v', 2, 0, 1], ['h', 3, 0, 1], ['h', 3, 1, 1]]
       }
     ]
   },
   {
     id: 'adv_1',
-    category: 'advanced',
-    title: '任務一：數字 0 與封閉迴圈',
-    desc: '0 代表周圍不能有任何線段；所有實線必須連成唯一封閉圍籬。',
-    reward: 50,
+    category: 'basics',
+    title: '基本功一：數字 0、剩餘邊必連與閉環',
+    desc: '用最新點中心補叉操作，掌握「0 四周必叉」與「剩餘邊剛好符合」兩大最基礎推論！',
+    duration: '約 45 秒',
+    tags: ['數字 0', '剩餘邊必連', '單一迴圈'],
+    reward: 60,
     rows: 3, cols: 3,
-    corners: [[1,1],[1,3],[3,3],[3,1],[1,1]],
+    corners: [[1, 1], [1, 3], [3, 3], [3, 1], [1, 1]],
     mask: [[1, 1, 1], [0, 1, 1], [1, 0, 1]],
     steps: [
       {
-        title: '封鎖數字 0 的四周',
-        text: '左上角是「0」，代表周圍 4 條邊都不能連線。請先用「✕ 標記模式」把 0 的四條邊打 ✕。',
-        highlightCells: [[0,0]],
-        targetEdges: [['h',0,0,2], ['h',1,0,2], ['v',0,0,2], ['v',0,1,2]]
+        title: '點「0」中心一鍵封鎖四周',
+        actionType: 'tap_auto_cross',
+        tip: '看到 0 第一時間點它中心，清出推導起點',
+        text: '輕點左上角數字「0」中心，一鍵將四周 4 條邊打上叉叉。',
+        highlightCells: [[0, 0]],
+        tapHintCells: [[0, 0]],
+        targetEdges: [['h', 0, 0, 2], ['h', 1, 0, 2], ['v', 0, 0, 2], ['v', 0, 1, 2]]
       },
       {
-        title: '推導上排 1 與內部 2',
-        text: '0 封鎖左側後，觀察上排兩個「1」與下方「2」的連線限制，畫出中間 2×2 區域上方的兩條水平實線。',
-        highlightCells: [[0,1],[0,2],[1,1],[1,2]],
-        targetEdges: [['h',1,1,1], ['h',1,2,1]]
+        title: '排除右上角「1」的兩條外牆',
+        actionType: 'cross',
+        tip: '角落的 1 若畫外牆會被迫轉彎連 2 條而超標，故兩條外牆必叉',
+        touchText: '長按（或切「叉叉」滑過）右上角「1」的上方與右側兩條外牆打 ✕。',
+        desktopText: '用滑鼠右鍵（或切「叉叉」）把右上角「1」的上方與右側兩條外牆打 ✕。',
+        highlightCells: [[0, 2]],
+        targetEdges: [['h', 0, 2, 2], ['v', 0, 3, 2]]
       },
       {
-        title: '完成唯一封閉迴圈',
-        text: '沿著右下角 2×2 區域的「2」補齊剩餘實線，形成全盤唯一的封閉迴圈！',
-        highlightCells: [[1,1],[1,2],[2,2]],
-        targetEdges: [['v',1,1,1], ['v',1,3,1], ['v',2,1,1], ['v',2,3,1], ['h',3,1,1], ['h',3,2,1]]
+        title: '推導上排 1 與內部 2 的必連邊',
+        actionType: 'draw',
+        tip: '線不能斷在半路！上排兩個 1 搭配下方兩個 2 鎖定中橫線',
+        text: '畫出中間兩顆「2」上方的 2 條水平實線。',
+        highlightCells: [[0, 1], [0, 2], [1, 1], [1, 2]],
+        targetEdges: [['h', 1, 1, 1], ['h', 1, 2, 1]]
+      },
+      {
+        title: '點已滿足「1」一鍵補叉',
+        actionType: 'tap_auto_cross',
+        tip: '數字亮綠就點中心補叉，立刻幫相鄰格縮小範圍',
+        text: '上排中間的「1」已亮綠滿足！輕點它的中心，一次補齊剩餘 2 個叉。',
+        highlightCells: [[0, 1]],
+        tapHintCells: [[0, 1]],
+        targetEdges: [['h', 0, 1, 2], ['v', 0, 2, 2]]
+      },
+      {
+        title: '補齊右下 2×2 唯一封閉迴圈',
+        actionType: 'draw',
+        tip: '全盤必須連成唯一封閉迴圈，不能留下任何未閉合線頭',
+        text: '沿著右下角 2×2 外框滑動補齊剩餘 6 條實線即可過關！',
+        highlightCells: [[1, 1], [1, 2], [2, 2]],
+        targetEdges: [['v', 1, 1, 1], ['v', 1, 3, 1], ['v', 2, 1, 1], ['v', 2, 3, 1], ['h', 3, 1, 1], ['h', 3, 2, 1]]
+      }
+    ]
+  },
+  {
+    id: 'basic_vertex',
+    category: 'basics',
+    title: '基本功二：頂點三大鐵律',
+    desc: '實戰最常派上用場的基本功：看「交點」判斷死胡同、單一出口強制延伸與轉角滿兩線！',
+    duration: '約 1 分鐘',
+    tags: ['死胡同排除', '單口延伸', '滿角排除'],
+    reward: 80,
+    rows: 4, cols: 4,
+    corners: [[0, 0], [0, 1], [1, 1], [1, 3], [2, 3], [2, 4], [3, 4], [3, 1], [2, 1], [2, 0], [0, 0]],
+    mask: [[1, 0, 1, 1], [0, 1, 1, 0], [1, 0, 0, 1], [1, 1, 0, 1]],
+    steps: [
+      {
+        title: '先點兩顆「0」建立封鎖牆',
+        actionType: 'tap_auto_cross',
+        tip: '先封鎖 0，往往會在牆邊製造出「死胡同交點」',
+        text: '依序輕點右上與左下的兩顆「0」中心，一鍵排除四周 8 條邊。',
+        highlightCells: [[0, 3], [3, 0]],
+        tapHintCells: [[0, 3], [3, 0]],
+        targetEdges: [['h', 0, 3, 2], ['h', 1, 3, 2], ['v', 0, 3, 2], ['v', 0, 4, 2], ['h', 3, 0, 2], ['h', 4, 0, 2], ['v', 3, 0, 2], ['v', 3, 1, 2]]
+      },
+      {
+        title: '鐵律一：死胡同交點必叉',
+        actionType: 'cross',
+        tip: '交點沒有連線來源、卻只剩 1 條空白邊？畫上去必變死路，直接打 ✕！',
+        text: '觀察被 0 夾住的三個邊緣交點，這 3 條橘色 ✕ 一畫就會走進死胡同，請全部打叉排除。',
+        highlightCells: [[0, 2], [2, 0], [1, 3]],
+        targetEdges: [['h', 0, 2, 2], ['v', 2, 0, 2], ['v', 1, 4, 2]]
+      },
+      {
+        title: '剩餘邊剛好符合：畫出「2」與角落「3」',
+        actionType: 'draw',
+        tip: '排除死胡同後，左下「2」剛好只剩 2 邊可用，必須全連！',
+        text: '畫出左下「2」剩下的 2 條邊，以及左上角落「3」的 2 條外牆。',
+        highlightCells: [[2, 0], [0, 0]],
+        targetEdges: [['h', 2, 0, 1], ['v', 2, 1, 1], ['h', 0, 0, 1], ['v', 0, 0, 1]]
+      },
+      {
+        title: '鐵律二：單一出口強制延伸',
+        actionType: 'draw',
+        tip: '看到琥珀色「線頭虛環」只剩唯一出口？為避免斷頭，必往外延伸！',
+        text: '左側「2」左上角的線頭下方已被打叉，只剩向上唯一出口！畫出這條垂直實線。',
+        highlightCells: [[1, 0]],
+        targetEdges: [['v', 1, 0, 1]]
+      },
+      {
+        title: '鐵律三：頂點已滿 2 線必叉',
+        actionType: 'cross',
+        tip: '每個點最多連 2 條線！已經連滿 2 條的交點，其餘相鄰邊必打 ✕',
+        text: '左上「3」左下方的交點已上下接滿 2 條實線，向右的橫邊絕不能分岔，請打叉排除。',
+        highlightCells: [[0, 0]],
+        targetEdges: [['h', 1, 0, 2]]
+      },
+      {
+        title: '連鎖反應：解鎖「3」並延伸中段',
+        actionType: 'draw',
+        tip: '剛剛那一叉讓左上 3 剩餘邊剛好滿 3 條，連鎖推導一路展開！',
+        text: '補上左上「3」右側並沿著中央「1」與「2」的限制向右延伸 4 條實線。',
+        highlightCells: [[0, 0], [1, 1], [1, 2]],
+        targetEdges: [['v', 0, 1, 1], ['h', 1, 1, 1], ['h', 1, 2, 1], ['v', 1, 3, 1]]
+      },
+      {
+        title: '補齊右下「3」與底排閉環',
+        actionType: 'draw',
+        tip: '右緣上方已打叉形成拐角，使右側 3 鎖定外圍三邊',
+        text: '沿著右側「3」與底排 1 滑動補齊最後 5 條實線，完成閉環！',
+        highlightCells: [[2, 3], [3, 1], [3, 3]],
+        targetEdges: [['h', 2, 3, 1], ['v', 2, 4, 1], ['h', 3, 3, 1], ['h', 3, 2, 1], ['h', 3, 1, 1]]
       }
     ]
   },
   {
     id: 'adv_2',
-    category: 'advanced',
-    title: '任務二：角落的數字（0、1、2、3）',
-    desc: '四個角落分別有 0、1、2、3 各一個，學會角落數字的必連與必叉法則！',
+    category: 'patterns',
+    title: '定式一：角落數字法則（0・1・2・3）',
+    desc: '四個角落一次學會 0、1、2、3 的必連與必叉法則，開局 3 秒就能搶下突破口！',
+    duration: '約 50 秒',
+    tags: ['角落 0/1', '角落 2', '角落 3'],
     reward: 80,
     rows: 3, cols: 3,
     fixedClues: [[3, -1, 2], [1, -1, -1], [0, -1, 1]],
@@ -209,36 +394,63 @@ const TUTORIAL_PUZZLES = [
     fixedV: [[1, 0, 0, 1], [0, 0, 1, 1], [0, 0, 0, 0]],
     steps: [
       {
-        title: '角落的 0 與角落的 1',
-        text: '左下角「0」四周全打 ✕；右下角「1」若走外牆會迫使轉角走兩條邊，故角落的 1 兩條外牆也必打 ✕！',
-        highlightCells: [[2,0],[2,2]],
-        targetEdges: [['h',2,0,2], ['h',3,0,2], ['v',2,0,2], ['v',2,1,2], ['h',3,2,2], ['v',2,3,2]]
+        title: '角落的 0：點中心一鍵全叉',
+        actionType: 'tap_auto_cross',
+        tip: '開局先掃四角與 0，建立免費牆壁',
+        text: '直接輕點左下角「0」中心，一鍵將四周 4 條邊打叉。',
+        highlightCells: [[2, 0]],
+        tapHintCells: [[2, 0]],
+        targetEdges: [['h', 2, 0, 2], ['h', 3, 0, 2], ['v', 2, 0, 2], ['v', 2, 1, 2]]
       },
       {
-        title: '角落的 3',
-        text: '左上角是「3」，若不走兩條外牆就只剩兩條內邊不夠 3 條，因此角落的 3 兩條外牆必畫實線！',
-        highlightCells: [[0,0]],
-        targetEdges: [['h',0,0,1], ['v',0,0,1]]
+        title: '角落的 1：兩條外牆必叉',
+        actionType: 'cross',
+        tip: '角落 1 若走外牆會被迫轉角走 2 條邊而違規，外牆永遠必叉！',
+        text: '將右下角「1」的底邊與右邊兩條外牆打上 ✕。',
+        highlightCells: [[2, 2]],
+        targetEdges: [['h', 3, 2, 2], ['v', 2, 3, 2]]
       },
       {
-        title: '角落的 2',
-        text: '右上角是「2」，角落的 2 兩條外牆相鄰延伸必有推導（此題兩條外牆需相連轉彎），請畫出右上角 2 的上邊與右邊。',
-        highlightCells: [[0,2]],
-        targetEdges: [['h',0,2,1], ['v',0,3,1]]
+        title: '角落的 3：兩條外牆必連',
+        actionType: 'draw',
+        tip: '角落 3 不走外牆就只剩 2 條內邊湊不滿 3，外牆永遠必連！',
+        text: '畫出左上角「3」的上邊與左邊兩條外牆實線。',
+        highlightCells: [[0, 0]],
+        targetEdges: [['h', 0, 0, 1], ['v', 0, 0, 1]]
       },
       {
-        title: '串聯中間路徑成圈',
-        text: '結合左側「1」的限制與頂部已連線段，補齊剩餘實線完成唯一封閉迴圈！',
-        highlightCells: [[1,0]],
-        targetEdges: [['h',0,1,1], ['h',1,0,1], ['h',1,1,1], ['v',1,2,1], ['h',2,2,1], ['v',1,3,1]]
+        title: '角落的 2：外牆兩側延伸必連',
+        actionType: 'draw',
+        tip: '經典口訣：角落 2 無論走內角或外角，外牆兩端的「延伸線」一定必連！',
+        text: '畫出右上角「2」外牆向左延伸的頂邊，以及向下延伸的右側邊。',
+        highlightCells: [[0, 2]],
+        targetEdges: [['h', 0, 1, 1], ['v', 1, 3, 1]]
+      },
+      {
+        title: '鎖定右上轉角與左側「1」',
+        actionType: 'draw',
+        tip: '上方線段直行接通右上 2；左側 1 下方被 0 封鎖且受上方線頭牽引',
+        text: '連起右上角「2」的兩條外牆，並向右轉彎畫出左上「3」的底邊。',
+        highlightCells: [[0, 2], [1, 0]],
+        targetEdges: [['h', 0, 2, 1], ['v', 0, 3, 1], ['h', 1, 0, 1]]
+      },
+      {
+        title: '串聯內側路徑完成唯一大圈',
+        actionType: 'draw',
+        tip: '觀察線頭虛環方向，補齊最後 3 條邊即可完美閉合',
+        text: '連起中央橫線、右下轉角與底邊，完成唯一封閉迴圈！',
+        highlightCells: [[0, 0], [2, 2]],
+        targetEdges: [['h', 1, 1, 1], ['v', 1, 2, 1], ['h', 2, 2, 1]]
       }
     ]
   },
   {
     id: 'adv_3',
-    category: 'advanced',
-    title: '任務三：經典定式 0-2、0-3 與 3-3 相鄰',
-    desc: '當 0-2、0-3 與 3-3 兩兩正交相鄰時，能瞬間鎖定多條確定邊與延伸線！',
+    category: 'patterns',
+    title: '定式二：正交相鄰（0-3・3-3・0-2）',
+    desc: '當 0-3、3-3、0-2 呈上下左右相鄰時，能瞬間鎖定多條確定邊，解題速度翻倍！',
+    duration: '約 1 分鐘',
+    tags: ['0-3 相鄰', '3-3 相鄰', '0-2 相鄰'],
     reward: 100,
     rows: 4, cols: 4,
     fixedClues: [[3, -1, 1, -1], [3, -1, 0, 2], [3, 0, -1, -1], [-1, 3, -1, -1]],
@@ -246,101 +458,189 @@ const TUTORIAL_PUZZLES = [
     fixedV: [[1, 0, 0, 0, 1], [0, 1, 0, 0, 1], [1, 0, 0, 1, 0], [0, 1, 1, 0, 0]],
     steps: [
       {
-        title: '先標記兩個 0 的四周',
-        text: '先將第 2 列右側與第 3 列中央的「0」周圍 8 條邊全部打上 ✕ 排除。',
-        highlightCells: [[1,2],[2,1]],
-        targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,1,2], ['h',3,1,2], ['v',2,1,2], ['v',2,2,2]]
+        title: '點兩顆「0」中心一鍵打叉',
+        actionType: 'tap_auto_cross',
+        tip: '先點 0 排除共用邊，所有 0-3 與 0-2 相鄰都會立刻現形',
+        text: '輕點盤面中央兩顆「0」的中心，一鍵排除四周 8 條邊。',
+        highlightCells: [[1, 2], [2, 1]],
+        tapHintCells: [[1, 2], [2, 1]],
+        targetEdges: [['h', 1, 2, 2], ['h', 2, 2, 2], ['v', 1, 2, 2], ['v', 1, 3, 2], ['h', 2, 1, 2], ['h', 3, 1, 2], ['v', 2, 1, 2], ['v', 2, 2, 2]]
       },
       {
-        title: '0-3 相鄰定式',
-        text: '左下「3」與「0」相鄰、底排「3」也與「0」相鄰！共用邊被 0 封鎖後，這兩顆 3 剩下的三條邊必須全畫實線！',
-        highlightCells: [[2,0],[2,1],[3,1]],
-        targetEdges: [['h',2,0,1], ['h',3,0,1], ['v',2,0,1], ['h',4,1,1], ['v',3,1,1], ['v',3,2,1]]
+        title: '0-3 相鄰定式：剩餘三邊全連',
+        actionType: 'draw',
+        tip: '口訣：0 與 3 正交相鄰，共用邊被封死 → 3 剩下的三條邊必全連！',
+        text: '左下「3」與底排「3」都緊鄰「0」，請把這兩顆 3 各自的剩餘 3 條邊全畫成實線。',
+        highlightCells: [[2, 0], [2, 1], [3, 1]],
+        targetEdges: [['h', 2, 0, 1], ['h', 3, 0, 1], ['v', 2, 0, 1], ['h', 4, 1, 1], ['v', 3, 1, 1], ['v', 3, 2, 1]]
       },
       {
-        title: '3-3 相鄰定式',
-        text: '左側出現直排「3-3 相鄰」：相鄰兩顆 3 的中間共用邊與上下兩端外緣必畫實線！請畫出頂部兩條實線。',
-        highlightCells: [[0,0],[1,0]],
-        targetEdges: [['h',0,0,1], ['h',1,0,1], ['v',0,0,1]]
+        title: '3-3 相鄰定式：三明治三條平行邊',
+        actionType: 'draw',
+        tip: '口訣：兩顆 3 正交相鄰，共用邊與上下兩側平行外邊共 3 條必連！',
+        text: '左側上方有直排「3-3 相鄰」（底邊前一步已連），現在畫出頂邊與中間共用邊 2 條水平實線。',
+        highlightCells: [[0, 0], [1, 0]],
+        targetEdges: [['h', 0, 0, 1], ['h', 1, 0, 1]]
       },
       {
-        title: '0-2 相鄰與大迴圈閉合',
-        text: '右側「0-2 相鄰」中，2 的左側被 0 封鎖且受上方 1 牽制，將從頂排繞回右側 2 的底邊與右下路徑，補齊剩餘實線即可過關！',
-        highlightCells: [[1,2],[1,3]],
-        targetEdges: [['h',0,1,1], ['h',0,2,1], ['h',0,3,1], ['v',0,4,1], ['v',1,1,1], ['v',1,4,1], ['h',2,3,1], ['v',2,3,1], ['h',3,2,1]]
+        title: '補齊左側 3-3 交錯側邊',
+        actionType: 'draw',
+        tip: '左上 3 為角落 3 必走左外牆，連帶迫使中排 3 走右內邊呈現 S 型',
+        text: '畫出左上「3」的左側外牆，以及第 2 列「3」的右側實線。',
+        highlightCells: [[0, 0], [1, 0]],
+        targetEdges: [['v', 0, 0, 1], ['v', 1, 1, 1]]
+      },
+      {
+        title: '0-2 相鄰與右下方收束',
+        actionType: 'draw',
+        tip: '右側 0-2 相鄰使 2 左側受封，線段從右外牆繞進 2 的底邊並接往底部 3',
+        text: '畫出右側「2」的右外牆與底邊，並向下接通右下轉折共 4 條實線。',
+        highlightCells: [[1, 2], [1, 3]],
+        targetEdges: [['v', 1, 4, 1], ['h', 2, 3, 1], ['v', 2, 3, 1], ['h', 3, 2, 1]]
+      },
+      {
+        title: '沿頂排直連完成大迴圈',
+        actionType: 'draw',
+        tip: '最後沿著頂排外牆與右上轉角一次滑通即可收官',
+        text: '滑動補齊頂排與右上角的 4 條實線，完成唯一封閉迴圈！',
+        highlightCells: [[0, 2]],
+        targetEdges: [['h', 0, 1, 1], ['h', 0, 2, 1], ['h', 0, 3, 1], ['v', 0, 4, 1]]
       }
     ]
   },
   {
     id: 'adv_4',
-    category: 'advanced',
-    title: '任務四：經典定式 0-2、0-3 與 3-3 在對角',
-    desc: '當 0-2、0-3 與 3-3 呈斜角（對角）相鄰時，交會頂點會強迫遠端兩側同時連線！',
+    category: 'patterns',
+    title: '定式三：斜角對角（0-3・3-3・0-2）',
+    desc: '全新專屬盤面！盤面沒有角落 3 也沒有相鄰 3，純靠對角定式就能一步步拆解全局！',
+    duration: '約 1.2 分鐘',
+    tags: ['0-3 對角', '3-3 對角', '0-2 對角'],
     reward: 100,
     rows: 4, cols: 4,
-    fixedClues: [[-1, -1, 1, 2], [3, -1, 0, -1], [3, 0, -1, -1], [-1, 3, -1, 0]],
-    fixedH: [[1, 1, 1, 1], [1, 0, 0, 0], [1, 0, 0, 1], [1, 0, 1, 0], [0, 1, 0, 0]],
-    fixedV: [[1, 0, 0, 0, 1], [0, 1, 0, 0, 1], [1, 0, 0, 1, 0], [0, 1, 1, 0, 0]],
+    fixedClues: [[-1, 3, 1, -1], [-1, -1, 3, -1], [1, 0, -1, -1], [2, -1, 3, -1]],
+    fixedH: [[0, 1, 0, 0], [1, 0, 0, 1], [0, 0, 1, 0], [0, 0, 1, 0], [1, 1, 0, 1]],
+    fixedV: [[0, 1, 1, 0, 0], [1, 0, 1, 1, 1], [1, 0, 0, 0, 1], [1, 0, 1, 1, 1]],
     steps: [
       {
-        title: '排除盤面三個 0',
-        text: '先將盤面上三個「0」周圍的所有邊打上 ✕ 排除。',
-        highlightCells: [[1,2],[2,1],[3,3]],
-        targetEdges: [['h',1,2,2], ['h',2,2,2], ['v',1,2,2], ['v',1,3,2], ['h',2,1,2], ['h',3,1,2], ['v',2,1,2], ['v',2,2,2], ['h',3,3,2], ['h',4,3,2], ['v',3,3,2], ['v',3,4,2]]
+        title: '點「0」中心建立對角突破口',
+        actionType: 'tap_auto_cross',
+        tip: '0 的四個斜角都值得立刻檢查是否有 3 或 2！',
+        text: '輕點盤面唯一的「0」中心，一鍵排除四周 4 條邊。',
+        highlightCells: [[2, 1]],
+        tapHintCells: [[2, 1]],
+        targetEdges: [['h', 2, 1, 2], ['h', 3, 1, 2], ['v', 2, 1, 2], ['v', 2, 2, 2]]
       },
       {
-        title: '0-3 對角定式',
-        text: '第 2 列左「3」與「0」在對角：共用頂點被 0 封鎖兩條邊，迫使 3 的左上外圍與相鄰邊連線；搭配下方 3 完成左側路徑！',
-        highlightCells: [[1,0],[2,1],[2,0]],
-        targetEdges: [['h',1,0,1], ['v',1,1,1], ['h',2,0,1], ['h',3,0,1], ['v',2,0,1]]
+        title: '0-3 對角定式：鎖定近角兩邊',
+        actionType: 'draw',
+        tip: '口訣：0 與 3 斜對角，共用交點被 0 封鎖兩邊 → 3 靠向 0 的兩條近角邊必同時連線！',
+        text: '「0」的右上與右下各有 1 顆對角「3」，請畫出這兩顆 3 緊靠 0 交點的 4 條實線。',
+        highlightCells: [[2, 1], [1, 2], [3, 2]],
+        targetEdges: [['h', 2, 2, 1], ['v', 1, 2, 1], ['h', 3, 2, 1], ['v', 3, 2, 1]]
       },
       {
-        title: '0-2 對角定式',
-        text: '右上角「2」與「0」在對角：0 封鎖了左下角頂點，使 2 的右上兩條外牆（頂邊與右邊）必畫實線！',
-        highlightCells: [[0,3],[1,2]],
-        targetEdges: [['h',0,3,1], ['v',0,4,1]]
+        title: '3-3 對角定式：遠端兩角必連',
+        actionType: 'draw',
+        tip: '口訣：兩顆 3 斜對角，各自離對方「最遠的兩條外邊」全部必連！',
+        text: '上方「3」與中右「3」呈斜對角！畫出上方 3 的上、左外邊，以及中右 3 的右側外邊（底邊已連）。',
+        highlightCells: [[0, 1], [1, 2]],
+        targetEdges: [['h', 0, 1, 1], ['v', 0, 1, 1], ['v', 1, 3, 1]]
       },
       {
-        title: '3-3 對角定式與閉合',
-        text: '觀察「3」與對角「3」的頂點推擠，將頂排、右下與底部路徑接通，完成唯一封閉迴圈！',
-        highlightCells: [[2,0],[3,1]],
-        targetEdges: [['h',0,0,1], ['h',0,1,1], ['h',0,2,1], ['v',0,0,1], ['v',1,4,1], ['h',2,3,1], ['v',2,3,1], ['h',3,2,1], ['h',4,1,1], ['v',3,1,1], ['v',3,2,1]]
+        title: '點已滿足「3」一鍵補叉',
+        actionType: 'tap_auto_cross',
+        tip: '中右 3 已畫滿三條邊並變綠，點中心補叉立刻解開上方推進路！',
+        text: '輕點中央已亮綠的「3」中心，自動將它的頂邊打叉。',
+        highlightCells: [[1, 2]],
+        tapHintCells: [[1, 2]],
+        targetEdges: [['h', 1, 2, 2]]
+      },
+      {
+        title: '0-2 對角＋上方 1 鎖定左下外牆',
+        actionType: 'draw',
+        tip: '0 鎖住角落 2 的內交點，若走內角會讓上方 1 超標，因此必走左下兩外牆並向右延伸！',
+        text: '畫出左下角「2」的左外牆、底外牆，以及向右延伸的底邊共 3 條實線。',
+        highlightCells: [[2, 1], [3, 0], [2, 0]],
+        targetEdges: [['v', 3, 0, 1], ['h', 4, 0, 1], ['h', 4, 1, 1]]
+      },
+      {
+        title: '連通左半側與上方「3」',
+        actionType: 'draw',
+        tip: '中右線頭頂邊已被叉，只能向上穿出接通上方 3；左側沿外牆連通左下角',
+        text: '補上上方「3」右側實線，並沿左側外牆畫出 3 條邊連通左下角。',
+        highlightCells: [[0, 1], [2, 0]],
+        targetEdges: [['v', 0, 2, 1], ['h', 1, 0, 1], ['v', 1, 0, 1], ['v', 2, 0, 1]]
+      },
+      {
+        title: '沿右側外框一次滑通閉環',
+        actionType: 'draw',
+        tip: '右下線頭與底部 3 只剩外圍唯一路線，一氣呵成滑到底！',
+        text: '沿著右側外框滑動補齊最後 6 條實線，完美通關！',
+        highlightCells: [[3, 2]],
+        targetEdges: [['h', 1, 3, 1], ['v', 1, 4, 1], ['v', 2, 4, 1], ['v', 3, 4, 1], ['h', 4, 3, 1], ['v', 3, 3, 1]]
       }
     ]
   },
   {
     id: 'adv_5',
-    category: 'advanced',
-    title: '任務五：避免提早閉合小迴圈',
-    desc: '盤面只能有一個大迴圈，不能讓局部線段提早封死！',
+    category: 'patterns',
+    title: '定式四：防提早閉合小迴圈 & 實戰收官',
+    desc: '學會善用「支線分色」預判並阻止提早封閉小圈，同步掌握 3-2-3 經典結構！',
+    duration: '約 1 分鐘',
+    tags: ['防小圈', '支線分色', '3-2-3 進階'],
     reward: 150,
     rows: 4, cols: 4,
-    corners: [[0,0],[0,1],[2,1],[2,2],[0,2],[0,3],[3,3],[3,0],[0,0]],
+    corners: [[0, 0], [0, 1], [2, 1], [2, 2], [0, 2], [0, 3], [3, 3], [3, 0], [0, 0]],
     mask: [[1, 1, 1, 0], [0, 1, 0, 1], [1, 0, 1, 0], [1, 0, 1, 0]],
     steps: [
       {
-        title: '從頂排 3-2-3 切入',
-        text: '頂排出現經典「3-2-3」排列，先畫出左上角 3 的外牆與右側 3 的頂邊。',
-        highlightCells: [[0,0],[0,1],[0,2]],
-        targetEdges: [['h',0,0,1], ['v',0,0,1], ['h',0,2,1]]
+        title: '從頂排 3-2-3 與角落 3 切入',
+        actionType: 'draw',
+        tip: '頂排出現「3-2-3」結構，先畫左上角落 3 外牆與右側 3 頂邊',
+        text: '畫出左上角「3」的左、上兩條外牆，以及右方「3」的頂邊共 3 條實線。',
+        highlightCells: [[0, 0], [0, 2]],
+        targetEdges: [['h', 0, 0, 1], ['v', 0, 0, 1], ['h', 0, 2, 1]]
       },
       {
-        title: '關鍵防小圈判斷',
-        text: '注意中間的「3」！若將頂排「2」的上邊連起來，線段會在上方提早封閉成小迴圈而無法包住下半部，因此頂排 2 的上邊必打 ✕！',
-        highlightCells: [[0,1],[1,1]],
-        targetEdges: [['h',0,1,2]]
+        title: '防小圈關鍵：頂排「2」上邊必叉',
+        actionType: 'cross',
+        tip: '口訣：若兩端連起來會提早圍成獨立小圈而丟下其餘數字，中間這條邊必打 ✕！',
+        text: '觀察頂排「2」與下方「3」：若連起頂排 2 上邊會迫使上方提早封閉成小圈！請在橘色 ✕ 處打叉。',
+        highlightCells: [[0, 1], [1, 1]],
+        targetEdges: [['h', 0, 1, 2]]
       },
       {
-        title: '推導中央 U 型凹槽',
-        text: '排除頂邊後，左右兩顆 3 必須分別向下延伸，並與中央「3」的底邊連成 U 型通道！',
-        highlightCells: [[0,0],[0,2],[1,1]],
-        targetEdges: [['v',0,1,1], ['h',1,0,2], ['v',1,1,1], ['v',0,2,1], ['v',0,3,1], ['h',1,2,2], ['h',2,1,1], ['v',1,2,1]]
+        title: '畫出中央 U 型凹槽通道',
+        actionType: 'draw',
+        tip: '排除頂邊後，左右兩顆 3 各自向下繞過中央「3」形成 U 型通道',
+        text: '沿著中央「3」的左、下、右三邊並往上接通兩側頂排，一次滑出 5 條實線！',
+        highlightCells: [[0, 0], [0, 2], [1, 1]],
+        targetEdges: [['v', 0, 1, 1], ['v', 1, 1, 1], ['h', 2, 1, 1], ['v', 1, 2, 1], ['v', 0, 2, 1]]
       },
       {
-        title: '完成全盤唯一大迴圈',
-        text: '沿著左、右兩側邊界向下延伸並在底排相連，完成全盤唯一的大迴圈！',
-        highlightCells: [[2,0],[3,0],[3,2]],
-        targetEdges: [['v',1,0,1], ['v',2,0,1], ['h',3,0,1], ['h',3,1,1], ['h',3,2,1], ['v',1,3,1], ['v',2,3,1]]
+        title: '點已滿足「3」一鍵補叉',
+        actionType: 'tap_auto_cross',
+        tip: '左上 3 與中央 3 都已變綠，點中心補叉避免走錯方向',
+        text: '依序輕點左上「3」與中央「3」的中心，一鍵排除剩餘 2 條內邊。',
+        highlightCells: [[0, 0], [1, 1]],
+        tapHintCells: [[0, 0], [1, 1]],
+        targetEdges: [['h', 1, 0, 2], ['h', 1, 1, 2]]
+      },
+      {
+        title: '補齊右側「3」並向兩側下延',
+        actionType: 'draw',
+        tip: '實戰卡關時別忘了標準局底部「提示」鈕（每局第 1 次免費顯示定式）！',
+        text: '補上頂排右側「3」的右邊，並沿左右兩側外線繼續向下延伸 3 條實線。',
+        highlightCells: [[0, 2], [1, 3]],
+        targetEdges: [['v', 0, 3, 1], ['v', 1, 0, 1], ['v', 1, 3, 1]]
+      },
+      {
+        title: '連通底排完成全盤唯一大迴圈',
+        actionType: 'draw',
+        tip: '注意同色支線的兩個線頭，現在所有數字都能被包進唯一大圈了！',
+        text: '沿著左右外緣往下再橫越底排，滑動補齊最後 5 條實線即可學院畢業！',
+        highlightCells: [[2, 0], [2, 2], [3, 0], [3, 2]],
+        targetEdges: [['v', 2, 0, 1], ['v', 2, 3, 1], ['h', 3, 0, 1], ['h', 3, 1, 1], ['h', 3, 2, 1]]
       }
     ]
   }
@@ -1395,10 +1695,23 @@ function setTutorialStep(newIdx) {
 function checkTutorialStepAutoAdvance() {
   const info = getCurrentTutorialStep();
   if (!info || activeGame.solutionRevealed) return;
-  const prog = getTutorialStepProgress(info.step);
-  if (prog.total > 0 && prog.done === prog.total && info.idx < info.total - 1) {
-    activeGame.tutStepIdx = info.idx + 1;
-    showToast(`步驟 ${info.idx + 1} 完成，進入下一步`);
+  const startIdx = info.idx;
+  let curIdx = startIdx;
+  const steps = activeGame.tutorialObj.steps;
+  while (curIdx < info.total - 1) {
+    const prog = getTutorialStepProgress(steps[curIdx]);
+    if (prog.total > 0 && prog.done === prog.total) {
+      curIdx++;
+    } else {
+      break;
+    }
+  }
+  const advancedCount = curIdx - startIdx;
+  if (advancedCount > 0) {
+    activeGame.tutStepIdx = curIdx;
+    showToast(advancedCount === 1
+      ? `步驟 ${startIdx + 1} 完成，進入下一步`
+      : `已推進至步驟 ${curIdx + 1}`);
     requestAnimationFrame(() => {
       resizeCanvas();
       drawBoard();
@@ -1760,6 +2073,9 @@ function undoMove() {
   updateMyMultiplayerProgress();
   saveDailyInProgress();
   if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
+  if (typeof renderTutorialStepGuide === 'function' && (activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding')) {
+    renderTutorialStepGuide();
+  }
   drawBoard();
 }
 
@@ -1776,6 +2092,9 @@ function redoMove() {
   updateMyMultiplayerProgress();
   saveDailyInProgress();
   if (typeof saveTowerRunProgress === 'function') saveTowerRunProgress();
+  if (typeof renderTutorialStepGuide === 'function' && (activeGame.mode === 'tutorial' || activeGame.mode === 'onboarding')) {
+    renderTutorialStepGuide();
+  }
   drawBoard();
 }
 
@@ -2142,7 +2461,9 @@ function handlePuzzleVictory() {
       recordProgressionEvent('academy_complete', { tutId: g.tutorialObj.id, firstTime: isFirstTime });
     }
 
-    const remainingTut = TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
+    const curTutIdx = TUTORIAL_PUZZLES.findIndex(t => t.id === g.tutorialObj.id);
+    const remainingTut = TUTORIAL_PUZZLES.slice(curTutIdx + 1).find(t => !saveData.tutorialCompleted.includes(t.id))
+      || TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
     const doneTutCount = TUTORIAL_PUZZLES.filter(t => saveData.tutorialCompleted.includes(t.id)).length;
     if (typeof renderResultModalKpi === 'function') {
       renderResultModalKpi({
@@ -2262,7 +2583,9 @@ function playNextSameMode() {
   document.getElementById('resultModal').classList.remove('active');
   if (!activeGame) return;
   if (activeGame.mode === 'tutorial') {
-    const nextTut = TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
+    const curTutIdx = TUTORIAL_PUZZLES.findIndex(t => t.id === activeGame.tutorialObj?.id);
+    const nextTut = TUTORIAL_PUZZLES.slice(curTutIdx + 1).find(t => !saveData.tutorialCompleted.includes(t.id))
+      || TUTORIAL_PUZZLES.find(t => !saveData.tutorialCompleted.includes(t.id));
     if (nextTut) startTutorial(nextTut.id);
     else exitToLobby('lobby');
   } else if (activeGame.mode === 'blitz') {
